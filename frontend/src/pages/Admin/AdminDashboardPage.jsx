@@ -1,497 +1,252 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   BookOpen,
-  ArrowUpRight,
-  CheckCircle2,
-  Clock3,
+  BookText,
+  ChevronRight,
   FileText,
-  Plus,
+  Headphones,
+  Languages,
+  Mic,
   RefreshCw,
   Users,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getAdminDashboard } from "../../services/adminApi";
-import HeroMascot from "../../components/sections/HeroMascot";
-import { getCurrentUser } from "../../services/authApi";
-import { getWritingTaskLabel } from "../../constant/writingConstant";
 
 const numberFormat = new Intl.NumberFormat("vi-VN");
-const dateFormat = new Intl.DateTimeFormat("vi-VN", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
+const modules = [
+  { code: "VOCABULARY", label: "Vocabulary" },
+  { code: "LISTENING", label: "Listening" },
+  { code: "READING", label: "Reading" },
+  { code: "WRITING", label: "Writing" },
+  { code: "SPEAKING", label: "Speaking" },
+  { code: "TRANSLATION", label: "Translation" },
+];
+const shortcuts = [
+  { label: "Writing", to: "/admin/writing", icon: FileText },
+  { label: "Listening", to: "/admin", icon: Headphones },
+  { label: "Speaking", to: "/admin/speaking", icon: Mic },
+  { label: "Vocab", to: "/admin/vocabulary", icon: BookOpen },
+  { label: "Reading", to: "/admin/reading", icon: BookText },
+  { label: "Translation", to: "/admin", icon: Languages },
+];
 
-function ActivityChart({ data }) {
-  const width = 560;
-  const height = 190;
-  const left = 20;
-  const right = 18;
-  const top = 18;
-  const bottom = 32;
-  const max = Math.max(1, ...data.map((item) => item.count));
-  const step = data.length > 1 ? (width - left - right) / (data.length - 1) : 0;
-  const points = data.map((item, index) => ({
-    x: left + step * index,
-    y: height - bottom - (item.count / max) * (height - top - bottom),
-  }));
-  const line = points.map((point) => `${point.x},${point.y}`).join(" ");
-  const area = `${left},${height - bottom} ${line} ${width - right},${height - bottom}`;
+function animateChalk(board, chalk) {
+  if (!board || !chalk || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return null;
+  }
+
+  const boardBox = board.getBoundingClientRect();
+  const originX = boardBox.left + board.clientLeft + chalk.offsetLeft;
+  const originY = boardBox.top + board.clientTop + chalk.offsetTop;
+  const horizontal = getComputedStyle(board).getPropertyValue("--dashboard-horizontal").trim() === "1";
+  const duration = 1450;
+  const angle = 28;
+  const radians = angle * Math.PI / 180;
+  const animations = [];
+  const frames = [{ transform: "translate(0, 0) rotate(-7deg) scale(1)", offset: 0 }];
+
+  board.querySelectorAll(".admin-dashboard-ink").forEach((ink, index) => {
+    const box = ink.getBoundingClientRect();
+    const barBox = ink.querySelector(".admin-dashboard-bar").getBoundingClientRect();
+    const delay = 70 + index * 205;
+    const sweep = 175;
+    const width = horizontal ? 54 : Math.max(100, barBox.width * 1.5 + 24);
+    const height = 18;
+    const centerX = (width * Math.cos(radians) - height * Math.sin(radians)) / 2;
+    const centerY = (width * Math.sin(radians) + height * Math.cos(radians)) / 2;
+    const verticalRadius = (width * Math.sin(radians) + height * Math.cos(radians)) / 2;
+    const distance = horizontal ? box.width + 30 : box.height;
+    const upward = !horizontal && index % 2 === 1;
+    const transform = (progress) => {
+      const stroke = upward ? 1 - progress : progress;
+      const x = horizontal ? box.left + distance * progress : barBox.left + barBox.width * (0.25 + progress * 0.5);
+      const y = horizontal
+        ? box.top + box.height / 2 + Math.sin(progress * Math.PI * 2) * 5
+        : box.top + verticalRadius + Math.max(0, box.height - verticalRadius * 2) * stroke;
+      return `translate(${x - originX - centerX}px, ${y - originY - centerY}px) rotate(${angle}deg) scale(${width / chalk.offsetWidth}, ${height / chalk.offsetHeight})`;
+    };
+    [0, 0.25, 0.5, 0.75, 1].forEach((progress) => {
+      frames.push({ transform: transform(progress), offset: (delay + sweep * progress) / duration });
+    });
+    animations.push(ink.animate([
+      { clipPath: "inset(0px -30px 0px 0px)" },
+      { clipPath: horizontal ? `inset(0px -30px 0px ${distance}px)` : upward ? `inset(0px -30px ${distance}px 0px)` : `inset(${distance}px -30px 0px 0px)` },
+    ], { delay, duration: sweep, easing: "linear", fill: "forwards" }));
+  });
+
+  frames.push({ transform: "translate(0, 0) rotate(-7deg) scale(1)", offset: 1 });
+  animations.push(chalk.animate(frames, { duration, easing: "linear" }));
+  const cancel = () => {
+    window.removeEventListener("resize", cancel);
+    animations.forEach((animation) => animation.cancel());
+  };
+  window.addEventListener("resize", cancel);
+  return { finished: Promise.all(animations.map((animation) => animation.finished)), cancel };
+}
+
+function EngagementChart({ data }) {
+  const maximum = Math.max(4, ...data.map((item) => item.count));
+  const magnitude = 10 ** Math.floor(Math.log10(maximum));
+  const step = Math.ceil(Math.ceil(maximum / magnitude) * magnitude / 4);
+  const ceiling = step * 4;
 
   return (
     <div
-      className="
-        px-4 pb-[14px] [&_svg]:block [&_svg]:h-[190px]
-        [&_svg]:w-full [&_svg]:overflow-visible
-      "
+      className="admin-dashboard-chart"
+      role="img"
+      aria-label={"Số người đã học theo chức năng: " + data.map((item) => item.label + ": " + numberFormat.format(item.count) + " người").join(", ") + "."}
     >
-      {data.length === 0 ? (
-        <div
-          className="
-            rounded-xl border border-[#e4e7ed] bg-white
-            px-[15px] py-[35px] text-center text-xs
-            text-[#6b7080] [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[#1b1d22]
-          "
-        >
-          Chưa có dữ liệu hoạt động Writing.
+      <div className="admin-dashboard-y-axis" aria-hidden="true">
+        {[4, 3, 2, 1, 0].map((tick) => <span key={tick} style={{ top: `${(4 - tick) * 25}%` }}>{numberFormat.format(tick * step)}</span>)}
+      </div>
+      <div className="admin-dashboard-plot" aria-hidden="true">
+        <div className="admin-dashboard-grid">
+          {[0, 1, 2, 3, 4].map((line) => <span key={line} />)}
         </div>
-      ) : (
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          role="img"
-          aria-label="Biểu đồ số bài Writing theo tháng"
-        >
-          {[0, 1, 2, 3].map((lineIndex) => {
-            const y = top + ((height - top - bottom) / 3) * lineIndex;
-            return (
-              <line
-                key={lineIndex}
-                className="stroke-[#e4e7ed] [stroke-dasharray:4_5]"
-                x1={left}
-                x2={width - right}
-                y1={y}
-                y2={y}
-              />
-            );
-          })}
-          <polygon className="fill-[#4f7cf71a]" points={area} />
-          <polyline
-            className="
-              fill-none
-              stroke-[#4f7cf7]
-              [stroke-linecap:round]
-              [stroke-linejoin:round]
-              [stroke-width:3]
-            "
-            points={line}
-          />
-          {points.map((point, index) => (
-            <g key={data[index].month}>
-              <circle
-                className="fill-white stroke-[#4f7cf7] [stroke-width:3]"
-                cx={point.x}
-                cy={point.y}
-                r="4"
-              />
-              <text
-                className="
-                  fill-[#6b7080]
-                  [font-family:inherit]
-                  [font-size:10px]
-                  [text-anchor:middle]
-                "
-                x={point.x}
-                y={height - 8}
-              >
-                {data[index].month}
-              </text>
-            </g>
+        <div className="admin-dashboard-columns">
+          {data.map((item, index) => (
+            <div className="admin-dashboard-column" key={item.code} style={{ "--column-index": index }}>
+              <div className="admin-dashboard-ink">
+                <div className="admin-dashboard-bar-space">
+                  <div className="admin-dashboard-bar" style={{ "--bar-size": (item.count / ceiling * 100) + "%" }}>
+                    <span className="admin-dashboard-bar-value">{numberFormat.format(item.count)}</span>
+                  </div>
+                </div>
+              </div>
+              <span className="admin-dashboard-x-label">{item.label}</span>
+            </div>
           ))}
-        </svg>
-      )}
+        </div>
+      </div>
     </div>
-  );
-}
-
-function StatusBadge({ status }) {
-  const complete = status === "COMPLETED";
-  return (
-    <span
-      className={`
-        inline-flex min-h-[23px] items-center whitespace-nowrap
-        rounded-full px-2 py-[3px] text-[9px]
-        font-black ${complete ? "bg-[#e7f7ee] text-[#188452]" : "bg-[#fff3d8] text-[#a76a00]"}
-      `}
-    >
-      {complete ? "Đã hoàn thành" : "Đang xử lý"}
-    </span>
   );
 }
 
 export default function AdminDashboardPage() {
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
-  const [refreshVersion, setRefreshVersion] = useState(0);
+  const boardRef = useRef(null);
+  const chalkRef = useRef(null);
+  const animationRef = useRef(null);
+  const mountedRef = useRef(false);
+  const refreshingRef = useRef(false);
+
+  useLayoutEffect(() => {
+    if (refreshing || !animationRef.current) return;
+    animationRef.current.cancel();
+    animationRef.current = null;
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const horizontal = getComputedStyle(boardRef.current).getPropertyValue("--dashboard-horizontal").trim() === "1";
+      boardRef.current.querySelectorAll(".admin-dashboard-bar").forEach((bar, index) => {
+        bar.animate([{ transform: horizontal ? "scaleX(0)" : "scaleY(0)" }, { transform: "scale(1)" }], {
+          duration: 280, delay: index * 35, fill: "backwards", easing: "ease-out",
+        });
+      });
+    }
+  }, [refreshing]);
 
   useEffect(() => {
     let active = true;
+    mountedRef.current = true;
     getAdminDashboard()
       .then((data) => { if (active) setDashboard(data); })
       .catch((requestError) => { if (active) setError(requestError.message); })
       .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [refreshVersion]);
+    return () => {
+      active = false;
+      mountedRef.current = false;
+      animationRef.current?.cancel();
+    };
+  }, []);
 
-  function retryDashboard() {
-    setLoading(true);
+  async function refreshDashboard() {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
     setError("");
-    setRefreshVersion((version) => version + 1);
+    animationRef.current = animateChalk(boardRef.current, chalkRef.current);
+    setRefreshing(true);
+    try {
+      const [result] = await Promise.allSettled([
+        getAdminDashboard(),
+        animationRef.current?.finished ?? Promise.resolve(),
+      ]);
+      if (!mountedRef.current) return;
+      if (result.status === "fulfilled") setDashboard(result.value);
+      else setError(result.reason?.message || "Không thể làm mới số liệu. Vui lòng thử lại.");
+    } finally {
+      refreshingRef.current = false;
+      if (mountedRef.current) setRefreshing(false);
+    }
   }
 
   if (loading) {
-    return (
-      <div className="mx-auto w-full max-w-[1440px]">
-        <div
-          className="
-            min-w-0 rounded-2xl border border-[#e4e7ed]
-            bg-white shadow-[0_7px_22px_#17203308] rounded-xl border
-            border-[#e4e7ed] bg-white px-[15px] py-[35px]
-            text-center text-xs text-[#6b7080] [&_strong]:mb-1
-            [&_strong]:block [&_strong]:text-[#1b1d22]
-          "
-          role="status"
-        >
-          Đang tải số liệu quản trị...
-        </div>
-      </div>
-    );
+    return <div className="py-9 text-center text-sm text-[#6b7080]" role="status">Đang tải số liệu quản trị...</div>;
   }
 
-  if (error) {
-    return (
-      <div className="mx-auto w-full max-w-[1440px]">
-        <div
-          className="
-            mb-[13px] rounded-xl border border-[#f1c1c5]
-            bg-[#fff4f5] px-[15px] py-[13px] text-xs
-            text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
-          "
-          role="alert"
-        >
-          <p>{error}</p>
-          <button
-            type="button"
-            className="
-              inline-flex min-h-[39px] shrink-0 cursor-pointer
-              items-center justify-center gap-[7px] rounded-[10px]
-              border border-[#e4e7ed] bg-white px-3
-              py-2 text-[11px] font-extrabold text-[#1b1d22]
-              no-underline hover:bg-[#f1f3f7] focus-visible:outline-2 focus-visible:outline-offset-2
-              focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed disabled:opacity-55
-            "
-            onClick={retryDashboard}
-          >
-            <RefreshCw size={15} /> Thử lại
-          </button>
-        </div>
-      </div>
-    );
+  const retryButton = (
+    <button className="admin-dashboard-retry" type="button" onClick={refreshDashboard} disabled={refreshing}>
+      <RefreshCw size={15} aria-hidden="true" /> {refreshing ? "Đang tải..." : "Thử lại"}
+    </button>
+  );
+
+  if (!dashboard) {
+    return <div className="admin-dashboard-error" role="alert"><p>{error || "Không thể tải số liệu quản trị."}</p>{retryButton}</div>;
   }
 
   const stats = [
     { label: "Tổng người dùng", value: dashboard.totalUsers, icon: Users },
     { label: "Đề Writing", value: dashboard.totalWritingExercises, icon: FileText },
-    { label: "Lượt làm Writing", value: dashboard.totalWritingAttempts, icon: BookOpen },
-    { label: "Bài đã hoàn thành", value: dashboard.completedSubmissions, icon: CheckCircle2 },
-    { label: "Đang chờ xử lý", value: dashboard.pendingSubmissions, icon: Clock3 },
-    {
-      label: "Điểm Writing trung bình",
-      value: dashboard.averageWritingScore == null ? "—" : Number(dashboard.averageWritingScore).toFixed(1),
-      icon: CheckCircle2,
-      note: "Thang điểm IELTS 0–9",
-    },
+    { label: "Đề Speaking", value: dashboard.totalSpeakingExercises, icon: Mic },
+    { label: "Đề Listening", value: dashboard.totalListeningExercises, icon: Headphones },
+    { label: "Đề Reading", value: dashboard.totalReadingExercises, icon: BookText },
+    { label: "Tổng từ vựng", value: dashboard.totalWords, icon: BookOpen },
   ];
-  const adminName = getCurrentUser()?.name?.trim().split(/\s+/)[0] || "quản trị viên";
+  const engagement = modules.map((module) => ({
+    ...module,
+    count: dashboard.learningEngagement?.find((item) => item.module === module.code)?.count ?? 0,
+  }));
 
   return (
-    <div className="mx-auto w-full max-w-[1440px]">
-      <section
-        className="
-          relative mb-[22px] min-h-[220px] overflow-hidden
-          rounded-[20px] border border-white/10 bg-[#6a8042]
-          px-8 py-6 text-white [isolation:isolate]
-          max-[760px]:mb-[18px] max-[760px]:min-h-[180px] max-[760px]:px-[18px] max-[760px]:py-[19px]
-        "
-      >
-        <div
-          className="
-            pointer-events-none absolute inset-0 z-0
-            bg-[linear-gradient(#ffffff26_1px,transparent_1px),linear-gradient(90deg,#ffffff26_1px,transparent_1px)] bg-[length:32px_32px]
-          "
-          aria-hidden="true"
-        />
-        <div
-          className="
-            relative z-[2] max-w-[min(62%,660px)] [&_h2]:m-0
-            [&_h2]:text-[clamp(24px,3vw,34px)] [&_h2]:font-black [&_h2]:tracking-[-.035em] [&_p]:mt-2
-            [&_p]:mb-0 [&_p]:max-w-[440px] [&_p]:text-[13px] [&_p]:leading-[1.6]
-            [&_p]:text-[#e2eaff] max-[760px]:max-w-[70%] max-[760px]:[&_h2]:text-[clamp(22px,6vw,29px)] max-[760px]:[&_p]:max-w-[240px]
-            max-[760px]:[&_p]:text-[11px]
-          "
-        >
-          <span
-            className="
-              mb-[7px] inline-block text-[10px] font-black
-              tracking-[.14em] text-[#d7e5ff]
-            "
-          >
-            ADMIN WORKSPACE
-          </span>
-          <h2>Xin chào, {adminName}!</h2>
-          <p>Cùng theo dõi và phát triển trải nghiệm học Writing hôm nay.</p>
-        </div>
-        <div
-          className="
-            absolute bottom-[-250px] right-[-72px] z-[1]
-            size-[430px] drop-shadow-[0_13px_15px_#101b3b40] max-[760px]:bottom-[-160px] max-[760px]:right-[-60px]
-            max-[760px]:size-[270px]
-          "
-          aria-hidden="true"
-        >
-          <HeroMascot isMascotSmiling compact />
-        </div>
-      </section>
-      <div
-        className="
-          mb-[22px] flex items-start justify-between
-          gap-4 [&_h2]:m-0 [&_h2]:text-[clamp(20px,2vw,25px)] [&_h2]:font-black
-          [&_h2]:tracking-[-.025em] [&_p]:mt-[5px] [&_p]:mb-0 [&_p]:text-[13px]
-          [&_p]:text-[#6b7080] max-[760px]:mb-4 max-[760px]:items-stretch max-[760px]:flex-col
-        "
-      >
-        <div>
-          <h2>Tổng quan hệ thống</h2>
-          <p>Số liệu và hoạt động Writing được cập nhật từ dữ liệu thực tế.</p>
-        </div>
-        <button
-          type="button"
-          className="
-            inline-flex min-h-[39px] shrink-0 cursor-pointer
-            items-center justify-center gap-[7px] rounded-[10px]
-            border border-[#e4e7ed] bg-white px-3
-            py-2 text-[11px] font-extrabold text-[#1b1d22]
-            no-underline hover:bg-[#f1f3f7] focus-visible:outline-2 focus-visible:outline-offset-2
-            focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed disabled:opacity-55
-          "
-          onClick={retryDashboard}
-        >
-          <RefreshCw size={15} /> Làm mới
-        </button>
-      </div>
-      <section
-        className="
-          mb-[18px] grid grid-cols-3 gap-[14px]
-          max-[900px]:grid-cols-2 max-[760px]:gap-[9px]
-        "
-        aria-label="Thống kê tổng quan"
-      >
-        {stats.map(({ label, value, icon: Icon, note }) => (
-          <article
-            className="
-              min-w-0 rounded-2xl border border-[#e4e7ed]
-              bg-white shadow-[0_7px_22px_#17203308] relative min-h-[126px]
-              p-[17px] max-[760px]:min-h-28 max-[760px]:p-[13px]
-            "
-            key={label}
-          >
-            <div
-              className="
-                flex items-center gap-2 text-xs
-                font-extrabold text-[#6b7080] max-[760px]:items-start max-[760px]:text-[10px]
-              "
-            >
-              <span
-                className="
-                  inline-flex size-8 items-center justify-center
-                  rounded-[10px] bg-[#eaf0ff] text-[#4f7cf7] max-[760px]:size-7
-                  max-[760px]:shrink-0
-                "
-              >
-                <Icon size={16} />
-              </span>
-              {label}
-            </div>
-            <strong
-              className="
-                mt-[11px] block text-[26px] font-black
-                leading-none max-[760px]:text-[22px]
-              "
-            >
-              {typeof value === "number" ? numberFormat.format(value) : value}
-            </strong>
-            {note && (
-              <span className="mt-1.5 block text-[10px] text-[#6b7080]">
-                {note}
-              </span>
-            )}
+    <div className="admin-dashboard">
+      <section className="admin-dashboard-stats" aria-label="Thống kê tổng quan">
+        {stats.map(({ label, value, icon: Icon }) => (
+          <article className="admin-dashboard-stat" key={label}>
+            <div className="admin-dashboard-stat-label"><Icon size={17} aria-hidden="true" /><span>{label}</span></div>
+            <strong>{value == null ? "—" : numberFormat.format(value)}</strong>
           </article>
         ))}
       </section>
 
+      {error && <div className="admin-dashboard-error" role="alert"><p>{error}</p>{retryButton}</div>}
+
       <section
-        className="
-          mb-[18px] grid grid-cols-[minmax(0,1.5fr)_minmax(260px,.75fr)] gap-4
-          max-[1100px]:grid-cols-[minmax(0,1.2fr)_minmax(235px,.8fr)] max-[900px]:grid-cols-1
-        "
+        className="admin-dashboard-board"
+        ref={boardRef}
+        data-refreshing={refreshing}
+        aria-labelledby="admin-engagement-title"
+        aria-busy={refreshing}
       >
-        <article className="
-          min-w-0 rounded-2xl border border-[#e4e7ed]
-          bg-white shadow-[0_7px_22px_#17203308]
-        ">
-          <div
-            className="
-              flex items-start justify-between gap-3
-              p-[17px_18px] [&_h3]:m-0 [&_h3]:text-[15px] [&_h3]:font-black
-              [&_p]:mt-[3px] [&_p]:mb-0 [&_p]:text-[11px] [&_p]:text-[#6b7080]
-            "
-          >
-            <div><h3>Hoạt động Writing</h3><p>Số lượt làm trong 6 tháng gần nhất</p></div>
-          </div>
-          <ActivityChart data={dashboard.monthlyActivity || []} />
-        </article>
-        <article className="
-          min-w-0 rounded-2xl border border-[#e4e7ed]
-          bg-white shadow-[0_7px_22px_#17203308]
-        ">
-          <div
-            className="
-              flex items-start justify-between gap-3
-              p-[17px_18px] [&_h3]:m-0 [&_h3]:text-[15px] [&_h3]:font-black
-              [&_p]:mt-[3px] [&_p]:mb-0 [&_p]:text-[11px] [&_p]:text-[#6b7080]
-            "
-          >
-            <div><h3>Thao tác nhanh</h3><p>Đi đến các chức năng thường dùng</p></div>
-          </div>
-          <div className="grid gap-[9px] px-4 pb-[17px]">
-            <Link
-              className="
-                flex min-h-[46px] items-center gap-2.5
-                rounded-[11px] border border-[#e4e7ed] bg-white
-                px-[11px] py-[9px] text-left text-xs
-                font-extrabold text-[#1b1d22] no-underline hover:border-[#b6c8ff]
-                hover:bg-[#f5f7ff] [&_svg]:text-[#4f7cf7]
-              "
-              to="/admin/writing/create"
-            >
-              <Plus size={17} /> Thêm đề Writing mới
-            </Link>
-            <Link
-              className="
-                flex min-h-[46px] items-center gap-2.5
-                rounded-[11px] border border-[#e4e7ed] bg-white
-                px-[11px] py-[9px] text-left text-xs
-                font-extrabold text-[#1b1d22] no-underline hover:border-[#b6c8ff]
-                hover:bg-[#f5f7ff] [&_svg]:text-[#4f7cf7]
-              "
-              to="/admin/writing"
-            >
-              <FileText size={17} /> Danh sách đề Writing
-            </Link>
-            <Link
-              className="
-                flex min-h-[46px] items-center gap-2.5
-                rounded-[11px] border border-[#e4e7ed] bg-white
-                px-[11px] py-[9px] text-left text-xs
-                font-extrabold text-[#1b1d22] no-underline hover:border-[#b6c8ff]
-                hover:bg-[#f5f7ff] [&_svg]:text-[#4f7cf7]
-              "
-              to="/admin/writing/submissions"
-            >
-              <BookOpen size={17} /> Bài nộp học viên
-            </Link>
-          </div>
-        </article>
+        <div className="admin-dashboard-board-heading">
+          <h2 id="admin-engagement-title">Số người học theo chức năng</h2>
+          <button className="admin-dashboard-reload" type="button" onClick={refreshDashboard} disabled={refreshing}>
+            <RefreshCw size={16} aria-hidden="true" /> {refreshing ? "Đang làm mới..." : "Làm mới"}
+          </button>
+        </div>
+        <EngagementChart data={engagement} />
+        <span className="admin-dashboard-tray" aria-hidden="true" />
+        <span className="admin-dashboard-chalk" ref={chalkRef} aria-hidden="true" />
       </section>
 
-      <section className="
-        min-w-0 rounded-2xl border border-[#e4e7ed]
-        bg-white shadow-[0_7px_22px_#17203308]
-      ">
-        <div
-          className="
-            flex items-start justify-between gap-3
-            p-[17px_18px] [&_h3]:m-0 [&_h3]:text-[15px] [&_h3]:font-black
-            [&_p]:mt-[3px] [&_p]:mb-0 [&_p]:text-[11px] [&_p]:text-[#6b7080]
-          "
-        >
-          <div><h3>Bài Writing gần đây</h3><p>Các lượt làm gần nhất của học viên</p></div>
-          <Link className="text-[11px] font-extrabold text-[#355fc8] no-underline hover:underline" to="/admin/writing/submissions">Xem tất cả</Link>
-        </div>
-        {dashboard.recentSubmissions?.length ? (
-          <div className="w-full overflow-x-auto">
-            <table
-              className="
-                w-full border-collapse text-left text-xs
-                [&_th]:whitespace-nowrap [&_th]:border-b [&_th]:border-[#e4e7ed] [&_th]:bg-[#f1f3f7]
-                [&_th]:px-[14px] [&_th]:py-[11px] [&_th]:text-[10px] [&_th]:font-black
-                [&_th]:tracking-[.04em] [&_th]:text-[#6b7080] [&_th:first-child]:rounded-tl-[10px] [&_th:last-child]:rounded-tr-[10px]
-                [&_td]:border-b [&_td]:border-[#e4e7ed] [&_td]:px-[14px] [&_td]:py-3
-                [&_td]:align-middle [&_tbody_tr:last-child_td]:border-b-0 [&_tbody_tr:hover]:bg-[#f7f8fb]
-              "
-            >
-              <thead><tr><th>STT</th><th>Học viên</th><th>Đề bài</th><th>Loại bài</th><th>Thời gian</th><th>Trạng thái</th><th></th></tr></thead>
-              <tbody>
-                {dashboard.recentSubmissions.map((item, index) => (
-                  <tr key={item.attemptId}>
-                    <td>{index + 1}</td>
-                    <td>{item.userName}</td>
-                    <td>
-                      <span
-                        className="
-                          block max-w-[320px] overflow-hidden text-ellipsis
-                          whitespace-nowrap font-extrabold text-[#1b1d22]
-                        "
-                      >
-                        {item.exerciseTitle}
-                      </span>
-                    </td>
-                    <td>{getWritingTaskLabel(item.writingType) || "—"}</td>
-                    <td>{item.submittedAt ? dateFormat.format(new Date(item.submittedAt)) : "—"}</td>
-                    <td><StatusBadge status={item.status} /></td>
-                    <td>
-                      <Link
-                        className="
-                          inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
-                          gap-[7px] rounded-[10px] border border-[#4f7cf7] bg-[#4f7cf7]
-                          px-2 py-[5px] text-[10px] font-extrabold text-white no-underline
-                          whitespace-nowrap shadow-[0_3px_8px_#315fc52e]
-                          hover:translate-y-[-1px] hover:border-[#3d68d8]
-                          hover:bg-[#3d68d8] hover:shadow-[0_5px_12px_#315fc545]
-                          focus-visible:outline-2 focus-visible:outline-offset-2
-                          focus-visible:outline-[#4f7cf7]
-                        "
-                        to={`/admin/writing/submissions/${item.attemptId}`}
-                      >
-                        Xem chi tiết <ArrowUpRight size={14} />
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div
-            className="
-              rounded-xl border border-[#e4e7ed] bg-white
-              px-[15px] py-[35px] text-center text-xs
-              text-[#6b7080] [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[#1b1d22]
-            "
-          >
-            <strong>Chưa có bài nộp</strong>Bài làm mới sẽ xuất hiện tại đây.
-          </div>
-        )}
-      </section>
+      <nav className="admin-dashboard-shortcuts" aria-label="Thao tác nhanh">
+        {shortcuts.map(({ label, to, icon: Icon }) => (
+          <Link className="admin-dashboard-shortcut" to={to} key={label}>
+            <Icon size={18} aria-hidden="true" /><span>{label}</span><ChevronRight size={16} aria-hidden="true" />
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }

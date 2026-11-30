@@ -28,6 +28,30 @@ public sealed class AdminRepository : IAdminRepository
         var firstMonth = new DateTime(now.Year, now.Month, 1).AddMonths(-5);
         var attempts = _context.UserWritingAttempts.AsNoTracking();
         var completed = attempts.Where(attempt => attempt.CompletedAt != null);
+        var learnerActivity = _context.UserWordProgresses
+            .Select(progress => new { Module = "VOCABULARY", progress.UserId })
+            .Union(_context.UserListeningAttempts
+                .Select(attempt => new { Module = "LISTENING", attempt.UserId }))
+            .Union(_context.UserReadingAttempts
+                .Select(attempt => new { Module = "READING", attempt.UserId }))
+            .Union(attempts
+                .Select(attempt => new { Module = "WRITING", attempt.UserId }))
+            .Union(_context.UserSpeakingAttempts
+                .Select(attempt => new { Module = "SPEAKING", attempt.UserId }))
+            .Union(_context.UserTranslationAttempts
+                .Select(attempt => new { Module = "TRANSLATION", attempt.UserId }));
+        var learningEngagement = await learnerActivity
+            .Join(_context.Users,
+                activity => activity.UserId,
+                user => user.Id,
+                (activity, user) => activity)
+            .GroupBy(activity => activity.Module)
+            .Select(group => new AdminLearningEngagementDto
+            {
+                Module = group.Key,
+                Count = group.Count()
+            })
+            .ToListAsync(cancellationToken);
         var monthlyCounts = await attempts
             .Where(attempt => attempt.StartedAt >= firstMonth)
             .GroupBy(attempt => new { attempt.StartedAt.Year, attempt.StartedAt.Month })
@@ -60,6 +84,11 @@ public sealed class AdminRepository : IAdminRepository
         {
             TotalUsers = await _context.Users.CountAsync(cancellationToken),
             TotalWritingExercises = await _context.WritingExercises.CountAsync(cancellationToken),
+            TotalSpeakingExercises = await _context.SpeakingExercises.CountAsync(cancellationToken),
+            TotalListeningExercises = await _context.ListeningExercises.CountAsync(cancellationToken),
+            TotalReadingExercises = await _context.ReadingExercises.CountAsync(cancellationToken),
+            TotalWords = await _context.Words.CountAsync(cancellationToken),
+            LearningEngagement = learningEngagement,
             TotalWritingAttempts = await attempts.CountAsync(cancellationToken),
             CompletedSubmissions = await completed.CountAsync(cancellationToken),
             PendingSubmissions = await attempts.CountAsync(

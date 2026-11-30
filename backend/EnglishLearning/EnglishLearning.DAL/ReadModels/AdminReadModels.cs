@@ -4,12 +4,23 @@ public sealed class AdminDashboardDto
 {
     public int TotalUsers { get; set; }
     public int TotalWritingExercises { get; set; }
+    public int TotalSpeakingExercises { get; set; }
+    public int TotalListeningExercises { get; set; }
+    public int TotalReadingExercises { get; set; }
+    public int TotalWords { get; set; }
+    public List<AdminLearningEngagementDto> LearningEngagement { get; set; } = [];
     public int TotalWritingAttempts { get; set; }
     public int CompletedSubmissions { get; set; }
     public int PendingSubmissions { get; set; }
     public decimal? AverageWritingScore { get; set; }
     public List<MonthlyWritingActivityDto> MonthlyActivity { get; set; } = [];
     public List<AdminRecentSubmissionDto> RecentSubmissions { get; set; } = [];
+}
+
+public sealed class AdminLearningEngagementDto
+{
+    public string Module { get; set; } = "";
+    public int Count { get; set; }
 }
 
 public sealed class MonthlyWritingActivityDto
