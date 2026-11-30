@@ -174,7 +174,7 @@ function Navbar({ transparentOnTop = false }) {
                 'var(--font-nunito), var(--font-inter), sans-serif',
             }}
           >
-            <div className="flex items-center rounded-full border border-white/20 bg-white/30 backdrop-blur-sm transition-colors duration-300 hover:bg-white/40">
+            <div className="flex items-center rounded-[22px] border border-white/20 bg-white/30 backdrop-blur-sm transition-colors duration-300 hover:bg-white/40">
 
               {/* Desktop user */}
               <Link
@@ -209,7 +209,7 @@ function Navbar({ transparentOnTop = false }) {
                 <div className="w-[1px] h-6 bg-slate-500/20 mx-1 shrink-0" />
 
                 <Link
-                  className="flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[12px] font-bold text-slate-800 hover:text-amber-700 hover:bg-white/50 transition-colors"
+                  className="flex min-h-10 items-center gap-1.5 whitespace-nowrap px-2.5 py-2 rounded-2xl text-[12px] font-bold text-slate-800 hover:text-amber-700 hover:bg-white/50 transition-colors"
                   to="/vocabulary/dashboard?tab=notebook"
                 >
                   <BookOpen size={14} aria-hidden="true" />
@@ -217,7 +217,7 @@ function Navbar({ transparentOnTop = false }) {
                 </Link>
 
                 <Link
-                  className="flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[12px] font-bold text-slate-800 hover:text-blue-700 hover:bg-white/50 transition-colors"
+                  className="flex min-h-10 items-center gap-1.5 whitespace-nowrap px-2.5 py-2 rounded-2xl text-[12px] font-bold text-slate-800 hover:text-blue-700 hover:bg-white/50 transition-colors"
                   to="/vocabulary/dashboard?tab=history"
                 >
                   <History size={14} aria-hidden="true" />
