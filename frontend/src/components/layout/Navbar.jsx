@@ -229,7 +229,7 @@ function Navbar({ transparentOnTop = false }) {
 
           {/* Premium */}
           <a
-            className="tid-pro-frame hidden lg:flex self-stretch shrink-0 items-center gap-2 rounded-full border border-amber-300/80 bg-gradient-to-r from-[#fff7e0] via-[#fffdf4] to-[#fff7e0] px-5 backdrop-blur-sm transition-transform duration-300 hover:-translate-y-[1px]"
+            className="tid-pro-frame hidden lg:flex self-stretch shrink-0 items-center gap-2 rounded-full border px-5 backdrop-blur-sm hover:-translate-y-[1px]"
             href="/premium"
             style={{
               fontFamily:
@@ -240,10 +240,10 @@ function Navbar({ transparentOnTop = false }) {
             <Crown
               size={19}
               aria-hidden="true"
-              className="text-amber-500 fill-amber-400 drop-shadow-[0_1px_1px_rgba(120,53,15,0.45)]"
+              className="relative z-10 text-amber-500 fill-amber-400 drop-shadow-[0_1px_1px_rgba(120,53,15,0.45)]"
             />
 
-            <span className="tid-pro-text text-[15px] font-black uppercase tracking-[0.1em]">
+            <span className="tid-pro-text relative z-10 text-[15px] font-black uppercase tracking-[0.1em]">
               Premium
             </span>
           </a>
