@@ -1,8 +1,12 @@
 import {
   Bell,
   BookOpen,
-  History,
+  ChevronDown,
   Crown,
+  History,
+  LogIn,
+  ShieldCheck,
+  User,
   X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -10,7 +14,39 @@ import { Link } from 'react-router-dom'
 import { getCurrentUser, subscribeAuth } from '../../services/authApi'
 import { useDueFolders, dueFolderLink } from '../../pages/Vocabulary/dashboard/flashcard/useDueFolders'
 
-function AccountAvatar({ initial }) {
+function useDismissibleMenu(isOpen, containerRef, triggerRef, setIsOpen) {
+  useEffect(() => {
+    if (!isOpen) return
+
+    const handlePointerDown = (event) => {
+      if (!containerRef.current?.contains(event.target)) {
+        setIsOpen(false)
+      }
+    }
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false)
+        triggerRef.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isOpen, containerRef, triggerRef, setIsOpen])
+}
+
+function AccountAvatar({ initial, isAuthenticated }) {
+  if (!isAuthenticated) {
+    return (
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/80 bg-[#eef2d6]/90 text-[#526236]" aria-hidden="true">
+        <User size={19} strokeWidth={2} />
+      </span>
+    )
+  }
+
   return (
     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white bg-[#71a534] text-[20px] leading-none font-semibold text-white" aria-hidden="true">
       {initial}
@@ -22,37 +58,24 @@ function Navbar({ transparentOnTop = false }) {
   const [user, setUser] = useState(getCurrentUser)
   const displayName = user?.name?.trim() || user?.email || 'Khách'
   const avatarInitial = displayName.charAt(0).toLocaleUpperCase('vi-VN')
-  const accountLink = user ? '/vocabulary/dashboard' : '/login'
   const { folders: dueFolders } = useDueFolders()
   const dueWordCount = dueFolders.reduce((count, folder) => count + folder.dueWords.length, 0)
   const [isScrolled, setIsScrolled] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [guestMenuOpen, setGuestMenuOpen] = useState(false)
   const notificationsRef = useRef(null)
   const notificationButtonRef = useRef(null)
+  const guestMenuRef = useRef(null)
+  const guestButtonRef = useRef(null)
 
-  useEffect(() => subscribeAuth(() => setUser(getCurrentUser())), [])
+  useEffect(() => subscribeAuth(() => {
+    const nextUser = getCurrentUser()
+    setUser(nextUser)
+    if (nextUser) setGuestMenuOpen(false)
+  }), [])
 
-  useEffect(() => {
-    if (!notificationsOpen) return
-
-    const handlePointerDown = (event) => {
-      if (!notificationsRef.current?.contains(event.target)) {
-        setNotificationsOpen(false)
-      }
-    }
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setNotificationsOpen(false)
-        notificationButtonRef.current?.focus()
-      }
-    }
-    document.addEventListener('pointerdown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [notificationsOpen])
+  useDismissibleMenu(notificationsOpen, notificationsRef, notificationButtonRef, setNotificationsOpen)
+  useDismissibleMenu(guestMenuOpen, guestMenuRef, guestButtonRef, setGuestMenuOpen)
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 0)
@@ -131,7 +154,10 @@ function Navbar({ transparentOnTop = false }) {
               aria-label="Thông báo"
               aria-expanded={notificationsOpen}
               aria-controls="navbar-notifications"
-              onClick={() => setNotificationsOpen((open) => !open)}
+              onClick={() => {
+                setGuestMenuOpen(false)
+                setNotificationsOpen((open) => !open)
+              }}
             >
               <Bell size={20} aria-hidden="true" />
               {dueWordCount > 0 && <span aria-label="Có từ đến hạn ôn tập" className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500" />}
@@ -168,85 +194,158 @@ function Navbar({ transparentOnTop = false }) {
 
           {/* User */}
           <div
+            ref={guestMenuRef}
             className="relative"
             style={{
               fontFamily:
                 'var(--font-nunito), var(--font-inter), sans-serif',
             }}
           >
-            <div className="flex items-center rounded-[22px] border border-white/20 bg-white/30 backdrop-blur-sm transition-colors duration-300 hover:bg-white/40">
+            {user ? (
+              <div className="flex items-center rounded-[22px] border border-white/20 bg-white/30 backdrop-blur-sm transition-colors duration-300 hover:bg-white/40">
 
-              {/* Desktop user */}
-              <Link
-                className="hidden lg:flex items-center gap-3 py-2 pl-2 pr-4 cursor-pointer"
-                to={accountLink}
-              >
-                <AccountAvatar initial={avatarInitial} />
+                {/* Desktop user */}
+                <Link
+                  className="hidden lg:flex items-center gap-3 py-2 pl-2 pr-4 cursor-pointer"
+                  to="/vocabulary/dashboard"
+                >
+                  <AccountAvatar initial={avatarInitial} isAuthenticated />
 
-                <div className="flex min-w-0 flex-col items-center gap-0.5 text-center">
-                  <span className="block max-w-36 truncate text-[14px] leading-[18px] font-extrabold tracking-tight text-[#243528]" title={displayName}>
-                    {displayName}
-                  </span>
+                  <div className="flex min-w-0 flex-col items-center gap-0.5 text-center">
+                    <span className="block max-w-36 truncate text-[14px] leading-[18px] font-extrabold tracking-tight text-[#243528]" title={displayName}>
+                      {displayName}
+                    </span>
 
-                  <span className="inline-flex items-center justify-center gap-1.5 text-[10px] leading-3 font-bold tracking-[0.08em] text-slate-800 uppercase opacity-60">
-                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${user ? 'bg-[#6a8042]' : 'bg-slate-400'}`} aria-hidden="true" />
-                    {user ? 'Online' : 'Chưa đăng nhập'}
-                  </span>
+                    <span className="inline-flex items-center justify-center gap-1.5 text-[10px] leading-3 font-bold tracking-[0.08em] text-slate-800 uppercase opacity-60">
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#6a8042]" aria-hidden="true" />
+                      Online
+                    </span>
+                  </div>
+                </Link>
+
+                {/* Mobile user */}
+                <Link
+                  className="flex lg:hidden items-center p-2"
+                  to="/vocabulary/dashboard"
+                  aria-label={`Tài khoản ${displayName}`}
+                >
+                  <AccountAvatar initial={avatarInitial} isAuthenticated />
+                </Link>
+
+                {/* User menu */}
+                <div className="hidden lg:flex items-center pr-2">
+                  <div className="w-[1px] h-6 bg-slate-500/20 mx-1 shrink-0" />
+
+                  <Link
+                    className="flex min-h-10 items-center gap-1.5 whitespace-nowrap px-2.5 py-2 rounded-2xl text-[12px] font-bold text-slate-800 hover:text-amber-700 hover:bg-white/50 transition-colors"
+                    to="/vocabulary/dashboard?tab=notebook"
+                  >
+                    <BookOpen size={14} aria-hidden="true" />
+                    Sổ từ vựng
+                  </Link>
+
+                  <Link
+                    className="flex min-h-10 items-center gap-1.5 whitespace-nowrap px-2.5 py-2 rounded-2xl text-[12px] font-bold text-slate-800 hover:text-blue-700 hover:bg-white/50 transition-colors"
+                    to="/vocabulary/dashboard?tab=history"
+                  >
+                    <History size={14} aria-hidden="true" />
+                    Lịch sử
+                  </Link>
                 </div>
-              </Link>
-
-              {/* Mobile user */}
-              <Link
-                className="flex lg:hidden items-center p-2"
-                to={accountLink}
-                aria-label={user ? `Tài khoản ${displayName}` : 'Đăng nhập'}
-              >
-                <AccountAvatar initial={avatarInitial} />
-              </Link>
-
-              {/* User menu */}
-              <div className="hidden lg:flex items-center pr-2">
-                <div className="w-[1px] h-6 bg-slate-500/20 mx-1 shrink-0" />
-
-                <Link
-                  className="flex min-h-10 items-center gap-1.5 whitespace-nowrap px-2.5 py-2 rounded-2xl text-[12px] font-bold text-slate-800 hover:text-amber-700 hover:bg-white/50 transition-colors"
-                  to="/vocabulary/dashboard?tab=notebook"
-                >
-                  <BookOpen size={14} aria-hidden="true" />
-                  Sổ từ vựng
-                </Link>
-
-                <Link
-                  className="flex min-h-10 items-center gap-1.5 whitespace-nowrap px-2.5 py-2 rounded-2xl text-[12px] font-bold text-slate-800 hover:text-blue-700 hover:bg-white/50 transition-colors"
-                  to="/vocabulary/dashboard?tab=history"
-                >
-                  <History size={14} aria-hidden="true" />
-                  Lịch sử
-                </Link>
               </div>
-            </div>
+            ) : (
+              <>
+                <button
+                  ref={guestButtonRef}
+                  type="button"
+                  aria-label="Tài khoản khách"
+                  aria-expanded={guestMenuOpen}
+                  aria-controls="navbar-guest-menu"
+                  onClick={() => {
+                    setNotificationsOpen(false)
+                    setGuestMenuOpen((open) => !open)
+                  }}
+                  className={`flex cursor-pointer items-center rounded-full border p-2 backdrop-blur-sm transition-colors duration-300 lg:gap-3 lg:py-2 lg:pl-2 lg:pr-4 ${
+                    guestMenuOpen
+                      ? 'border-white bg-white/40'
+                      : 'border-white/20 bg-white/30 hover:border-white hover:bg-white/40'
+                  }`}
+                >
+                  <AccountAvatar initial={avatarInitial} isAuthenticated={false} />
+
+                  <span className="hidden lg:block max-w-36 truncate text-[14px] leading-[18px] font-extrabold tracking-tight text-[#243528]">
+                    Khách
+                  </span>
+
+                  <ChevronDown
+                    size={16}
+                    aria-hidden="true"
+                    className={`hidden lg:block text-[#243528]/80 transition-transform duration-200 ${guestMenuOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+
+                {guestMenuOpen && (
+                  <section
+                    id="navbar-guest-menu"
+                    aria-labelledby="navbar-guest-title"
+                    className="fixed left-6 right-6 top-[88px] overflow-hidden rounded-3xl border border-slate-100 bg-white p-3 text-slate-900 shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-3 sm:w-[320px] sm:max-w-[calc(100vw-3rem)]"
+                  >
+                    <div className="rounded-2xl bg-[#fefced] px-4 py-3.5">
+                      <h2 id="navbar-guest-title" className="text-[17px] font-extrabold text-[#142238]">
+                        Chào mừng bạn! 👋
+                      </h2>
+                      <p className="mt-1 text-[13px] leading-snug font-medium text-[#5b697c]">
+                        Đăng nhập để lưu kết quả và nhận lộ trình học cá nhân.
+                      </p>
+                    </div>
+
+                    <div className="mt-2.5">
+                      <Link
+                        to="/login"
+                        onClick={() => setGuestMenuOpen(false)}
+                        className="flex items-center gap-3.5 rounded-2xl px-2.5 py-2.5 transition-colors hover:bg-amber-50/70"
+                      >
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-white shadow-sm">
+                          <LogIn size={18} className="text-orange-500" aria-hidden="true" />
+                        </span>
+                        <span className="text-[15px] font-bold text-[#142238]">
+                          Đăng nhập tài khoản
+                        </span>
+                      </Link>
+                    </div>
+
+                    <div className="mt-2 flex items-center justify-center gap-1.5 border-t border-slate-100 pt-3 pb-1 text-[11px] font-bold tracking-[0.12em] text-slate-300 uppercase">
+                      <ShieldCheck size={14} aria-hidden="true" />
+                      <span>Thông tin bảo mật</span>
+                    </div>
+                  </section>
+                )}
+              </>
+            )}
           </div>
 
           {/* Premium */}
-          <a
-            className="tid-pro-frame hidden lg:flex self-stretch shrink-0 items-center gap-2 rounded-full border px-5 backdrop-blur-sm hover:-translate-y-[1px]"
-            href="/premium"
-            style={{
-              fontFamily:
-                'var(--font-nunito), var(--font-inter), sans-serif',
-            }}
-            title="Nâng cấp Premium"
-          >
-            <Crown
-              size={19}
-              aria-hidden="true"
-              className="relative z-10 text-amber-500 fill-amber-400 drop-shadow-[0_1px_1px_rgba(120,53,15,0.45)]"
-            />
+          {user && (
+            <a
+              className="tid-pro-frame hidden lg:flex self-stretch shrink-0 items-center gap-2 rounded-full border px-5 backdrop-blur-sm hover:-translate-y-[1px]"
+              href="/premium"
+              style={{
+                fontFamily:
+                  'var(--font-nunito), var(--font-inter), sans-serif',
+              }}
+              title="Nâng cấp Premium"
+            >
+              <Crown
+                size={19}
+                aria-hidden="true"
+                className="relative z-10 text-amber-500 fill-amber-400 drop-shadow-[0_1px_1px_rgba(120,53,15,0.45)]"
+              />
 
-            <span className="tid-pro-text relative z-10 text-[15px] font-black uppercase tracking-[0.1em]">
-              Premium
-            </span>
-          </a>
+              <span className="tid-pro-text relative z-10 text-[15px] font-black uppercase tracking-[0.1em]">
+                Premium
+              </span>
+            </a>
+          )}
 
         </div>
       </div>
