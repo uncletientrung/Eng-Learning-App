@@ -12,8 +12,6 @@ English learning application.
 - ASP.NET Core Web API
 - Entity Framework Core
 
-### Database
-- SQL Server
 
 ## Project Structure
 
