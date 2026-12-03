@@ -60,33 +60,7 @@ export default function SpeakingP2Footer({
   return (
     <footer className="mt-2 flex-none rounded-2xl border-[4px] border-[#111] bg-white px-5 py-4 shadow-[4px_4px_0_rgba(0,0,0,0.15)] md:px-4 md:py-3">
       <div className="mx-auto max-w-4xl">
-        <div className="flex items-center justify-center">
-          {!isPreparationStarted ? (
-            <button
-              type="button"
-              onClick={handleStartPreparation}
-              className="flex items-center gap-2 rounded-xl border-2 border-[#111] bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-wide shadow-[3px_3px_0_#111] transition-transform hover:-translate-y-0.5"
-            >
-              <Clock size={14} />
-              {preparationTimeLimit === 60
-                ? '1 phút chuẩn bị'
-                : `${preparationTimeLimit} giây chuẩn bị`}
-            </button>
-          ) : preparationTimeRemaining > 0 ? (
-            <div className="flex items-center gap-4 rounded-xl border-2 border-[#111] bg-white px-5 py-2.5 shadow-[3px_3px_0_rgba(0,0,0,1)]">
-              <span className="font-[family-name:var(--font-quicksand)] text-2xl font-extrabold tabular-nums tracking-wider text-[#111]">
-                {formatTime(preparationTimeRemaining)}
-              </span>
-
-              <span className="text-[11px] font-bold uppercase tracking-[3px] text-[#8a8672]">
-                Chuẩn bị ý tưởng…
-              </span>
-
-            </div>
-          ) : null}
-        </div>
-
-        <div className="mb-2 flex items-center justify-between text-[10px] font-bold text-[#5f6a45]">
+        <div className="mb-2 grid grid-cols-1 items-center gap-2 text-[10px] font-bold text-[#5f6a45] sm:grid-cols-[1fr_auto_1fr]">
           <span className="flex items-center gap-1">
             <Clock size={12} />
             {isRecording
@@ -95,7 +69,35 @@ export default function SpeakingP2Footer({
                 ? 'Đã đạt giới hạn thời gian'
                 : 'Thời gian trả lời'}
           </span>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {!isPreparationStarted ? (
+              <button
+                type="button"
+                onClick={handleStartPreparation}
+                className="flex items-center gap-2 rounded-lg border-2 border-[#111] bg-white px-3 py-1.5 text-xs font-extrabold uppercase shadow-[2px_2px_0_#111]"
+              >
+                <Clock size={14} />
+                {preparationTimeLimit === 60
+                  ? '1 phút chuẩn bị'
+                  : `${preparationTimeLimit} giây chuẩn bị`}
+              </button>
+            ) : preparationTimeRemaining > 0 ? (
+              <span className="flex items-center gap-2 rounded-lg border-2 border-[#111] bg-white px-3 py-1.5 text-[11px] text-[#111]">
+                <span className="font-mono text-base tabular-nums">{formatTime(preparationTimeRemaining)}</span>
+                Chuẩn bị ý tưởng…
+              </span>
+            ) : null}
+            {isPreparationStarted && preparationTimeRemaining > 0 && (
+              <button
+                type="button"
+                onClick={() => setPreparationTimeRemaining(0)}
+                className="whitespace-nowrap text-[10px] font-bold text-[#5f6a45] underline underline-offset-2 hover:text-[#111]"
+              >
+                Bỏ qua trả lời luôn
+              </button>
+            )}
+          </div>
+          <div className="flex items-center justify-end gap-3">
             <SpeakingRestartRecordingButton
               onRestart={onRestartRecording}
               disabled={!isAnsweringEnabled || isSaving || isBusy || (!isRecording && !currentAnswer.trim() && recordingSeconds === 0 && !recordingLimitReached)}
@@ -141,7 +143,9 @@ export default function SpeakingP2Footer({
           <div
             aria-label="Transcript nhận diện tự động"
             aria-live="polite"
-            className={`relative min-h-[44px] min-w-0 flex-1 whitespace-pre-wrap rounded-xl border-[3px] border-[#111] bg-[#fffdf5] px-3 py-2 text-sm font-medium leading-5 text-[#111] md:px-4 ${
+            className={`relative min-h-[44px] min-w-0 flex-1 whitespace-pre-wrap rounded-xl border-[3px] border-[#111] bg-[#fffdf5] px-3 py-2 text-sm font-medium leading-5 md:px-4 ${
+              currentAnswer.trim() ? 'text-[#111]' : 'italic text-[#777]'
+            } ${
               !isAnsweringEnabled ? 'opacity-60' : ''
             }`}
           >

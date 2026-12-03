@@ -70,7 +70,9 @@ export default function SpeakingFooter({
           <div
             aria-label="Transcript nhận diện tự động"
             aria-live="polite"
-            className="relative min-h-[44px] min-w-0 flex-1 whitespace-pre-wrap rounded-xl border-[3px] border-[#111] bg-[#fffdf5] px-3 py-2 text-sm font-medium leading-5 text-[#111] md:px-4"
+            className={`relative min-h-[44px] min-w-0 flex-1 whitespace-pre-wrap rounded-xl border-[3px] border-[#111] bg-[#fffdf5] px-3 py-2 text-sm font-medium leading-5 md:px-4 ${
+              answer.trim() ? 'text-[#111]' : 'italic text-[#777]'
+            }`}
           >
             {answer.trim() ||
               (recording
