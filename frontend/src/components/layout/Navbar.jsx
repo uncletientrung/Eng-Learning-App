@@ -41,14 +41,14 @@ function useDismissibleMenu(isOpen, containerRef, triggerRef, setIsOpen) {
 function AccountAvatar({ initial, isAuthenticated }) {
   if (!isAuthenticated) {
     return (
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/80 bg-[#eef2d6]/90 text-[#526236]" aria-hidden="true">
-        <User size={19} strokeWidth={2} />
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#f1f6e8] bg-[#eef2d6]/90 text-[#526236] shadow-inner" aria-hidden="true">
+        <User size={16} strokeWidth={2} />
       </span>
     )
   }
 
   return (
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white bg-[#71a534] text-[20px] leading-none font-semibold text-white" aria-hidden="true">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#f1f6e8] bg-[#eef2d6] text-[14px] font-bold text-[#6a8042] shadow-inner" aria-hidden="true">
       {initial}
     </span>
   )
@@ -95,8 +95,8 @@ function Navbar({ transparentOnTop = false }) {
     <nav
       className={`
         fixed left-0 top-0 z-[100] w-full
-        py-6
-        transition-all duration-300
+        pb-4 pt-[calc(1.00rem+env(safe-area-inset-top,0px))]
+        transition-all duration-300 ease-in-out
         ${isTransparent
           ? 'bg-transparent'
           : 'bg-white/80 backdrop-blur-md shadow-sm'
@@ -116,7 +116,7 @@ function Navbar({ transparentOnTop = false }) {
           `}
           href="/"
         >
-          <div className="relative w-[72px] h-[48px] rounded-xl overflow-hidden shadow-sm border border-slate-100">
+          <div className="relative w-[48px] h-[48px] rounded-xl overflow-hidden shadow-sm border border-slate-100">
             <img
               alt="The IELTS Dictionary Logo"
               className="h-full w-full object-cover"
@@ -202,21 +202,21 @@ function Navbar({ transparentOnTop = false }) {
             }}
           >
             {user ? (
-              <div className="flex items-center rounded-[22px] border border-white/20 bg-white/30 backdrop-blur-sm transition-colors duration-300 hover:bg-white/40">
+              <div className="flex items-center rounded-full border border-transparent bg-white/30 backdrop-blur-sm transition-all duration-300 hover:border-slate-100">
 
                 {/* Desktop user */}
                 <Link
-                  className="hidden lg:flex items-center gap-3 py-2 pl-2 pr-4 cursor-pointer"
+                  className="hidden lg:flex items-center gap-2.5 px-3 py-1.5 cursor-pointer"
                   to="/vocabulary/dashboard"
                 >
                   <AccountAvatar initial={avatarInitial} isAuthenticated />
 
-                  <div className="flex min-w-0 flex-col items-center gap-0.5 text-center">
-                    <span className="block max-w-36 truncate text-[14px] leading-[18px] font-extrabold tracking-tight text-[#243528]" title={displayName}>
+                  <div className="flex min-w-0 flex-col items-start gap-1 leading-none">
+                    <span className="block max-w-36 truncate text-[14px] font-black tracking-tight text-slate-900" title={displayName}>
                       {displayName}
                     </span>
 
-                    <span className="inline-flex items-center justify-center gap-1.5 text-[10px] leading-3 font-bold tracking-[0.08em] text-slate-800 uppercase opacity-60">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-black tracking-wider uppercase opacity-60">
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#6a8042]" aria-hidden="true" />
                       Online
                     </span>
@@ -225,7 +225,7 @@ function Navbar({ transparentOnTop = false }) {
 
                 {/* Mobile user */}
                 <Link
-                  className="flex lg:hidden items-center p-2"
+                  className="flex lg:hidden items-center gap-2.5 px-3 py-1.5"
                   to="/vocabulary/dashboard"
                   aria-label={`Tài khoản ${displayName}`}
                 >
@@ -237,7 +237,7 @@ function Navbar({ transparentOnTop = false }) {
                   <div className="w-[1px] h-6 bg-slate-500/20 mx-1 shrink-0" />
 
                   <Link
-                    className="flex min-h-10 items-center gap-1.5 whitespace-nowrap px-2.5 py-2 rounded-2xl text-[12px] font-bold text-slate-800 hover:text-amber-700 hover:bg-white/50 transition-colors"
+                    className="flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[12px] font-bold text-slate-800 hover:text-amber-700 hover:bg-white/50 transition-colors"
                     to="/vocabulary/dashboard?tab=notebook"
                   >
                     <BookOpen size={14} aria-hidden="true" />
@@ -245,7 +245,7 @@ function Navbar({ transparentOnTop = false }) {
                   </Link>
 
                   <Link
-                    className="flex min-h-10 items-center gap-1.5 whitespace-nowrap px-2.5 py-2 rounded-2xl text-[12px] font-bold text-slate-800 hover:text-blue-700 hover:bg-white/50 transition-colors"
+                    className="flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[12px] font-bold text-slate-800 hover:text-blue-700 hover:bg-white/50 transition-colors"
                     to="/vocabulary/dashboard?tab=history"
                   >
                     <History size={14} aria-hidden="true" />
@@ -265,15 +265,15 @@ function Navbar({ transparentOnTop = false }) {
                     setNotificationsOpen(false)
                     setGuestMenuOpen((open) => !open)
                   }}
-                  className={`flex cursor-pointer items-center rounded-full border p-2 backdrop-blur-sm transition-colors duration-300 lg:gap-3 lg:py-2 lg:pl-2 lg:pr-4 ${
+                  className={`flex cursor-pointer items-center gap-2.5 rounded-full border px-3 py-1.5 backdrop-blur-sm transition-all duration-300 ${
                     guestMenuOpen
-                      ? 'border-white bg-white/40'
-                      : 'border-white/20 bg-white/30 hover:border-white hover:bg-white/40'
+                      ? 'border-slate-100 bg-white/40'
+                      : 'border-transparent bg-white/30 hover:border-slate-100'
                   }`}
                 >
                   <AccountAvatar initial={avatarInitial} isAuthenticated={false} />
 
-                  <span className="hidden lg:block max-w-36 truncate text-[14px] leading-[18px] font-extrabold tracking-tight text-[#243528]">
+                  <span className="hidden lg:block max-w-36 truncate text-[14px] font-black tracking-tight text-slate-900">
                     Khách
                   </span>
 
@@ -327,7 +327,7 @@ function Navbar({ transparentOnTop = false }) {
           {/* Premium */}
           {user && (
             <a
-              className="tid-pro-frame hidden lg:flex self-stretch shrink-0 items-center gap-2 rounded-full border px-5 backdrop-blur-sm hover:-translate-y-[1px]"
+              className="tid-pro-frame hidden lg:flex self-stretch shrink-0 items-center gap-2 rounded-full border border-amber-300/80 bg-gradient-to-r from-[#fff7e0] via-[#fffdf4] to-[#fff7e0] px-5 backdrop-blur-sm transition-transform duration-300 hover:-translate-y-[1px]"
               href="/premium"
               style={{
                 fontFamily:
@@ -341,7 +341,7 @@ function Navbar({ transparentOnTop = false }) {
                 className="relative z-10 text-amber-500 fill-amber-400 drop-shadow-[0_1px_1px_rgba(120,53,15,0.45)]"
               />
 
-              <span className="tid-pro-text relative z-10 text-[15px] font-black uppercase tracking-[0.1em]">
+              <span className="tid-pro-text relative z-10 text-[15px] uppercase tracking-[0.1em] font-bold" >
                 Premium
               </span>
             </a>

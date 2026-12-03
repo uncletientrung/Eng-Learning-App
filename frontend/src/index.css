@@ -45,6 +45,7 @@ body {
     0 0 18px rgba(251, 191, 36, 0.25),
     inset 0 1px 1px rgba(255, 255, 255, 0.9);
   transition: transform 0.3s ease, box-shadow 0.3s ease;
+  border: 2px solid #ffc451;
 }
 
 .tid-pro-frame:hover {
@@ -89,6 +90,7 @@ body {
     #e8b343 100%
   );
   background-size: 300% 100%;
+  
   background-position: 100% 0;
   -webkit-background-clip: text;
   background-clip: text;
