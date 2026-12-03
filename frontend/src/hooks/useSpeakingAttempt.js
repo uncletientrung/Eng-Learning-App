@@ -90,7 +90,27 @@ export default function useSpeakingAttempt(
         transcript,
         audio
       )
-      await refreshAttempt(attempt.attemptId)
+      setAttempt((current) => {
+        if (current?.attemptId !== attempt.attemptId) return current
+        const answers = current.answers ?? []
+        const existing = answers.find((answer) => answer.questionId === questionId)
+        const savedAnswer = { ...existing, questionId, transcript: transcript.trim() }
+        return {
+          ...current,
+          answers: existing
+            ? answers.map((answer) =>
+                answer.questionId === questionId ? savedAnswer : answer
+              )
+            : [...answers, savedAnswer],
+        }
+      })
+      try {
+        await refreshAttempt(attempt.attemptId)
+      } catch (error) {
+        setAttemptError(
+          `Đã lưu bản ghi, nhưng không thể tải lại lượt làm: ${error.message}`
+        )
+      }
     },
     [attempt, refreshAttempt]
   )

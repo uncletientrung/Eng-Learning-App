@@ -10,8 +10,13 @@
 ## Điều kiện sử dụng
 
 - Người học cần đăng nhập; access token hiện có được gửi dưới dạng Bearer token.
-- Trình duyệt cần quyền microphone và hỗ trợ `MediaRecorder`. Speech-to-Text dùng `SpeechRecognition` của trình duyệt nếu có; nếu không, người học có thể nhập transcript thủ công.
-- Âm thanh được chuẩn hóa sang WAV 16 kHz mono trước khi tải lên. Model Gemini được cấu hình phải hỗ trợ đầu vào audio.
+- Trình duyệt cần quyền microphone, `MediaRecorder` và `SpeechRecognition` (Chrome/Edge). Transcript được nhận diện tự động và chỉ đọc; transcript không thể sửa thủ công.
+- Khi đang trả lời, nút ghi âm lại hủy bản thu và transcript chưa lưu rồi bắt đầu bản thu mới mà không gửi bản cũ lên máy chủ.
+- Sau khi lưu câu trả lời, khung chat hiển thị trình phát audio và transcript tương ứng. Audio được tải lại qua endpoint đã xác thực quyền sở hữu lượt làm.
+- Sau khi lưu, người học có thể nghe lại và chọn câu hỏi tiếp theo hoặc ghi âm lại; với câu cuối (và Part 2) có thể nộp bài. Khi ghi âm lại, câu trả lời cũ được ẩn khỏi chat nhưng chỉ bị xóa sau khi bản ghi mới được lưu thành công; hủy ghi âm lại sẽ hiển thị bản cũ.
+- Âm thanh được chuẩn hóa sang WAV PCM 16 kHz mono, 16-bit trước khi tải lên. Bản ghi cần dài từ 2 giây đến 3 phút và có mức tín hiệu tối thiểu; frontend kiểm tra trước khi lưu, backend kiểm tra lại để từ chối file im lặng hoặc sai định dạng.
+- Ghi âm tự dừng theo `responseTime` của câu hỏi (tối đa 3 phút). Nếu không cấu hình, mặc định là 30 giây cho Part 1, 120 giây cho Part 2 và 60 giây cho Part 3. Part 2 dùng `preparationTime` của câu hỏi; mặc định 60 giây và không thể bỏ qua trong lượt thi.
+- Model Gemini được cấu hình phải hỗ trợ đầu vào audio. Gemini nhận cả audio và transcript; audio là bằng chứng chính cho Fluency & Coherence và Pronunciation.
 
 ## Trạng thái lượt làm
 

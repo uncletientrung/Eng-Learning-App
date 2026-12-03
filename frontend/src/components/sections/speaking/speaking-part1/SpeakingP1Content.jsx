@@ -1,6 +1,7 @@
 import { Volume2, Quote } from 'lucide-react'
 import { useEffect } from 'react'
 import SpeakingInlineAssessment from '../SpeakingInlineAssessment'
+import SpeakingAnswerBubble from '../SpeakingAnswerBubble'
 
 
 export default function SpeakingP1Content({
@@ -45,13 +46,12 @@ export default function SpeakingP1Content({
       {/* Chỉ hiển thị câu trả lời khi đã có nội dung */}
       {answer?.trim() && (
         <div className="flex animate-in flex-col items-end fade-in slide-in-from-left-2 duration-500">
-          <div className="max-w-[90%] text-right md:max-w-[75%]">
-            <div className="inline-block max-w-full rounded-2xl rounded-tr-none border-2 border-[#111] bg-[#e8f0c9] p-3 text-left text-[#111] shadow-[4px_4px_0_rgba(0,0,0,0.15)]">
-              <p className="text-[13px] font-medium leading-relaxed md:text-[15px]">
-                {answer}
-              </p>
-            </div>
-          </div>
+          <SpeakingAnswerBubble
+            key={`${assessment?.attempt?.attemptId}-${assessment?.questionId}-${assessment?.audioVersion ?? 0}`}
+            attemptId={assessment?.attempt?.attemptId}
+            questionId={assessment?.questionId}
+            transcript={answer}
+          />
         </div>
       )}
       {answer?.trim() && <SpeakingInlineAssessment {...assessment} />}

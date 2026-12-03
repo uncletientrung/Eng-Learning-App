@@ -193,6 +193,48 @@ public sealed class SpeakingAssessmentController : ControllerBase
             : Ok(attempt);
     }
 
+    [HttpGet("{attemptId:int}/answers/{questionId:int}/audio")]
+    public async Task<IActionResult> GetAnswerAudio(
+        int attemptId,
+        int questionId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+
+        try
+        {
+            var audioPath = await _service.GetAnswerAudioPathAsync(
+                userId,
+                attemptId,
+                questionId,
+                cancellationToken);
+            if (audioPath is null)
+                return NotFound(new { message = "Không tìm thấy file ghi âm." });
+
+            var stream = new FileStream(
+                audioPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                bufferSize: 81920,
+                useAsync: true);
+            return File(stream, "audio/wav", enableRangeProcessing: true);
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Conflict(new { message = exception.Message });
+        }
+        catch (FileNotFoundException)
+        {
+            return NotFound(new { message = "Không tìm thấy file ghi âm." });
+        }
+    }
+
     [HttpPost("{attemptId:int}/retry-grading")]
     public async Task<IActionResult> RetryGrading(
         int attemptId,

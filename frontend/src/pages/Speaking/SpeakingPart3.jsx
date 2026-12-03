@@ -4,10 +4,13 @@ import SpeakingHeader from '../../components/sections/speaking/speaking-part1/Sp
 import SpeakingP3Content from '../../components/sections/speaking/speaking-part3/SpeakingP3Content'
 import SpeakingP3Footer from '../../components/sections/speaking/speaking-part3/SpeakingP3Footer'
 import SpeakingAttemptActionFooter from '../../components/sections/speaking/SpeakingAttemptActionFooter'
+import SpeakingReviewActions, { SpeakingCancelRerecordButton } from '../../components/sections/speaking/SpeakingReviewActions'
 import useSpeakingAttempt from '../../hooks/useSpeakingAttempt'
+import useSpeakingAnswerReview from '../../hooks/useSpeakingAnswerReview'
 import useSpeakingRecorder from '../../hooks/useSpeakingRecorder'
 import { speak } from '../../utils/speech'
 import { getSpeakingExerciseById } from '../../services/speakingAPI'
+import { getSpeakingResponseTime } from '../../utils/speakingTiming'
 
 export default function SpeakingPart3() {
   const navigate = useNavigate()
@@ -30,10 +33,9 @@ export default function SpeakingPart3() {
   const [currentAnswer, setCurrentAnswer] = useState('') // Nội dung người dùng đang nhập trong ô chat.
   const [isFinished, setIsFinished] = useState(false) // Trạng thái đã hoàn thành bài chưa
   const [isSavingAnswer, setIsSavingAnswer] = useState(false)
+  const [savingQuestionId, setSavingQuestionId] = useState(null)
   const [isActionBusy, setIsActionBusy] = useState(false)
   const [practiceError, setPracticeError] = useState('')
-
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0) // Lưu vị trí câu hỏi hiện tại trong mảng questions
 
   const speakingAttempt = useSpeakingAttempt(
     speakingExerciseId,
@@ -43,6 +45,7 @@ export default function SpeakingPart3() {
     Boolean(location.state?.startNewAttempt)
   )
   const recorder = useSpeakingRecorder(setCurrentAnswer)
+  const review = useSpeakingAnswerReview(speakingAttempt.attempt)
 
   const speakingQuestions = speakingExercise?.questions ?? [] //  danh sách câu hỏi
   const conversationHistory = (speakingAttempt.attempt?.answers ?? []).map(
@@ -60,11 +63,18 @@ export default function SpeakingPart3() {
   const firstUnansweredQuestionIndex = speakingQuestions.findIndex(
     (question) => !savedQuestionIds.has(question.id)
   )
+  const selectedQuestionId = review.reviewQuestionId ?? savingQuestionId
   const resolvedQuestionIndex =
-    firstUnansweredQuestionIndex === -1
-      ? speakingQuestions.length
-      : Math.max(currentQuestionIndex, firstUnansweredQuestionIndex)
+    selectedQuestionId != null
+      ? speakingQuestions.findIndex((question) => question.id === selectedQuestionId)
+      : firstUnansweredQuestionIndex === -1
+        ? speakingQuestions.length
+        : firstUnansweredQuestionIndex
   const currentSpeakingQuestion = speakingQuestions[resolvedQuestionIndex]
+  const maxRecordingSeconds = getSpeakingResponseTime(
+    currentSpeakingQuestion,
+    60
+  )
   const allAnswersSaved =
     speakingQuestions.length > 0 &&
     conversationHistory.length === speakingQuestions.length
@@ -126,7 +136,8 @@ export default function SpeakingPart3() {
         return
       }
 
-      await recorder.startRecording()
+      setCurrentAnswer('')
+      await recorder.startRecording(maxRecordingSeconds)
     } catch (error) {
       setPracticeError(error.message || 'Không thể xử lý file ghi âm.')
     }
@@ -136,35 +147,37 @@ export default function SpeakingPart3() {
     if (!currentSpeakingQuestion || isSavingAnswer) return
 
     setIsSavingAnswer(true)
+    setSavingQuestionId(currentSpeakingQuestion.id)
     setPracticeError('')
     try {
       const audio = recorder.isRecording
         ? await recorder.stopRecording()
         : recorder.getRecordedAudio()
       const submittedAnswer =
-        currentAnswer.trim() || recorder.getRecognizedTranscript()
+        recorder.getRecognizedTranscript() || currentAnswer.trim()
 
       if (!submittedAnswer) {
-        throw new Error('Hãy nhập transcript hoặc bật nhận diện giọng nói.')
+        throw new Error('Hãy ghi âm và chờ transcript tự động trước khi lưu câu.')
       }
       if (!audio) {
         throw new Error('Hãy ghi âm câu trả lời trước khi lưu để chấm phát âm.')
       }
+      const qualityError = recorder.getRecordingQualityError()
+      if (qualityError) throw new Error(qualityError)
 
       await speakingAttempt.saveAnswer(
         currentSpeakingQuestion.id,
         submittedAnswer,
         audio
       )
+      review.finishSaving(currentSpeakingQuestion.id)
       recorder.clearRecording()
       setCurrentAnswer('')
-      setCurrentQuestionIndex(
-        Math.min(resolvedQuestionIndex + 1, speakingQuestions.length)
-      )
     } catch (error) {
       setPracticeError(error.message || 'Không thể lưu câu trả lời.')
     } finally {
       setIsSavingAnswer(false)
+      setSavingQuestionId(null)
     }
   }
 
@@ -186,13 +199,26 @@ export default function SpeakingPart3() {
     setPracticeError('')
     try {
       await speakingAttempt.startNewAttempt()
-      setCurrentQuestionIndex(0)
+      review.reset()
       setCurrentAnswer('')
       recorder.clearRecording()
     } catch (error) {
       setPracticeError(error.message || 'Không thể tạo lượt luyện tập mới.')
     } finally {
       setIsActionBusy(false)
+    }
+  }
+
+  const handleCancelRerecording = async () => {
+    try {
+      await recorder.stopRecording()
+      recorder.clearRecording()
+      setCurrentAnswer('')
+      setPracticeError('')
+      recorder.clearRecordingError()
+      review.cancelRerecording()
+    } catch (error) {
+      setPracticeError(error.message || 'Không thể dừng ghi âm.')
     }
   }
 
@@ -265,7 +291,11 @@ export default function SpeakingPart3() {
           <SpeakingP3Content
             key={`${conversationItem.questionId}-${conversationIndex}`}
             question={conversationItem.question}
-            answer={conversationItem.answer}
+            answer={
+              review.isRerecording && conversationItem.questionId === review.reviewQuestionId
+                ? ''
+                : conversationItem.answer
+            }
             setShowHint={() => {}}
             onSpeak={handleTextToSpeech}
             test={speakingExercise}
@@ -273,6 +303,7 @@ export default function SpeakingPart3() {
             assessment={{
               attempt: speakingAttempt.attempt,
               questionId: conversationItem.questionId,
+              audioVersion: review.audioVersions[conversationItem.questionId],
               isFinalAnswer: conversationIndex === conversationHistory.length - 1,
               onRetry: speakingAttempt.retry,
               onRetryError: setPracticeError,
@@ -282,7 +313,8 @@ export default function SpeakingPart3() {
         ))}
 
         {/* Câu hỏi hiện tại: chưa truyền câu trả lời đang nhập */}
-        {!isFinished && !isHistoryView && currentSpeakingQuestion && (
+        {!isFinished && !isHistoryView && !review.reviewQuestionId && currentSpeakingQuestion &&
+          !savedQuestionIds.has(currentSpeakingQuestion.id) && (
           <SpeakingP3Content
             key={`current-${currentSpeakingQuestion.id}`}
             question={currentSpeakingQuestion.questionText}
@@ -309,21 +341,44 @@ export default function SpeakingPart3() {
 
       {/* 4. Footer ghi âm và nhập câu trả lời */}
       {!isFinished &&
+        !isHistoryView &&
         speakingAttempt.attempt?.status === 'IN_PROGRESS' &&
+        (!review.reviewQuestionId || review.isRerecording || isSavingAnswer) &&
         currentSpeakingQuestion && (
         <SpeakingP3Footer
           answer={currentAnswer}
-          setAnswer={setCurrentAnswer}
           recording={recorder.isRecording}
+          recordingSeconds={recorder.recordingSeconds}
+          maxRecordingSeconds={maxRecordingSeconds}
+          recordingLimitReached={recorder.recordingLimitReached}
           onMicClick={handleMicrophoneToggle}
+          onRestartRecording={() => recorder.restartRecording(maxRecordingSeconds)}
           onSubmit={handleAnswerSubmit}
           isSaving={isSavingAnswer}
+          isBusy={recorder.isStartingRecording || recorder.isRestartingRecording}
+          isRestarting={recorder.isRestartingRecording}
         />
       )}
+      {!isFinished && !isHistoryView && !isSavingAnswer && review.reviewQuestionId &&
+        speakingAttempt.attempt?.status === 'IN_PROGRESS' && (
+          review.isRerecording ? (
+            <SpeakingCancelRerecordButton
+              onCancel={handleCancelRerecording}
+              disabled={isSavingAnswer || recorder.isStartingRecording || recorder.isRestartingRecording}
+            />
+          ) : (
+            <SpeakingReviewActions
+              isLastQuestion={allAnswersSaved}
+              isSubmitting={isActionBusy}
+              onRerecord={review.beginRerecording}
+              onNext={allAnswersSaved ? handleSubmitAttempt : review.advance}
+            />
+          )
+        )}
       {!isFinished && !isHistoryView && (
         <SpeakingAttemptActionFooter
           status={speakingAttempt.attempt?.status}
-          allAnswersSaved={allAnswersSaved}
+          allAnswersSaved={allAnswersSaved && !review.reviewQuestionId && !isSavingAnswer}
           isSubmitting={isActionBusy}
           isRestarting={isActionBusy}
           onSubmit={handleSubmitAttempt}

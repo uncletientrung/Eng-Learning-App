@@ -6,6 +6,7 @@ using EnglishLearning.DAL.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Moq;
+using System.Text;
 using Xunit;
 
 namespace EnglishLearning.Tests;
@@ -59,7 +60,7 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
 
         var audioPath = Path.Combine(_audioRoot, "3", "5", "12.wav");
         Directory.CreateDirectory(Path.GetDirectoryName(audioPath)!);
-        File.WriteAllBytes(audioPath, [1, 2, 3, 4]);
+        File.WriteAllBytes(audioPath, CreatePcmWav(3, 0.1));
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -154,6 +155,46 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
             criterion => criterion.Issues.Any(issue =>
                 issue.OriginalText == "I has"));
         Assert.Equal(6.5m, status.OverallScore);
+    }
+
+    [Fact]
+    public async Task GetAnswerAudioPathAsync_ReturnsAudioForOwnedAttemptAnswer()
+    {
+        _repository
+            .Setup(repository => repository.GetOwnedAttemptAsync(
+                3,
+                _attempt.Id,
+                true,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_attempt);
+
+        var audioPath = await _service.GetAnswerAudioPathAsync(
+            3,
+            _attempt.Id,
+            _question.Id);
+
+        Assert.Equal(
+            Path.Combine(_audioRoot, "3", "5", "12.wav"),
+            audioPath);
+    }
+
+    [Fact]
+    public async Task GetAnswerAudioPathAsync_DoesNotReturnAudioForUnownedAttempt()
+    {
+        _repository
+            .Setup(repository => repository.GetOwnedAttemptAsync(
+                9,
+                _attempt.Id,
+                true,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserSpeakingAttempt?)null);
+
+        var audioPath = await _service.GetAnswerAudioPathAsync(
+            9,
+            _attempt.Id,
+            _question.Id);
+
+        Assert.Null(audioPath);
     }
 
     [Fact]
@@ -321,6 +362,183 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveAnswerAsync_RejectsSilentRecording()
+    {
+        _attempt.Status = "IN_PROGRESS";
+        _repository
+            .Setup(repository => repository.GetOwnedAttemptAsync(
+                3,
+                _attempt.Id,
+                false,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_attempt);
+        _repository
+            .Setup(repository => repository.QuestionBelongsToExerciseAsync(
+                _question.Id,
+                _attempt.ExerciseId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        await using var audio = new MemoryStream(CreatePcmWav(3, 0));
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _service.SaveAnswerAsync(
+                3,
+                _attempt.Id,
+                _question.Id,
+                "A transcript",
+                audio,
+                audio.Length,
+                "audio/wav"));
+
+        _repository.Verify(repository => repository.SaveAnswerAsync(
+            It.IsAny<UserSpeakingAnswer>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task SaveAnswerAsync_RejectsRecordingShorterThanTwoSeconds()
+    {
+        _attempt.Status = "IN_PROGRESS";
+        _repository
+            .Setup(repository => repository.GetOwnedAttemptAsync(
+                3,
+                _attempt.Id,
+                false,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_attempt);
+        _repository
+            .Setup(repository => repository.QuestionBelongsToExerciseAsync(
+                _question.Id,
+                _attempt.ExerciseId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        await using var audio = new MemoryStream(CreatePcmWav(1, 0.1));
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _service.SaveAnswerAsync(
+                3,
+                _attempt.Id,
+                _question.Id,
+                "A transcript",
+                audio,
+                audio.Length,
+                "audio/wav"));
+
+        _repository.Verify(repository => repository.SaveAnswerAsync(
+            It.IsAny<UserSpeakingAnswer>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task SaveAnswerAsync_PersistsValidAudioAndTranscript()
+    {
+        _attempt.Status = "IN_PROGRESS";
+        _repository
+            .Setup(repository => repository.GetOwnedAttemptAsync(
+                3,
+                _attempt.Id,
+                false,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_attempt);
+        _repository
+            .Setup(repository => repository.QuestionBelongsToExerciseAsync(
+                _question.Id,
+                _attempt.ExerciseId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _repository
+            .Setup(repository => repository.SaveAnswerAsync(
+                It.IsAny<UserSpeakingAnswer>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        await using var audio = new MemoryStream(CreatePcmWav(3, 0.1));
+
+        await _service.SaveAnswerAsync(
+            3,
+            _attempt.Id,
+            _question.Id,
+            "  I live in a coastal town.  ",
+            audio,
+            audio.Length,
+            "audio/wav");
+
+        _repository.Verify(repository => repository.SaveAnswerAsync(
+            It.Is<UserSpeakingAnswer>(answer =>
+                answer.Transcript == "I live in a coastal town." &&
+                answer.AudioUrl.EndsWith(".wav")),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SaveAnswerAsync_ReplacesAudioOnlyAfterSavingAnswer()
+    {
+        _attempt.Status = "IN_PROGRESS";
+        var existingAnswer = _attempt.UserSpeakingAnswers.Single();
+        var oldPath = Path.Combine(_audioRoot, "3", "5", "12.wav");
+        _repository
+            .Setup(repository => repository.GetOwnedAttemptAsync(
+                3, _attempt.Id, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_attempt);
+        _repository
+            .Setup(repository => repository.QuestionBelongsToExerciseAsync(
+                _question.Id, _attempt.ExerciseId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _repository
+            .Setup(repository => repository.GetAnswerAsync(
+                _attempt.Id, _question.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingAnswer);
+        _repository
+            .Setup(repository => repository.SaveAnswerAsync(
+                existingAnswer, It.IsAny<CancellationToken>()))
+            .Callback(() => Assert.True(File.Exists(oldPath)))
+            .Returns(Task.CompletedTask);
+
+        await using var audio = new MemoryStream(CreatePcmWav(3, 0.2));
+        await _service.SaveAnswerAsync(
+            3, _attempt.Id, _question.Id, "New transcript", audio, audio.Length, "audio/wav");
+
+        Assert.False(File.Exists(oldPath));
+        Assert.Equal("New transcript", existingAnswer.Transcript);
+        Assert.True(File.Exists(Path.Combine(_audioRoot, existingAnswer.AudioUrl)));
+    }
+
+    [Fact]
+    public async Task SaveAnswerAsync_WhenReplacementSaveFails_KeepsOldAudioAndDeletesNewAudio()
+    {
+        _attempt.Status = "IN_PROGRESS";
+        var existingAnswer = _attempt.UserSpeakingAnswers.Single();
+        var folder = Path.Combine(_audioRoot, "3", "5");
+        var oldPath = Path.Combine(folder, "12.wav");
+        _repository
+            .Setup(repository => repository.GetOwnedAttemptAsync(
+                3, _attempt.Id, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_attempt);
+        _repository
+            .Setup(repository => repository.QuestionBelongsToExerciseAsync(
+                _question.Id, _attempt.ExerciseId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _repository
+            .Setup(repository => repository.GetAnswerAsync(
+                _attempt.Id, _question.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingAnswer);
+        _repository
+            .Setup(repository => repository.SaveAnswerAsync(
+                existingAnswer, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Save failed"));
+
+        await using var audio = new MemoryStream(CreatePcmWav(3, 0.2));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _service.SaveAnswerAsync(
+                3, _attempt.Id, _question.Id, "New transcript", audio, audio.Length, "audio/wav"));
+
+        Assert.True(File.Exists(oldPath));
+        Assert.Single(Directory.GetFiles(folder));
+    }
+
+    [Fact]
     public async Task CreateAttemptAsync_StartNewAttemptAbandonsPriorUnfinishedAttempt()
     {
         var oldAttempt = new UserSpeakingAttempt
@@ -452,5 +670,40 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
                 ]
                 : []
         };
+    }
+
+    private static byte[] CreatePcmWav(int durationSeconds, double amplitude)
+    {
+        const int sampleRate = 16000;
+        const short channels = 1;
+        const short bitsPerSample = 16;
+        const short blockAlign = channels * (bitsPerSample / 8);
+        var sampleCount = durationSeconds * sampleRate;
+        var dataLength = sampleCount * blockAlign;
+
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream, Encoding.ASCII, leaveOpen: true);
+        writer.Write(Encoding.ASCII.GetBytes("RIFF"));
+        writer.Write(36 + dataLength);
+        writer.Write(Encoding.ASCII.GetBytes("WAVE"));
+        writer.Write(Encoding.ASCII.GetBytes("fmt "));
+        writer.Write(16);
+        writer.Write((short)1);
+        writer.Write(channels);
+        writer.Write(sampleRate);
+        writer.Write(sampleRate * blockAlign);
+        writer.Write(blockAlign);
+        writer.Write(bitsPerSample);
+        writer.Write(Encoding.ASCII.GetBytes("data"));
+        writer.Write(dataLength);
+
+        for (var index = 0; index < sampleCount; index++)
+        {
+            var sample = Math.Sin(2 * Math.PI * 440 * index / sampleRate);
+            writer.Write((short)(sample * amplitude * short.MaxValue));
+        }
+
+        writer.Flush();
+        return stream.ToArray();
     }
 }

@@ -30,6 +30,12 @@ public interface ISpeakingAssessmentService
         int attemptId,
         CancellationToken cancellationToken = default);
 
+    Task<string?> GetAnswerAudioPathAsync(
+        int userId,
+        int attemptId,
+        int questionId,
+        CancellationToken cancellationToken = default);
+
     Task RetryGradingAsync(
         int userId,
         int attemptId,

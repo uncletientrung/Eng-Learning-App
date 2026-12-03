@@ -1,18 +1,25 @@
 
 import { useEffect } from 'react'
 import { Mic, Clock } from 'lucide-react'
+import SpeakingRestartRecordingButton from '../SpeakingRestartRecordingButton'
 
 export default function SpeakingP2Footer({
   currentAnswer,
-  setCurrentAnswer,
   isRecording,
   onMicrophoneToggle,
+  onRestartRecording,
   onAnswerSubmit,
   preparationTimeRemaining,
+  preparationTimeLimit = 60,
   setPreparationTimeRemaining,
   isPreparationStarted,
   setIsPreparationStarted,
+  recordingSeconds = 0,
+  maxRecordingSeconds = 120,
+  recordingLimitReached = false,
   isSaving = false,
+  isBusy = false,
+  isRestarting = false,
 }) {
   useEffect(() => {
     if (!isPreparationStarted || preparationTimeRemaining <= 0) {
@@ -47,6 +54,8 @@ export default function SpeakingP2Footer({
 
   const isAnsweringEnabled =
     isPreparationStarted && preparationTimeRemaining === 0
+  const formatRecordingTime = (totalSeconds) =>
+    `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')}`
 
   return (
     <footer className="mt-2 flex-none rounded-2xl border-[4px] border-[#111] bg-white px-5 py-4 shadow-[4px_4px_0_rgba(0,0,0,0.15)] md:px-4 md:py-3">
@@ -59,7 +68,9 @@ export default function SpeakingP2Footer({
               className="flex items-center gap-2 rounded-xl border-2 border-[#111] bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-wide shadow-[3px_3px_0_#111] transition-transform hover:-translate-y-0.5"
             >
               <Clock size={14} />
-              1 phút chuẩn bị
+              {preparationTimeLimit === 60
+                ? '1 phút chuẩn bị'
+                : `${preparationTimeLimit} giây chuẩn bị`}
             </button>
           ) : preparationTimeRemaining > 0 ? (
             <div className="flex items-center gap-4 rounded-xl border-2 border-[#111] bg-white px-5 py-2.5 shadow-[3px_3px_0_rgba(0,0,0,1)]">
@@ -71,22 +82,34 @@ export default function SpeakingP2Footer({
                 Chuẩn bị ý tưởng…
               </span>
 
-              <button
-                type="button"
-                onClick={() => setPreparationTimeRemaining(0)}
-                className="whitespace-nowrap text-xs font-bold text-[#5f6a45] underline underline-offset-2 hover:text-[#111]"
-              >
-                Bỏ qua — nói luôn
-              </button>
             </div>
           ) : null}
+        </div>
+
+        <div className="mb-2 flex items-center justify-between text-[10px] font-bold text-[#5f6a45]">
+          <span className="flex items-center gap-1">
+            <Clock size={12} />
+            {isRecording
+              ? 'Đang ghi âm'
+              : recordingLimitReached
+                ? 'Đã đạt giới hạn thời gian'
+                : 'Thời gian trả lời'}
+          </span>
+          <div className="flex items-center gap-3">
+            <SpeakingRestartRecordingButton
+              onRestart={onRestartRecording}
+              disabled={!isAnsweringEnabled || isSaving || isBusy || (!isRecording && !currentAnswer.trim() && recordingSeconds === 0 && !recordingLimitReached)}
+              isRestarting={isRestarting}
+            />
+            <span>{formatRecordingTime(recordingSeconds)} / {formatRecordingTime(maxRecordingSeconds)}</span>
+          </div>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="flex flex-col items-center gap-1">
             <button
               onClick={onMicrophoneToggle}
-              disabled={!isAnsweringEnabled || isSaving}
+              disabled={!isAnsweringEnabled || isSaving || isBusy}
               aria-label={isRecording ? 'Dừng ghi âm' : 'Bắt đầu ghi âm'}
               className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#111] text-white shadow-[3px_3px_0_#111] transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                 isRecording
@@ -115,21 +138,21 @@ export default function SpeakingP2Footer({
             </span>
           </div>
 
-          <div className="relative min-w-0 flex-1">
-            <textarea
-              value={currentAnswer}
-              onChange={(event) => setCurrentAnswer(event.target.value)}
-              disabled={!isAnsweringEnabled}
-              placeholder={
-                !isPreparationStarted
-                  ? 'Bấm 1 phút chuẩn bị để bắt đầu...'
-                  : preparationTimeRemaining > 0
-                    ? 'Bạn đang trong thời gian chuẩn bị...'
-                    : 'Nói bằng microphone hoặc nhập transcript...'
-              }
-              rows={1}
-              className="block w-full resize-none rounded-xl border-[3px] border-[#111] bg-[#fffdf5] px-3 py-2 text-sm font-medium leading-5 text-[#111] outline-none transition-all focus:shadow-[3px_3px_0_#ffc926] disabled:cursor-not-allowed disabled:opacity-60 md:px-4"
-            />
+          <div
+            aria-label="Transcript nhận diện tự động"
+            aria-live="polite"
+            className={`relative min-h-[44px] min-w-0 flex-1 whitespace-pre-wrap rounded-xl border-[3px] border-[#111] bg-[#fffdf5] px-3 py-2 text-sm font-medium leading-5 text-[#111] md:px-4 ${
+              !isAnsweringEnabled ? 'opacity-60' : ''
+            }`}
+          >
+            {currentAnswer.trim() ||
+              (!isPreparationStarted
+                ? `Bắt đầu chuẩn bị ${preparationTimeLimit} giây để tiếp tục.`
+                : preparationTimeRemaining > 0
+                  ? 'Transcript sẽ hiển thị sau khi bạn trả lời.'
+                  : isRecording
+                    ? 'Đang ghi âm, transcript sẽ hiển thị ở đây...'
+                    : 'Transcript tự động sẽ hiển thị sau khi trả lời.')}
           </div>
 
           <button
@@ -137,6 +160,7 @@ export default function SpeakingP2Footer({
             disabled={
               !isAnsweringEnabled ||
               isSaving ||
+              isBusy ||
               !currentAnswer.trim() && !isRecording
             }
             className="h-[44px] shrink-0 self-center rounded-lg border-[3px] border-[#111] bg-[#ffc926] px-5 text-sm font-extrabold text-[#111] shadow-[3px_3px_0_#111] disabled:cursor-not-allowed disabled:opacity-50"

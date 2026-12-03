@@ -118,8 +118,12 @@ public sealed class GeminiSpeakingGradingService : ISpeakingGradingLlmService
             increments. Calculate overallScore as the average of these four
             criterion scores, rounded to the nearest 0.5. Use the actual audio as the primary evidence for
             fluency and pronunciation; do not infer pronunciation from the
-            transcript. Use the transcript and audio together to assess
-            vocabulary and grammar.
+            transcript. For fluency and coherence, consider the spoken pace,
+            meaningful pauses, hesitation, repetition, self-correction, and
+            how ideas connect across the answers. For pronunciation, assess
+            intelligibility, sounds, word stress, rhythm, and intonation heard
+            in the audio; do not penalize an accent by itself. Use the
+            transcript and audio together to assess vocabulary and grammar.
 
             Write all feedback, strengths, weaknesses, suggestions, issue
             explanations, and issue categories in Vietnamese. Keep quoted

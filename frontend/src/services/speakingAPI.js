@@ -32,6 +32,35 @@ async function authorizedRequest(path, options = {}) {
   return response.status === 204 ? null : response.json();
 }
 
+async function authorizedAudioRequest(path) {
+  const token = getAccessToken();
+  if (!token) {
+    throw new Error('Vui lòng đăng nhập để nghe lại bài Speaking.');
+  }
+
+  const response = await fetch(`${API_URL}${path}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    if (response.status === 401) {
+      logout();
+      const error = new Error(
+        'Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.'
+      );
+      error.status = response.status;
+      throw error;
+    }
+
+    throw new Error(data?.message || `Lỗi HTTP: ${response.status}`);
+  }
+
+  return response.blob();
+}
+
 export async function getSpeakingExercises() {
   const response = await fetch(
     `${API_URL}/speaking-exercises`
@@ -101,6 +130,12 @@ export function submitSpeakingAttempt(attemptId) {
 
 export function getSpeakingAttempt(attemptId) {
   return authorizedRequest(`/speaking-attempts/${attemptId}`);
+}
+
+export function getSpeakingAnswerAudio(attemptId, questionId) {
+  return authorizedAudioRequest(
+    `/speaking-attempts/${attemptId}/answers/${questionId}/audio`
+  );
 }
 
 export function getAttemptedSpeakingExerciseIds() {

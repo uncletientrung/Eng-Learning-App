@@ -186,6 +186,8 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
             if (storedAudioLength <= 0 || storedAudioLength > MaxAudioFileBytes)
                 throw new ArgumentException(
                     "File ghi âm phải lớn hơn 0 và nhỏ hơn hoặc bằng 10 MB.");
+            SpeakingAudioValidator.Validate(
+                await File.ReadAllBytesAsync(fullPath, cancellationToken));
 
             var answer = await _repository.GetAnswerAsync(
                 attemptId,
@@ -320,6 +322,33 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
                 })
                 .ToList()
         };
+    }
+
+    public async Task<string?> GetAnswerAudioPathAsync(
+        int userId,
+        int attemptId,
+        int questionId,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId <= 0 || attemptId <= 0 || questionId <= 0)
+            throw new ArgumentException("Thông tin lượt làm hoặc câu hỏi không hợp lệ.");
+
+        var attempt = await _repository.GetOwnedAttemptAsync(
+            userId,
+            attemptId,
+            includeAnswers: true,
+            cancellationToken: cancellationToken);
+
+        if (attempt is null)
+            return null;
+
+        var answer = attempt.UserSpeakingAnswers
+            .FirstOrDefault(item => item.QuestionId == questionId);
+        if (answer is null)
+            return null;
+
+        var audioPath = ResolveStoredAudio(answer.AudioUrl);
+        return File.Exists(audioPath) ? audioPath : null;
     }
 
     public async Task RetryGradingAsync(
