@@ -156,15 +156,14 @@ export default function SpeakingPart3() {
       const submittedAnswer =
         recorder.getRecognizedTranscript() || currentAnswer.trim()
 
+      const qualityError = recorder.getRecordingQualityError()
+      if (qualityError) throw new Error(qualityError)
       if (!submittedAnswer) {
         throw new Error('Hãy ghi âm và chờ transcript tự động trước khi lưu câu.')
       }
       if (!audio) {
         throw new Error('Hãy ghi âm câu trả lời trước khi lưu để chấm phát âm.')
       }
-      const qualityError = recorder.getRecordingQualityError()
-      if (qualityError) throw new Error(qualityError)
-
       await speakingAttempt.saveAnswer(
         currentSpeakingQuestion.id,
         submittedAnswer,
@@ -325,7 +324,7 @@ export default function SpeakingPart3() {
         )}
 
         {(practiceError || speakingAttempt.attemptError || recorder.recordingError) && (
-          <div role="alert" className="rounded-xl bg-white px-4 py-3 text-sm font-bold text-red-700">
+          <div role="alert" className="-mt-5! w-fit max-w-[90%] rounded-xl border-2 border-red-700 bg-red-50 px-4 py-3 text-sm font-bold text-red-700">
             <p>{practiceError || speakingAttempt.attemptError || recorder.recordingError}</p>
             {speakingAttempt.attemptError
               .toLowerCase()
@@ -336,7 +335,6 @@ export default function SpeakingPart3() {
             )}
           </div>
         )}
-
       </section>
 
       {/* 4. Footer ghi âm và nhập câu trả lời */}
@@ -352,7 +350,10 @@ export default function SpeakingPart3() {
           maxRecordingSeconds={maxRecordingSeconds}
           recordingLimitReached={recorder.recordingLimitReached}
           onMicClick={handleMicrophoneToggle}
-          onRestartRecording={() => recorder.restartRecording(maxRecordingSeconds)}
+          onRestartRecording={() => {
+            setPracticeError('')
+            recorder.restartRecording(maxRecordingSeconds)
+          }}
           onSubmit={handleAnswerSubmit}
           isSaving={isSavingAnswer}
           isBusy={recorder.isStartingRecording || recorder.isRestartingRecording}

@@ -19,6 +19,7 @@ frontend/.env.*
 **/bin/
 **/obj/
 **/App_Data/speaking/
+frontend/public/assets/speaking/
 
 
 # =========================

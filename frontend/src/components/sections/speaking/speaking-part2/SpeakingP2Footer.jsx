@@ -2,6 +2,7 @@
 import { useEffect } from 'react'
 import { Mic, Clock } from 'lucide-react'
 import SpeakingRestartRecordingButton from '../SpeakingRestartRecordingButton'
+import useSpeakingSpaceShortcut from '../../../../hooks/useSpeakingSpaceShortcut'
 
 export default function SpeakingP2Footer({
   currentAnswer,
@@ -54,6 +55,10 @@ export default function SpeakingP2Footer({
 
   const isAnsweringEnabled =
     isPreparationStarted && preparationTimeRemaining === 0
+  useSpeakingSpaceShortcut(
+    onMicrophoneToggle,
+    !isAnsweringEnabled || isSaving || isBusy
+  )
   const formatRecordingTime = (totalSeconds) =>
     `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')}`
 
@@ -69,7 +74,7 @@ export default function SpeakingP2Footer({
                 ? 'Đã đạt giới hạn thời gian'
                 : 'Thời gian trả lời'}
           </span>
-          <div className="flex flex-wrap items-center justify-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-black">
             {!isPreparationStarted ? (
               <button
                 type="button"

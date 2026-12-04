@@ -1,5 +1,6 @@
 import { Clock, Mic } from 'lucide-react'
 import SpeakingRestartRecordingButton from '../SpeakingRestartRecordingButton'
+import useSpeakingSpaceShortcut from '../../../../hooks/useSpeakingSpaceShortcut'
 
 export default function SpeakingFooter({
   answer,
@@ -14,6 +15,8 @@ export default function SpeakingFooter({
   isBusy = false,
   isRestarting = false,
 }) {
+  useSpeakingSpaceShortcut(onMicClick, isSaving || isBusy)
+
   const formatTime = (seconds) =>
     `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 

@@ -14,6 +14,20 @@ using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (string.IsNullOrWhiteSpace(builder.Configuration["Speaking:AudioStoragePath"]))
+{
+    builder.Configuration["Speaking:AudioStoragePath"] = Path.GetFullPath(
+        Path.Combine(
+            builder.Environment.ContentRootPath,
+            "..",
+            "..",
+            "..",
+            "frontend",
+            "public",
+            "assets",
+            "speaking"));
+}
+
 builder.Services.AddControllers();
 var jwtSigningKey = builder.Configuration["Jwt:SigningKey"];
 if (string.IsNullOrWhiteSpace(jwtSigningKey) ||

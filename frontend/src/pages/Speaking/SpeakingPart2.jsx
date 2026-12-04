@@ -34,7 +34,7 @@ export default function SpeakingPart2() {
   const [errorMessage, setErrorMessage] = useState('')
 
   // Trạng thái âm thanh
-  const [isMuted, setIsMuted] = useState(true)
+  const [isMuted, setIsMuted] = useState(false)
   const [selectedVoice, setSelectedVoice] = useState('British')
   const [isVoiceMenuOpen, setIsVoiceMenuOpen] = useState(false)
 
@@ -162,15 +162,14 @@ export default function SpeakingPart2() {
       const submittedAnswer =
         recorder.getRecognizedTranscript() || currentAnswer.trim()
 
+      const qualityError = recorder.getRecordingQualityError()
+      if (qualityError) throw new Error(qualityError)
       if (!submittedAnswer) {
         throw new Error('Hãy ghi âm và chờ transcript tự động trước khi lưu câu.')
       }
       if (!audio) {
         throw new Error('Hãy ghi âm câu trả lời trước khi lưu để chấm phát âm.')
       }
-      const qualityError = recorder.getRecordingQualityError()
-      if (qualityError) throw new Error(qualityError)
-
       await speakingAttempt.saveAnswer(
         question.id,
         submittedAnswer,
@@ -297,6 +296,19 @@ export default function SpeakingPart2() {
           autoSpeak={!isHistoryView}
         />
 
+        {(practiceError || speakingAttempt.attemptError || recorder.recordingError) && (
+          <div role="alert" className="-mt-5! w-fit max-w-[90%] rounded-xl border-2 border-red-700 bg-red-50 px-4 py-3 text-sm font-bold text-red-700">
+            <p>{practiceError || speakingAttempt.attemptError || recorder.recordingError}</p>
+            {speakingAttempt.attemptError
+              .toLowerCase()
+              .includes('đăng nhập') && (
+              <Link to="/login" className="mt-1 inline-block underline">
+                Đăng nhập
+              </Link>
+            )}
+          </div>
+        )}
+
         {conversationHistory.map((conversationItem, index) =>
           review.isRerecording && conversationItem.questionId === review.reviewQuestionId ? null : (
           <div key={`${conversationItem.questionId}-${index}`}>
@@ -318,18 +330,6 @@ export default function SpeakingPart2() {
             />
           </div>
         ))}
-        {(practiceError || speakingAttempt.attemptError || recorder.recordingError) && (
-          <div role="alert" className="rounded-xl bg-white px-4 py-3 text-sm font-bold text-red-700">
-            <p>{practiceError || speakingAttempt.attemptError || recorder.recordingError}</p>
-            {speakingAttempt.attemptError
-              .toLowerCase()
-              .includes('đăng nhập') && (
-              <Link to="/login" className="mt-1 inline-block underline">
-                Đăng nhập
-              </Link>
-            )}
-          </div>
-        )}
       </section>
 
       {!isHistoryView && speakingAttempt.attempt?.status === 'IN_PROGRESS' &&
@@ -338,7 +338,10 @@ export default function SpeakingPart2() {
           currentAnswer={currentAnswer}
           isRecording={recorder.isRecording}
           onMicrophoneToggle={handleMicrophoneToggle}
-          onRestartRecording={() => recorder.restartRecording(maxRecordingSeconds)}
+          onRestartRecording={() => {
+            setPracticeError('')
+            recorder.restartRecording(maxRecordingSeconds)
+          }}
           onAnswerSubmit={handleAnswerSubmit}
           preparationTimeRemaining={preparationTimeRemaining}
           setPreparationTimeRemaining={setPreparationTimeRemaining}
