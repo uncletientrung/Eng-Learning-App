@@ -62,6 +62,10 @@ public class AppDbContext : DbContext
             .Property(t => t.IsActive)
             .HasDefaultValue(true);
 
+        modelBuilder.Entity<Word>()
+            .Property(w => w.IsActive)
+            .HasDefaultValue(true);
+
         // Writing
         modelBuilder.Entity<WritingExercise>() // Cấu hình entity WritingExercise
             .HasOne(e => e.Topic) // Mỗi bài tập viết liên kết với một Topic

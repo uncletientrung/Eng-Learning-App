@@ -32,6 +32,9 @@ namespace EnglishLearning.DAL.Entities
         [Required, Column(TypeName = "text")]
         public string Example { get; set; } = string.Empty;
 
+        [Column("is_active")]
+        public bool IsActive { get; set; } = true;
+
         [ForeignKey(nameof(TopicId))]
         public Topic Topic { get; set; } = null!;
     }

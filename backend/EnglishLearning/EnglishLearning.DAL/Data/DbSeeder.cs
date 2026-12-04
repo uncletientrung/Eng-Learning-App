@@ -15,6 +15,10 @@ public static class DbSeeder
         * Program.cs -> AppDbContext -> Migration -> DbSeeder -> Seeder
         * Database đã được migrate trước khi gọi hàm này.
         */
+        await context.Database.ExecuteSqlRawAsync(
+            "ALTER TABLE `words` ADD COLUMN IF NOT EXISTS `is_active` TINYINT(1) NOT NULL DEFAULT 1",
+            cancellationToken);
+
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
         // Users survive catalog edits, so even deleting every vocabulary set must not

@@ -273,7 +273,8 @@
   grid-template-columns: minmax(0, 1fr) 36px;
 }
 
-.vocabulary-dashboard .vd-word-action-fields>label {
+.vocabulary-dashboard .vd-word-action-fields>label,
+.vocabulary-dashboard .vd-word-action-fields>.vd-edit-word-type {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -299,14 +300,13 @@
 }
 
 .vocabulary-dashboard .vd-edit-word-type {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  min-width: 0;
 }
 
-.vocabulary-dashboard .vd-edit-word-type select {
-  flex: 1;
-  cursor: pointer;
+.vocabulary-dashboard .vd-edit-word-type small {
+  color: var(--d-mute);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .vocabulary-dashboard .vd-word-action-fields .vd-move-folder-option {
