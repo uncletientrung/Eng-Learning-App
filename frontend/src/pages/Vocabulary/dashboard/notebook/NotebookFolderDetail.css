@@ -161,13 +161,6 @@
   overflow-wrap: anywhere;
 }
 
-.vocabulary-dashboard .vd-folder-save-message {
-  margin: -8px 4px -8px;
-  color: var(--d-accent);
-  font-size: 13px;
-  font-weight: 700;
-}
-
 .vocabulary-dashboard .vd-folder-add-word {
   transition: transform .2s, box-shadow .2s;
 }
