@@ -93,14 +93,14 @@
 .av-sets-table th:nth-child(2) { width: 74px; }
 .av-sets-table th:nth-child(3) { width: 29%; }
 .av-sets-table th:nth-child(5) { width: 95px; }
-.av-sets-table th:nth-child(6) { width: calc(250px + 2%); }
+.av-sets-table th:nth-child(6) { width: 280px; }
 .av-sort { display: inline-flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; padding: 3px 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
 .av-sort svg { flex-shrink: 0; color: var(--av-muted); opacity: .55; }
 .av-sort:hover, .av-sort.is-active { color: var(--av-blue); }
 .av-sort.is-active svg { color: currentColor; opacity: 1; }
-.av-page :is(.av-sort, .av-detail-link, .av-visibility-button, .av-icon-button):focus-visible { outline: 2px solid var(--av-blue); outline-offset: 3px; }
-.av-detail-link, .av-visibility-button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 5px; min-height: 32px; padding: 4px 9px; border: 1px solid var(--av-border); border-radius: 6px; background: var(--av-surface); color: var(--av-text); font: inherit; font-size: 13px; line-height: 1.4; text-decoration: none; white-space: nowrap; cursor: pointer; }
-.av-detail-link:hover, .av-visibility-button:hover:not(:disabled) { border-color: var(--av-blue); color: var(--av-blue); background: var(--av-blue-soft); }
+.av-page :is(.av-sort, .av-visibility-button, .av-icon-button):focus-visible { outline: 2px solid var(--av-blue); outline-offset: 3px; }
+.av-visibility-button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 5px; min-height: 32px; padding: 4px 9px; border: 1px solid var(--av-border); border-radius: 6px; background: var(--av-surface); color: var(--av-text); font: inherit; font-size: 13px; line-height: 1.4; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.av-visibility-button:hover:not(:disabled) { border-color: var(--av-blue); color: var(--av-blue); background: var(--av-blue-soft); }
 .av-visibility-button:disabled { opacity: .45; cursor: not-allowed; }
 .av-row-actions .av-icon-button { flex-shrink: 0; width: 32px; height: 32px; border-radius: 6px; }
 .av-hidden-label { display: block; width: fit-content; margin: 5px auto 0; padding: 0 6px; border: 1px solid var(--av-border); border-radius: 4px; color: var(--av-muted); background: var(--av-subtle); font-size: 12px; font-weight: 500; white-space: nowrap; }
