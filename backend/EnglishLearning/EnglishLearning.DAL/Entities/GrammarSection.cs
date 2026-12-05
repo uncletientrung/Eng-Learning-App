@@ -25,6 +25,9 @@ namespace EnglishLearning.DAL.Entities
         [Column("display_order")]
         public int DisplayOrder { get; set; }
 
+        [Column("is_active")]
+        public bool IsActive { get; set; } = true;
+
         [ForeignKey(nameof(CategoryId))]
         public GrammarCategory Category { get; set; } = null!;
     }

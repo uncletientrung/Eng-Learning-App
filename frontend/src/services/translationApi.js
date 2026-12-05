@@ -100,3 +100,25 @@ export async function submitTranslationAnswer(exerciseId, contentId, userRespons
   if (!response.ok) throw new Error(data?.message || "Không thể nộp bản dịch.");
   return data;
 }
+
+export async function getTranslationContentAttempts(exerciseId, contentId) {
+  const token = getAccessToken();
+  if (!token) throw new Error("Vui lòng đăng nhập để xem lịch sử nộp bài.");
+
+  let response;
+  try {
+    response = await fetch(`${API_URL}/translation-exercises/${encodeURIComponent(exerciseId)}/content/${encodeURIComponent(contentId)}/attempts`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch (error) {
+    throw new Error("Không thể kết nối máy chủ. Vui lòng thử lại.", { cause: error });
+  }
+
+  const data = await response.json().catch(() => null);
+  if (response.status === 401) {
+    logout();
+    throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+  }
+  if (!response.ok) throw new Error(data?.message || "Không tải được lịch sử nộp bài.");
+  return data;
+}

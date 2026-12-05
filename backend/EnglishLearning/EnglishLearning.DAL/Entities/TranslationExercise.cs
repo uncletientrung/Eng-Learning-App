@@ -25,6 +25,10 @@ namespace EnglishLearning.DAL.Entities
         [StringLength(2)]
         public string? Level { get; set; }
 
+        [StringLength(20)]
+        [Column("status")]
+        public string Status { get; set; } = "PUBLISHED";
+
         [ForeignKey(nameof(TopicId))]
         public Topic? Topic { get; set; }
 

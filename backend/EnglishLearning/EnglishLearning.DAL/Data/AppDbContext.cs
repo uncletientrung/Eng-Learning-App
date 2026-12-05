@@ -62,6 +62,21 @@ public class AppDbContext : DbContext
             .Property(t => t.IsActive)
             .HasDefaultValue(true);
 
+        modelBuilder.Entity<Idiom>()
+            .Property(idiom => idiom.IsActive)
+            .HasDefaultValue(true);
+
+        modelBuilder.Entity<GrammarCategory>().Property(category => category.IsActive).HasDefaultValue(true);
+        modelBuilder.Entity<GrammarSection>().Property(section => section.IsActive).HasDefaultValue(true);
+
+        modelBuilder.Entity<TranslationExercise>()
+            .Property(exercise => exercise.Status)
+            .HasDefaultValue("PUBLISHED");
+
+        modelBuilder.Entity<TranslationExerciseContent>()
+            .Property(content => content.Status)
+            .HasDefaultValue("PUBLISHED");
+
         // Writing
         modelBuilder.Entity<WritingExercise>() // Cấu hình entity WritingExercise
             .HasOne(e => e.Topic) // Mỗi bài tập viết liên kết với một Topic

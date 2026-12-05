@@ -22,13 +22,15 @@ public sealed class TranslationExercisesController(
     {
         var parents = await db.TranslationExercises
             .AsNoTracking()
-            .Where(exercise => exercise.ParentId == null)
-            .OrderBy(exercise => exercise.Id)
+            .Where(exercise => exercise.ParentId == null && exercise.Status == "PUBLISHED")
+            .OrderBy(exercise => exercise.DisplayOrder)
+            .ThenBy(exercise => exercise.Id)
             .Select(exercise => new
             {
                 id = exercise.Id,
                 title = exercise.Title,
-                exerciseCount = db.TranslationExercises.Count(child => child.ParentId == exercise.Id)
+                exerciseCount = db.TranslationExercises.Count(child =>
+                    child.ParentId == exercise.Id && child.Status == "PUBLISHED")
             })
             .ToListAsync(cancellationToken);
 
@@ -37,18 +39,23 @@ public sealed class TranslationExercisesController(
         {
             var exercises = await db.TranslationExercises
                 .AsNoTracking()
-                .Where(exercise => exercise.ParentId.HasValue)
+                .Where(exercise => exercise.ParentId.HasValue &&
+                    exercise.Status == "PUBLISHED" && exercise.Parent!.Status == "PUBLISHED")
                 .Select(exercise => new
                 {
                     exercise.Id,
                     parentId = exercise.ParentId!.Value,
-                    itemCount = db.TranslationExerciseContents.Count(content => content.ParentId == exercise.Id)
+                    itemCount = db.TranslationExerciseContents.Count(content =>
+                        content.ParentId == exercise.Id && content.Status == "PUBLISHED")
                 })
                 .ToListAsync(cancellationToken);
 
             var completedItems = await db.UserTranslationContentProgresses
                 .AsNoTracking()
-                .Where(progress => progress.UserId == userId && progress.IsCompleted)
+                .Where(progress => progress.UserId == userId && progress.IsCompleted &&
+                    progress.Content.Status == "PUBLISHED" &&
+                    progress.Exercise.Status == "PUBLISHED" &&
+                    progress.Exercise.Parent!.Status == "PUBLISHED")
                 .GroupBy(progress => progress.ExerciseId)
                 .Select(group => new { exerciseId = group.Key, completedCount = group.Count() })
                 .ToDictionaryAsync(item => item.exerciseId, item => item.completedCount, cancellationToken);
@@ -77,7 +84,8 @@ public sealed class TranslationExercisesController(
     {
         var parent = await db.TranslationExercises
             .AsNoTracking()
-            .Where(exercise => exercise.Id == parentId && exercise.ParentId == null)
+            .Where(exercise => exercise.Id == parentId && exercise.ParentId == null &&
+                exercise.Status == "PUBLISHED")
             .Select(exercise => new { exercise.Id, exercise.Title, exercise.Level })
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -85,7 +93,7 @@ public sealed class TranslationExercisesController(
 
         var exercises = await db.TranslationExercises
             .AsNoTracking()
-            .Where(exercise => exercise.ParentId == parentId)
+            .Where(exercise => exercise.ParentId == parentId && exercise.Status == "PUBLISHED")
             .OrderBy(exercise => exercise.DisplayOrder)
             .ThenBy(exercise => exercise.Id)
             .Select(exercise => new
@@ -93,7 +101,8 @@ public sealed class TranslationExercisesController(
                 id = exercise.Id,
                 title = exercise.Title,
                 displayOrder = exercise.DisplayOrder,
-                itemCount = db.TranslationExerciseContents.Count(content => content.ParentId == exercise.Id)
+                itemCount = db.TranslationExerciseContents.Count(content =>
+                    content.ParentId == exercise.Id && content.Status == "PUBLISHED")
             })
             .ToListAsync(cancellationToken);
 
@@ -102,7 +111,8 @@ public sealed class TranslationExercisesController(
         {
             completedByExercise = await db.UserTranslationContentProgresses
                 .AsNoTracking()
-                .Where(progress => progress.UserId == userId && progress.IsCompleted)
+                .Where(progress => progress.UserId == userId && progress.IsCompleted &&
+                    progress.Content.Status == "PUBLISHED")
                 .GroupBy(progress => progress.ExerciseId)
                 .Select(group => new { exerciseId = group.Key, completedCount = group.Count() })
                 .ToDictionaryAsync(item => item.exerciseId, item => item.completedCount, cancellationToken);
@@ -147,7 +157,8 @@ public sealed class TranslationExercisesController(
     {
         var exercise = await db.TranslationExercises
             .AsNoTracking()
-            .Where(item => item.Id == exerciseId && item.ParentId != null)
+            .Where(item => item.Id == exerciseId && item.ParentId != null &&
+                item.Status == "PUBLISHED" && item.Parent!.Status == "PUBLISHED")
             .Select(item => new
             {
                 item.Id,
@@ -162,7 +173,7 @@ public sealed class TranslationExercisesController(
 
         var content = await db.TranslationExerciseContents
             .AsNoTracking()
-            .Where(item => item.ParentId == exerciseId)
+            .Where(item => item.ParentId == exerciseId && item.Status == "PUBLISHED")
             .OrderBy(item => item.DisplayOrder)
             .ThenBy(item => item.Id)
             .Select(item => new
@@ -175,8 +186,10 @@ public sealed class TranslationExercisesController(
             .ToListAsync(cancellationToken);
 
         var completedContentIds = new HashSet<int>();
+        var contentIdsWithAttempts = new HashSet<int>();
         if (int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
+            var contentIds = content.Select(item => item.id).ToList();
             var completedIds = await db.UserTranslationContentProgresses
                 .AsNoTracking()
                 .Where(progress => progress.UserId == userId && progress.IsCompleted &&
@@ -184,6 +197,15 @@ public sealed class TranslationExercisesController(
                 .Select(progress => progress.ContentId)
                 .ToListAsync(cancellationToken);
             completedContentIds = completedIds.ToHashSet();
+
+            var attemptedIds = await db.UserTranslationAttempts
+                .AsNoTracking()
+                .Where(attempt => attempt.UserId == userId && attempt.ContentId.HasValue &&
+                    contentIds.Contains(attempt.ContentId.Value))
+                .Select(attempt => attempt.ContentId!.Value)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            contentIdsWithAttempts = attemptedIds.ToHashSet();
         }
 
         return Ok(new
@@ -195,9 +217,62 @@ public sealed class TranslationExercisesController(
                 item.displayOrder,
                 item.vi,
                 item.answer,
-                completed = completedContentIds.Contains(item.id)
+                completed = completedContentIds.Contains(item.id),
+                hasSubmissionHistory = contentIdsWithAttempts.Contains(item.id)
             })
         });
+    }
+
+    [Authorize]
+    [HttpGet("{exerciseId:int}/content/{contentId:int}/attempts")]
+    public async Task<IActionResult> GetContentAttempts(
+        int exerciseId,
+        int contentId,
+        CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) || userId <= 0)
+        {
+            return Unauthorized();
+        }
+
+        var exists = await db.TranslationExerciseContents
+            .AnyAsync(item => item.Id == contentId && item.ParentId == exerciseId &&
+                item.Status == "PUBLISHED" && item.Parent.Status == "PUBLISHED" &&
+                item.Parent.Parent!.Status == "PUBLISHED", cancellationToken);
+        if (!exists)
+        {
+            return NotFound(new { message = "Không tìm thấy câu dịch trong bài tập này." });
+        }
+
+        var attempts = await db.UserTranslationAttempts
+            .AsNoTracking()
+            .Where(attempt => attempt.UserId == userId && attempt.ContentId == contentId)
+            .OrderByDescending(attempt => attempt.CreatedAt)
+            .ThenByDescending(attempt => attempt.Id)
+            .Select(attempt => new
+            {
+                attempt.UserResponse,
+                attempt.Score,
+                attempt.CreatedAt,
+                attempt.LlmFeedback
+            })
+            .ToListAsync(cancellationToken);
+
+        return Ok(attempts.Select(attempt =>
+        {
+            var grading = attempt.LlmFeedback is null
+                ? null
+                : JsonSerializer.Deserialize<TranslationGradingResult>(attempt.LlmFeedback);
+            return new
+            {
+                userResponse = attempt.UserResponse,
+                score = attempt.Score,
+                createdAt = attempt.CreatedAt,
+                feedback = grading?.Feedback,
+                issues = grading?.Issues,
+                improvedVersion = grading?.ImprovedVersion
+            };
+        }));
     }
 
     [Authorize]
@@ -220,7 +295,9 @@ public sealed class TranslationExercisesController(
 
         var content = await db.TranslationExerciseContents
             .AsNoTracking()
-            .Where(item => item.Id == contentId && item.ParentId == exerciseId)
+            .Where(item => item.Id == contentId && item.ParentId == exerciseId &&
+                item.Status == "PUBLISHED" && item.Parent.Status == "PUBLISHED" &&
+                item.Parent.Parent!.Status == "PUBLISHED")
             .Select(item => new { item.Id, item.viText, item.Answer })
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -231,7 +308,8 @@ public sealed class TranslationExercisesController(
 
         var exercise = await db.TranslationExercises
             .AsNoTracking()
-            .Where(item => item.Id == exerciseId)
+            .Where(item => item.Id == exerciseId && item.Status == "PUBLISHED" &&
+                item.Parent != null && item.Parent.Status == "PUBLISHED")
             .Select(item => new
             {
                 item.Title,
@@ -240,18 +318,10 @@ public sealed class TranslationExercisesController(
             })
             .SingleAsync(cancellationToken);
 
-        var passed = NormalizeForComparison(request.UserResponse) == NormalizeForComparison(content.Answer);
-        var attempt = new UserTranslationAttempt
-        {
-            UserId = userId,
-            ContentId = contentId,
-            UserResponse = request.UserResponse.Trim(),
-            Score = passed ? (sbyte)100 : null,
-            CreatedAt = DateTime.UtcNow
-        };
-
+        var exactMatch = NormalizeForComparison(request.UserResponse) == NormalizeForComparison(content.Answer);
         TranslationGradingResult? grading = null;
-        if (!passed)
+        var score = 100;
+        if (!exactMatch)
         {
             grading = await gradingService.GradeAsync(
                 exercise.Title,
@@ -261,9 +331,19 @@ public sealed class TranslationExercisesController(
                 content.Answer,
                 request.UserResponse.Trim(),
                 cancellationToken);
-            attempt.Score = (sbyte)grading.Score;
-            attempt.LlmFeedback = JsonSerializer.Serialize(grading);
+            score = grading.Score;
         }
+
+        var passed = score >= 50;
+        var attempt = new UserTranslationAttempt
+        {
+            UserId = userId,
+            ContentId = contentId,
+            UserResponse = request.UserResponse.Trim(),
+            Score = (sbyte)score,
+            LlmFeedback = grading is null ? null : JsonSerializer.Serialize(grading),
+            CreatedAt = DateTime.UtcNow
+        };
 
         db.UserTranslationAttempts.Add(attempt);
         if (passed)
@@ -290,8 +370,8 @@ public sealed class TranslationExercisesController(
         await db.SaveChangesAsync(cancellationToken);
 
         return Ok(passed
-            ? (object)new { passed = true, contentId, score = 100, message = "Đáp án chính xác. Tiến độ đã được lưu." }
-            : new { passed = false, contentId, score = grading!.Score, feedback = grading.Feedback, issues = grading.Issues, improvedVersion = grading.ImprovedVersion, message = "Bản dịch đã được chấm. Xem góp ý bên dưới." });
+            ? (object)new { passed = true, contentId, score, feedback = grading?.Feedback, issues = grading?.Issues, improvedVersion = grading?.ImprovedVersion, message = exactMatch ? "Đáp án chính xác. Tiến độ đã được lưu." : "Bản dịch đạt yêu cầu. Tiến độ đã được lưu." }
+            : new { passed = false, contentId, score = grading!.Score, feedback = grading.Feedback, issues = grading.Issues, improvedVersion = grading?.ImprovedVersion, message = "Bản dịch đã được chấm. Xem góp ý bên dưới." });
     }
 
     [Authorize]
@@ -306,7 +386,8 @@ public sealed class TranslationExercisesController(
             return Unauthorized();
 
         var exists = await db.TranslationExerciseContents
-            .AnyAsync(item => item.Id == contentId && item.ParentId == exerciseId, cancellationToken);
+            .AnyAsync(item => item.Id == contentId && item.ParentId == exerciseId && item.Status == "PUBLISHED" &&
+                item.Parent.Status == "PUBLISHED" && item.Parent.Parent!.Status == "PUBLISHED", cancellationToken);
         if (!exists)
             return NotFound(new { message = "Không tìm thấy câu dịch trong bài tập này." });
 

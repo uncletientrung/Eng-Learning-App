@@ -19,7 +19,7 @@ frontend/.env.*
 **/bin/
 **/obj/
 **/App_Data/speaking/
-
+**/backend/EnglishLearning/EnglishLearning.DAL/Migrations/
 
 # =========================
 # Visual Studio

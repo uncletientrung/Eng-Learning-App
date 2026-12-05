@@ -61,6 +61,7 @@ builder.Services.AddScoped<
     IWritingExerciseRepository,
     WritingExerciseRepository>();
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
+builder.Services.AddScoped<IAdminTranslationRepository, AdminTranslationRepository>();
 builder.Services.AddScoped<IAdminUserRepository, AdminUserRepository>();
 builder.Services.AddScoped<IAdminTopicRepository, AdminTopicRepository>();
 builder.Services.AddScoped<ITopicRepository, TopicRepository>();
@@ -80,6 +81,7 @@ builder.Services.AddScoped<
     IWritingExerciseService,
     WritingExerciseService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<IAdminTranslationService, AdminTranslationService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IAdminTopicService, AdminTopicService>();
 builder.Services.AddSingleton<TopicImageStorage>();

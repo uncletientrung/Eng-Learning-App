@@ -18,6 +18,10 @@ namespace EnglishLearning.DAL.Entities
         [Column("display_order")]
         public int DisplayOrder { get; set; }
 
+        [StringLength(20)]
+        [Column("status")]
+        public string Status { get; set; } = "PUBLISHED";
+
         [Column("vi")]
         public string viText { get; set; } = string.Empty;
 

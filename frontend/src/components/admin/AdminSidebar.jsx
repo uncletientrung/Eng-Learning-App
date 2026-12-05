@@ -3,13 +3,14 @@ import {
   BookOpen,
   FileText,
   LayoutDashboard,
+  Languages,
   LogOut,
   Mic,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Sun,
-  X, Tags, Users
+  X, Tags, Users, MessageSquareQuote
 } from "lucide-react";
 import { Link, NavLink } from "react-router-dom";
 import { getCurrentUser } from "../../services/authApi";
@@ -18,16 +19,18 @@ import "./AdminSidebar.css";
 const navigation = [
   { label: "Dashboard", to: "/admin", icon: LayoutDashboard, end: true },
   { label: "Quản lý Writing", to: "/admin/writing", icon: FileText },
+  { label: "Quản lý Translation", to: "/admin/translation", icon: Languages },
+  { label: "Quản lý Grammar", to: "/admin/grammar", icon: BookOpen },
   { label: "Quản lý Speaking", to: "/admin/speaking", icon: Mic },
   { label: "Quản lý Reading", to: "/admin/reading", icon: Book },
   { label: "Quản lý Vocabulary", to: "/admin/vocabulary", icon: BookOpen },
+  { label: "Quản lý Idioms", to: "/admin/idioms", icon: MessageSquareQuote },
   { label: "Quản lý Topics", to: "/admin/topics", icon: Tags },
   { label: "Quản lý Users", to: "/admin/users", icon: Users },
 ];
 
 const comingSoon = [
   "Quản lý Listening",
-  "Quản lý Idioms",
 ];
 
 function AdminThemeButton({ dark, onToggle }) {

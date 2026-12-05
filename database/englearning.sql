@@ -32,6 +32,7 @@ CREATE TABLE `grammar_categories` (
   `parent_id` int(11) DEFAULT NULL,
   `Name` varchar(255) NOT NULL,
   `display_order` int(11) NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -46,7 +47,8 @@ CREATE TABLE `grammar_sections` (
   `category_id` int(11) NOT NULL,
   `Title` varchar(255) NOT NULL,
   `Content` text NOT NULL,
-  `display_order` int(11) NOT NULL
+  `display_order` int(11) NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------

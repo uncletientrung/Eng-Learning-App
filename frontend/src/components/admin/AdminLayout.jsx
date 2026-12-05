@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import {
   FileText,
   ClipboardList,
@@ -43,6 +43,9 @@ function loadPreferences() {
 }
 
 function currentTitle(pathname) {
+  if (pathname.startsWith("/admin/grammar/lessons/new")) return "Thêm bài học Grammar";
+  if (pathname.startsWith("/admin/grammar/lessons/")) return "Chỉnh sửa bài học Grammar";
+  if (pathname.startsWith("/admin/grammar")) return "Quản lý Grammar";
   if (pathname.startsWith("/admin/users")) {
     if (pathname.endsWith("/create")) return "Thêm người dùng";
     if (pathname.endsWith("/edit")) return "Chỉnh sửa người dùng";
@@ -169,7 +172,6 @@ export default function AdminLayout() {
         <main
           className="min-h-0 min-w-0 flex-1 overflow-auto bg-brand px-[30px] pb-[34px] pt-[26px] max-[768px]:px-[14px] max-[768px]:pb-7 max-[768px]:pt-[19px]"
           style={adminGridStyle}
-          key={location.pathname}
         >
           {location.pathname.startsWith("/admin/writing") && (
             <nav className="mx-auto mb-5 flex w-full max-w-[1440px] gap-1 overflow-x-auto rounded-2xl border-3 border-[#111] bg-white p-1.5" aria-label="Điều hướng quản lý Writing">
@@ -212,7 +214,9 @@ export default function AdminLayout() {
             </nav>
           )}
           <div className="mx-auto w-full max-w-[1440px] rounded-2xl border-3 border-[#111] bg-white p-6 max-[760px]:p-4">
-            <Outlet />
+            <Suspense fallback={<div className="grid min-h-[50vh] place-items-center text-sm font-bold text-[#737987]" role="status">Đang mở bài học…</div>}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

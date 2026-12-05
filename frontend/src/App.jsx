@@ -34,6 +34,7 @@ const AdminWritingExerciseFormPage = lazy(() => import("./pages/admin/writing/Ad
 const AdminWritingExerciseDetailPage = lazy(() => import("./pages/admin/writing/AdminWritingExerciseDetailPage"))
 const AdminWritingSubmissionsPage = lazy(() => import("./pages/admin/writing/AdminWritingSubmissionsPage.jsx"))
 const AdminWritingSubmissionDetailPage = lazy(() => import("./pages/admin/writing/AdminWritingSubmissionDetailPage"))
+const AdminTranslationPage = lazy(() => import("./pages/admin/translation/AdminTranslationPage"))
 const AdminSpeakingExercisesPage = lazy(() => import("./pages/admin/speaking/AdminSpeakingExercisesPage"))
 const AdminSpeakingExerciseFormPage = lazy(() => import("./pages/admin/speaking/AdminSpeakingExerciseFormPage"))
 const AdminSpeakingExerciseDetailPage = lazy(() => import("./pages/admin/speaking/AdminSpeakingExerciseDetailPage"))
@@ -43,6 +44,7 @@ const AdminVocabularySetsPage = lazy(() => import("./pages/Admin/vocabulary/Admi
 const AdminVocabularySetDetailPage = lazy(() => import("./pages/Admin/vocabulary/AdminVocabularySetDetailPage"))
 const AdminVocabularySetFormPage = lazy(() => import("./pages/Admin/vocabulary/AdminVocabularySetFormPage"))
 const AdminVocabularyWordFormPage = lazy(() => import("./pages/Admin/vocabulary/AdminVocabularyWordFormPage"))
+const AdminIdiomsPage = lazy(() => import("./pages/Admin/idioms/AdminIdiomsPage"))
 const AdminUsersPage = lazy(() => import("./pages/admin/users/AdminUsersPage"))
 const AdminUserDetailPage = lazy(() => import("./pages/admin/users/AdminUserDetailPage"))
 const AdminUserFormPage = lazy(() => import("./pages/admin/users/AdminUserFormPage"))
@@ -51,6 +53,8 @@ const AdminTopicsPage = lazy(() => import("./pages/admin/topics/AdminTopicsPage"
 const AdminTopicFormPage = lazy(() => import("./pages/admin/topics/AdminTopicFormPage"))
 const AdminTopicDetailPage = lazy(() => import("./pages/admin/topics/AdminTopicDetailPage"))
 const AdminReadingPage = lazy(() => import("./pages/admin/reading/AdminReadingExercisePage"))
+const AdminGrammarPage = lazy(() => import("./pages/admin/grammar/AdminGrammarPage"))
+const AdminGrammarLessonPage = lazy(() => import("./pages/admin/grammar/AdminGrammarLessonPage"))
 function App() {
   return (
     <Routes>
@@ -70,6 +74,7 @@ function App() {
             <Route path="writing/submissions" element={<AdminWritingSubmissionsPage />} />
             <Route path="writing/submissions/:id" element={<AdminWritingSubmissionDetailPage />} />
             <Route path="writing/:id" element={<AdminWritingExerciseDetailPage />} />
+            <Route path="translation" element={<AdminTranslationPage />} />
             <Route path="speaking" element={<AdminSpeakingExercisesPage />} />
             <Route path="speaking/create" element={<AdminSpeakingExerciseFormPage />} />
             <Route path="speaking/edit/:id" element={<AdminSpeakingExerciseFormPage />} />
@@ -82,6 +87,7 @@ function App() {
             <Route path="vocabulary/:id/edit" element={<AdminVocabularySetFormPage />} />
             <Route path="vocabulary/:id/words/create" element={<AdminVocabularyWordFormPage />} />
             <Route path="vocabulary/:id/words/:wordId/edit" element={<AdminVocabularyWordFormPage />} />
+            <Route path="idioms" element={<AdminIdiomsPage />} />
             <Route path="users" element={<AdminUsersPage />} />
             <Route path="users/create" element={<AdminUserCreatePage />} />
             <Route path="users/:id/edit" element={<AdminUserFormPage />} />
@@ -91,6 +97,9 @@ function App() {
             <Route path="topics/:id/edit" element={<AdminTopicFormPage />} />
             <Route path="topics/:id" element={<AdminTopicDetailPage />} />
             <Route path="reading" element={<AdminReadingPage />} />
+            <Route path="grammar" element={<AdminGrammarPage />} />
+            <Route path="grammar/lessons/new" element={<AdminGrammarLessonPage />} />
+            <Route path="grammar/lessons/:id" element={<AdminGrammarLessonPage />} />
           </Route>
         </Route>
       </Route>

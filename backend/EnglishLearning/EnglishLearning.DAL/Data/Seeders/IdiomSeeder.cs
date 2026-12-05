@@ -45,7 +45,8 @@ public static class IdiomSeeder
                 MeaningEn = x.MeaningEn,
                 MeaningVi = x.MeaningVi,
                 example_en = x.ExampleEn,
-                example_vi = x.ExampleVi
+                example_vi = x.ExampleVi,
+                CreatedAt = DateTime.UtcNow
             })
             .ToList();
 

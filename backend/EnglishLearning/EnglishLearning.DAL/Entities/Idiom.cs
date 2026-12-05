@@ -13,6 +13,9 @@ namespace EnglishLearning.DAL.Entities
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int Id { get; set; }
 
+        [Column("is_active")]
+        public bool IsActive { get; set; } = true;
+
         [Required, StringLength(255)]
         [Column("idiom_text")]
         public string IdiomText { get; set; } = string.Empty;
@@ -41,6 +44,6 @@ namespace EnglishLearning.DAL.Entities
 
         [Required]
         [Column("created_at", TypeName = "timestamp")]
-        public DateTime CreatedAt { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

@@ -35,6 +35,13 @@ function queryString(params) {
 }
 
 export const getAdminDashboard = () => request("/dashboard");
+export const getAdminGrammar = () => request("/grammar");
+export const createAdminGrammarCategory = (data) => request("/grammar/categories", { method: "POST", body: JSON.stringify(data) });
+export const updateAdminGrammarCategory = (id, data) => request(`/grammar/categories/${id}`, { method: "PUT", body: JSON.stringify(data) });
+export const createAdminGrammarLesson = (data) => request("/grammar/lessons", { method: "POST", body: JSON.stringify(data) });
+export const updateAdminGrammarLesson = (id, data) => request(`/grammar/lessons/${id}`, { method: "PUT", body: JSON.stringify(data) });
+export const deleteAdminGrammarCategory = (id) => request(`/grammar/categories/${id}`, { method: "DELETE" });
+export const deleteAdminGrammarLesson = (id) => request(`/grammar/lessons/${id}`, { method: "DELETE" });
 export const getAdminUsers = (params) => request(`/users${queryString(params)}`);
 export const getAdminUser = (id) => request(`/users/${id}`);
 export const createAdminUser = (data) =>
@@ -81,6 +88,13 @@ export const updateAdminVocabularyWord = (id, wordId, data) =>
   request(`/vocabulary/sets/${id}/words/${wordId}`, { method: "PUT", body: JSON.stringify(data) });
 export const deleteAdminVocabularyWord = (id, wordId) =>
   request(`/vocabulary/sets/${id}/words/${wordId}`, { method: "DELETE" });
+export const getAdminIdioms = (params) => request(`/idioms${queryString(params)}`);
+export const getAdminIdiomTopics = () => request("/idioms/topics");
+export const getAdminTopicIdioms = (topicId) => request(`/idioms/topics/${topicId}`);
+export const createAdminIdiom = (data) => request("/idioms", { method: "POST", body: JSON.stringify(data) });
+export const updateAdminIdiom = (id, data) => request(`/idioms/${id}`, { method: "PUT", body: JSON.stringify(data) });
+export const updateAdminIdiomStatus = (id, isActive) => request(`/idioms/${id}/status`, { method: "PATCH", body: JSON.stringify({ isActive }) });
+export const deleteAdminIdiom = (id) => request(`/idioms/${id}`, { method: "DELETE" });
 export const getAdminWritingExercises = (params) =>
   request(`/writing${queryString(params)}`);
 export const getAdminWritingExercise = (id) => request(`/writing/${id}`);
@@ -110,6 +124,33 @@ export const updateAdminWritingSubmission = (id, data) =>
   });
 export const deleteAdminWritingSubmission = (id) =>
   request(`/writing/submissions/${id}`, { method: "DELETE" });
+export const getAdminTranslationParents = () => request("/translation/parents");
+export const createAdminTranslationParent = (data) =>
+  request("/translation/parents", { method: "POST", body: JSON.stringify(data) });
+export const updateAdminTranslationParent = (id, data) =>
+  request(`/translation/parents/${id}`, { method: "PUT", body: JSON.stringify(data) });
+export const deleteAdminTranslationParent = (id) =>
+  request(`/translation/parents/${id}`, { method: "DELETE" });
+export const getAdminTranslationExercise = (id) =>
+  request(`/translation/exercises/${id}`);
+export const createAdminTranslationExercise = (data) =>
+  request("/translation/exercises", { method: "POST", body: JSON.stringify(data) });
+export const updateAdminTranslationExercise = (id, data) =>
+  request(`/translation/exercises/${id}`, { method: "PUT", body: JSON.stringify(data) });
+export const updateAdminTranslationStatus = (id, status) =>
+  request(`/translation/exercises/${id}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+export const deleteAdminTranslationExercise = (id) =>
+  request(`/translation/exercises/${id}`, { method: "DELETE" });
+export const getAdminTranslationSubmissions = (params) =>
+  request(`/translation/submissions${queryString(params)}`);
+export const updateAdminTranslationSubmission = (id, data) =>
+  request(`/translation/submissions/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
 
 export const getAdminSpeakingExercises = (params) =>
   request(`/speaking/exercises${queryString(params)}`);

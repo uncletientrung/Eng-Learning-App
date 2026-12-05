@@ -35,6 +35,36 @@ body {
   font-family: "Quicksand", ui-sans-serif, system-ui, sans-serif;
 }
 
+.translation-submission-card-older {
+  animation: translation-submission-card-from-right 240ms ease-out both;
+}
+
+.translation-submission-card-newer {
+  animation: translation-submission-card-from-left 240ms ease-out both;
+}
+
+@keyframes translation-submission-card-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes translation-submission-card-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-1rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 .tid-pro-frame {
   position: relative;
   overflow: hidden;
@@ -120,7 +150,9 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .tid-pro-frame::after,
-  .tid-pro-text {
+  .tid-pro-text,
+  .translation-submission-card-older,
+  .translation-submission-card-newer {
     animation: none;
   }
 }

@@ -1,9 +1,9 @@
-import { ArrowLeft, ArrowRight, BookOpen, Check, Eye } from "lucide-react";
-import { useCallback, useState } from "react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, Eye, History, Menu } from "lucide-react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import MainLayout from "../../components/layout/MainLayout";
 import useTranslationRequest from "../../hooks/useTranslationRequest";
-import { getTranslationExerciseContent, setTranslationContentCompletion, submitTranslationAnswer } from "../../services/translationApi";
+import { getTranslationContentAttempts, getTranslationExerciseContent, setTranslationContentCompletion, submitTranslationAnswer } from "../../services/translationApi";
 
 function TranslationPracticeLoader({ parentId, exerciseId }) {
     const loader = useCallback((signal) => getTranslationExerciseContent(exerciseId, signal), [exerciseId]);
@@ -29,7 +29,10 @@ function TranslationPracticeLoader({ parentId, exerciseId }) {
 }
 
 function TranslationPractice({ parentId, exerciseId, data }) {
-    const [index, setIndex] = useState(0);
+    const [index, setIndex] = useState(() => {
+        const lastUnpassedIndex = data.content.findIndex(item => !item.completed);
+        return Math.max(lastUnpassedIndex, 0);
+    });
     const [answer, setAnswer] = useState("");
     const [revealedWords, setRevealedWords] = useState(() => new Set());
     const [submissionResult, setSubmissionResult] = useState(null);
@@ -38,25 +41,51 @@ function TranslationPractice({ parentId, exerciseId, data }) {
     const [passedContentIds, setPassedContentIds] = useState(
         () => new Set(data.content.filter((item) => item.completed).map((item) => item.id))
     );
+    const [historyContentIds, setHistoryContentIds] = useState(
+        () => new Set(data.content.filter((item) => item.hasSubmissionHistory).map((item) => item.id))
+    );
+    const [openHistoryId, setOpenHistoryId] = useState(null);
+    const [historyPanelContentId, setHistoryPanelContentId] = useState(null);
+    const [historyPage, setHistoryPage] = useState(0);
+    const [historyNavigationOpen, setHistoryNavigationOpen] = useState(false);
+    const [submissionHistories, setSubmissionHistories] = useState({});
+    const [historyDirection, setHistoryDirection] = useState("older");
+    const [historyMaxHeight, setHistoryMaxHeight] = useState(null);
+    const questionsListRef = useRef(null);
+    const historyScrollRef = useRef(null);
     const navigate = useNavigate();
+
+    useLayoutEffect(() => {
+        const questionsList = questionsListRef.current;
+        if (!questionsList) return undefined;
+
+        const updateHeight = () => setHistoryMaxHeight(Math.ceil(questionsList.getBoundingClientRect().height));
+        updateHeight();
+        const observer = new ResizeObserver(updateHeight);
+        observer.observe(questionsList);
+        return () => observer.disconnect();
+    }, []);
+
+    useLayoutEffect(() => {
+        if (historyScrollRef.current) historyScrollRef.current.scrollTop = 0;
+    }, [historyPage, historyPanelContentId]);
 
     const { exercise, content } = data;
     const current = content[index];
+    const historyPanelOpen = openHistoryId !== null;
+    const historyPanelQuestion = content.find((item) => item.id === historyPanelContentId);
+    const historyPanelData = historyPanelContentId === null ? null : submissionHistories[historyPanelContentId];
     const changeQuestion = (nextIndex) => {
         setIndex(nextIndex);
         setAnswer("");
         setRevealedWords(new Set());
         setSubmissionResult(null);
     };
-    const answerWords = current?.answer.match(/\S+/g) ?? [];
-    const typedWords = answer.trim().match(/\S+/g) ?? [];
-    const normalized = (word) => word.toLocaleLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
-    const correctCount = answerWords.reduce((count, word, wordIndex) =>
-        count + (normalized(word) && normalized(word) === normalized(typedWords[wordIndex] ?? "") ? 1 : 0), 0);
-    const allRevealed = answerWords.length > 0 && revealedWords.size >= answerWords.length;
+    const hintWords = current?.answer.match(/\S+/g) ?? [];
+    const allRevealed = hintWords.length > 0 && revealedWords.size >= hintWords.length;
     const revealWord = (wordIndex) => setRevealedWords((previous) => new Set(previous).add(wordIndex));
     const revealNextWord = () => {
-        const nextWord = answerWords.findIndex((_, wordIndex) => !revealedWords.has(wordIndex));
+        const nextWord = hintWords.findIndex((_, wordIndex) => !revealedWords.has(wordIndex));
         if (nextWord >= 0) revealWord(nextWord);
     };
     const submitAnswer = async () => {
@@ -66,6 +95,7 @@ function TranslationPractice({ parentId, exerciseId, data }) {
         try {
             const result = await submitTranslationAnswer(exerciseId, current.id, answer);
             setSubmissionResult(result);
+            setHistoryContentIds((previous) => new Set(previous).add(current.id));
             if (result.passed) {
                 setPassedContentIds((previous) => new Set(previous).add(current.id));
             }
@@ -74,6 +104,33 @@ function TranslationPractice({ parentId, exerciseId, data }) {
         } finally {
             setSubmitting(false);
         }
+    };
+    const loadSubmissionHistory = async (contentId) => {
+        setSubmissionHistories((previous) => ({ ...previous, [contentId]: { loading: true } }));
+        try {
+            const items = await getTranslationContentAttempts(exerciseId, contentId);
+            setSubmissionHistories((previous) => ({ ...previous, [contentId]: { items } }));
+        } catch (historyError) {
+            setSubmissionHistories((previous) => ({ ...previous, [contentId]: { error: historyError.message } }));
+        }
+    };
+    const toggleSubmissionHistory = (contentId) => {
+        if (openHistoryId === contentId) {
+            setOpenHistoryId(null);
+            setHistoryNavigationOpen(false);
+            return;
+        }
+
+        setHistoryPanelContentId(contentId);
+        setOpenHistoryId(contentId);
+        setHistoryPage(0);
+        setHistoryNavigationOpen(false);
+        if (!submissionHistories[contentId]?.items) loadSubmissionHistory(contentId);
+    };
+    const changeHistoryPage = (nextPage) => {
+        if (nextPage === historyPage) return;
+        setHistoryDirection(nextPage > historyPage ? "older" : "newer");
+        setHistoryPage(nextPage);
     };
     const markContentUnfinished = async (contentId) => {
         if (updatingCompletion || !passedContentIds.has(contentId)) return;
@@ -112,6 +169,7 @@ function TranslationPractice({ parentId, exerciseId, data }) {
     };
 
     return (
+        <MainLayout>
         <main className="mx-auto min-h-screen max-w-[1400px] px-4 pb-10 pt-5 sm:px-6 lg:px-9">
                 <header className="mb-6 flex flex-wrap items-center gap-4 text-white">
                     <div className="flex min-w-0 items-center gap-3">
@@ -139,8 +197,8 @@ function TranslationPractice({ parentId, exerciseId, data }) {
                         <p className="mx-auto mt-2 max-w-md text-slate-500">Bài này chưa có câu hỏi liên kết trong bảng nội dung.</p>
                     </section>
                 ) : (
-                    <div className="grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-y-0">
-                        <section className="min-w-0 rounded-[22px] bg-white p-5 shadow-[0_16px_36px_rgba(0,0,0,0.12)] sm:p-8 lg:rounded-b-none lg:pb-0">
+                    <div className="grid gap-x-5 lg:grid-cols-2 lg:items-start">
+                        <section className="min-w-0 rounded-[22px] border-x-4 border-t-4 bg-white p-5 shadow-[0_16px_36px_rgba(0,0,0,0.12)] sm:p-8 lg:rounded-b-none lg:pb-0">
                             <div className="mb-6 rounded-2xl bg-[#f5f6ef] p-4 sm:p-5">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <span className="text-[11px] font-extrabold tracking-[0.1em] text-[#667259]">ĐỀ BÀI</span>
@@ -154,10 +212,10 @@ function TranslationPractice({ parentId, exerciseId, data }) {
 
                             <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
                                 <span className="text-xs font-extrabold tracking-[0.08em] text-[#667259]">TỪ GỢI Ý · NHẤN TỪ ĐỂ MỞ</span>
-                                <button type="button" onClick={() => setRevealedWords(allRevealed ? new Set() : new Set(answerWords.map((_, wordIndex) => wordIndex)))} className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-bold text-[#a75a1e] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a75a1e]"><Eye size={14} /> {allRevealed ? "Ẩn tất cả" : "Hiện tất cả"}</button>
+                                <button type="button" onClick={() => setRevealedWords(allRevealed ? new Set() : new Set(hintWords.map((_, wordIndex) => wordIndex)))} className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-bold text-[#a75a1e] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a75a1e]"><Eye size={14} /> {allRevealed ? "Ẩn tất cả" : "Hiện tất cả"}</button>
                             </div>
                             <div className="mb-5 flex flex-wrap gap-2.5">
-                                {answerWords.map((word, wordIndex) => {
+                                {hintWords.map((word, wordIndex) => {
                                     const isRevealed = revealedWords.has(wordIndex);
                                     return <button key={`${wordIndex}-${word}`} type="button" onClick={() => revealWord(wordIndex)} title={isRevealed ? "Từ đã mở" : "Nhấn để mở từ này"} className={`flex min-h-11 items-center rounded-[20px] border px-4 py-2 text-base font-bold transition ${isRevealed ? "border-[#d9e5cd] bg-[#f4f8ef] text-[#3a4526]" : "border-[#dce0eb] bg-[#f5f6fa] text-[#59627a] hover:border-[#aeb7ca]"}`} style={{ letterSpacing: "0.02em" }}>{isRevealed ? word : maskedWord(word)}</button>;
                                 })}
@@ -166,10 +224,8 @@ function TranslationPractice({ parentId, exerciseId, data }) {
                             <button type="button" onClick={revealNextWord} disabled={allRevealed} className="inline-flex flex-wrap items-center gap-1.5 text-sm font-bold text-[#a75a1e] hover:underline disabled:opacity-50"><Eye size={15} /> Mở từ gợi ý tiếp theo <span className="rounded bg-[#f7f3ec] px-1.5 py-0.5 text-[10px]">Ctrl + Space</span></button>
                         </section>
 
-                        <aside className="flex min-w-0 flex-col rounded-[22px] bg-white p-5 shadow-[0_16px_36px_rgba(0,0,0,0.12)] sm:p-8 lg:sticky lg:top-4 lg:row-span-2 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
-                            <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-3"><label htmlFor="translation-answer" className="text-xs font-extrabold tracking-[0.08em] text-[#667259]">BÀI DỊCH CỦA EM</label><span className="whitespace-nowrap text-[11px] font-extrabold tabular-nums text-[#667259]">{correctCount}/{answerWords.length} từ khớp</span></div>
-                            <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-[#eef0e4]"><div className="h-full rounded-full bg-[#c47a35] transition-all" style={{ width: `${answerWords.length ? (correctCount / answerWords.length) * 100 : 0}%` }} /></div>
-                            <textarea id="translation-answer" value={answer} onChange={(event) => { setAnswer(event.target.value); setSubmissionResult(null); }} onKeyDown={handleAnswerKeyDown} placeholder="Gõ bản dịch của bạn tại đây..." rows={7} className="min-h-40 w-full resize-y rounded-2xl border-[1.5px] border-[#cfd6bd] bg-[#fbfcf8] px-5 py-4 text-[17px] leading-relaxed text-[#1f2a1c] outline-none transition-colors focus:border-[#a9b18c]" />
+                        <aside className="flex min-w-0 flex-col rounded-[22px] border-4 bg-white p-5 shadow-[0_16px_36px_rgba(0,0,0,0.12)] sm:p-8 lg:col-start-2 lg:row-start-1 self-stretch mb-5">
+                            <textarea id="translation-answer" value={answer} onChange={(event) => { setAnswer(event.target.value); setSubmissionResult(null); }} onKeyDown={handleAnswerKeyDown} placeholder="Gõ bản dịch của bạn tại đây..." rows={7} className="min-h-40 w-full flex-1 resize-y rounded-2xl border-[1.5px] border-[#cfd6bd] bg-[#fbfcf8] px-5 py-4 text-[17px] leading-relaxed text-[#1f2a1c] outline-none transition-colors focus:border-[#a9b18c]" />
                             {submissionResult && <div className={`mt-4 rounded-2xl border p-4 text-sm ${submissionResult.passed ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-900"}`} role="status">
                                 <p className="font-bold">{submissionResult.message}{Number.isFinite(submissionResult.score) ? ` · ${submissionResult.score}/100` : ""}</p>
                                 {submissionResult.feedback && <p className="mt-2 leading-relaxed">{submissionResult.feedback}</p>}
@@ -186,7 +242,52 @@ function TranslationPractice({ parentId, exerciseId, data }) {
                                 {index < content.length - 1 ? <button type="button" onClick={() => changeQuestion(index + 1)} className="inline-flex items-center gap-2 rounded-xl bg-[#3a4526] px-4 py-3 text-sm font-extrabold text-white hover:bg-[#4b5b30]">Câu tiếp <ArrowRight size={16} /></button> : <button type="button" onClick={() => navigate(`/translation/${parentId}`)} className="inline-flex items-center gap-2 rounded-xl bg-[#3a4526] px-4 py-3 text-sm font-extrabold text-white hover:bg-[#4b5b30]">Hoàn thành <Check size={16} /></button>}
                             </div>
                         </aside>
-                        <section className="min-w-0 rounded-[22px] bg-white p-5 shadow-[0_16px_36px_rgba(0,0,0,0.12)] sm:p-8 lg:col-start-1 lg:rounded-t-none lg:pt-7">
+                        <aside id="translation-submission-history" aria-hidden={!historyPanelOpen} inert={!historyPanelOpen} style={{ maxHeight: historyMaxHeight ? `${historyMaxHeight}px` : undefined }} className={`grid min-w-0 min-h-0 overflow-hidden rounded-[22px] border-4 bg-white shadow-[0_16px_36px_rgba(0,0,0,0.12)] transition-all duration-300 ease-in-out motion-reduce:transition-none self-stretch lg:inset-0 lg:col-start-2 lg:col-end-3 lg:row-start-2 lg:row-end-3 ${historyPanelOpen ? "grid-rows-[1fr] p-5 opacity-100 sm:p-8" : "grid-rows-[0fr] border-transparent p-0 opacity-0 pointer-events-none"}`}>
+                            <div className="h-full min-h-0 w-full">
+                                {historyPanelQuestion && <section className="flex h-full min-h-0 flex-col">
+                                    <div className="relative mb-3 flex items-start justify-between gap-3">
+                                        <div>
+                                            <h3 className="mb-1 text-xs font-extrabold uppercase tracking-wide text-[#667259]">Lịch sử nộp · Câu {content.indexOf(historyPanelQuestion) + 1}</h3>
+                                            <p className="text-sm font-medium text-[#4a5040]">{historyPanelQuestion.vi}</p>
+                                        </div>
+                                        <button type="button" aria-label="Mở danh sách bài nộp" aria-expanded={historyNavigationOpen} aria-controls="translation-submission-navigation" disabled={!historyPanelData?.items?.length} onClick={() => setHistoryNavigationOpen((isOpen) => !isOpen)} className="shrink-0 rounded-lg border border-[#dce0eb] bg-white p-2 text-[#4a5636] hover:bg-[#f5f6ef] disabled:cursor-not-allowed disabled:opacity-40"><Menu size={18} /></button>
+                                        {historyPanelData?.items?.length > 0 && <nav id="translation-submission-navigation" aria-label="Danh sách bài nộp" aria-hidden={!historyNavigationOpen} inert={!historyNavigationOpen} className={`absolute right-0 top-full z-20 mt-2 w-64 overflow-y-auto rounded-xl border border-[#e6e9db] bg-white p-2 shadow-lg transition-all duration-200 ease-out origin-top ${historyNavigationOpen ? "max-h-64 scale-y-100 opacity-100" : "pointer-events-none max-h-0 scale-y-95 opacity-0"}`}>
+                                            {historyPanelData.items.map((attempt, attemptIndex) => <button key={`${attempt.createdAt}-${attemptIndex}`} type="button" aria-current={historyPage === attemptIndex ? "page" : undefined} onClick={() => { changeHistoryPage(attemptIndex); setHistoryNavigationOpen(false); }} className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-xs ${historyPage === attemptIndex ? "bg-[#f5f6ef] text-[#3a4526]" : "text-[#4a5040] hover:bg-[#f7f8f2]"}`}>
+                                                <span className="font-bold">Lần nộp {historyPanelData.items.length - attemptIndex}<span className="mt-1 block font-medium text-[#667259]">{new Date(attempt.createdAt).toLocaleString("vi-VN", { dateStyle: "medium", timeStyle: "short" })}</span></span>
+                                                <span className="shrink-0 rounded-full bg-[#eef0e4] px-2 py-1 font-extrabold">{Number.isFinite(attempt.score) ? `${attempt.score}/100` : "—"}</span>
+                                            </button>)}
+                                        </nav>}
+                                    </div>
+                                    <div ref={historyScrollRef} className="min-h-0 flex-1 overflow-hidden overflow-y-auto max-h-[360px]">
+                                        {historyPanelData?.loading && <p className="text-sm text-[#667259]" role="status">Đang tải lịch sử...</p>}
+                                        {historyPanelData?.error && <div className="text-sm text-red-700" role="alert"><p>{historyPanelData.error}</p><button type="button" onClick={() => loadSubmissionHistory(historyPanelQuestion.id)} className="mt-2 font-bold underline">Thử lại</button></div>}
+                                        {historyPanelData?.items?.length === 0 && <p className="text-sm text-[#667259]">Chưa có bài nộp nào.</p>}
+                                        {historyPanelData?.items?.[historyPage] && (() => {
+                                            const attempt = historyPanelData.items[historyPage];
+                                             return <article key={`${attempt.createdAt}-${historyPage}`} className={`translation-submission-card translation-submission-card-${historyDirection} rounded-2xl border border-[#e6e9db] bg-[#f7f8f2] p-4 text-sm text-[#4a5040] shadow-sm`}>
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <span className="font-extrabold">Lần nộp {historyPanelData.items.length - historyPage}</span>
+                                                    <div className="flex items-center gap-2">
+                                                        {Number.isFinite(attempt.score) && <span className="rounded-full bg-white px-3 py-1 font-extrabold text-[#3a4526]">{attempt.score}/100</span>}
+                                                        <span className="text-xs text-[#667259]">{new Date(attempt.createdAt).toLocaleString("vi-VN", { dateStyle: "medium", timeStyle: "short" })}</span>
+                                                    </div>
+                                                </div>
+                                                <p className="mt-3 whitespace-pre-wrap rounded-xl bg-white p-3 leading-relaxed"><span className="font-bold">Bản dịch:</span> {attempt.userResponse}</p>
+                                                {attempt.feedback && <p className="mt-3 leading-relaxed">{attempt.feedback}</p>}
+                                                {attempt.issues?.length > 0 && <ul className="mt-3 space-y-2">{attempt.issues.map((issue, issueIndex) => <li key={`${issueIndex}-${issue.originalText}`} className="rounded-xl bg-white p-3"><p><span className="font-bold">Bạn viết:</span> {issue.originalText}</p><p><span className="font-bold">Gợi ý sửa:</span> {issue.correction}</p><p className="mt-1 text-xs leading-relaxed">{issue.explanation}</p></li>)}</ul>}
+                                                {attempt.improvedVersion && <div className="mt-3 rounded-xl bg-white p-3"><p className="font-bold">Bản dịch gợi ý</p><p className="mt-1 whitespace-pre-wrap leading-relaxed">{attempt.improvedVersion}</p></div>}
+                                            </article>;
+                                        })()}
+                                    </div>
+                                    {historyPanelData?.items?.length > 1 && <div className="mt-4 flex items-center justify-between border-t border-[#eef0e4] pt-3">
+                                         <button type="button" onClick={() => changeHistoryPage(historyPage - 1)} disabled={historyPage === 0} className="rounded-lg bg-[#eef0e4] px-3 py-2 text-xs font-bold text-[#4a5636] disabled:cursor-not-allowed disabled:opacity-40">Mới hơn</button>
+                                        <span className="text-xs font-bold text-[#667259]">{historyPage + 1} / {historyPanelData.items.length}</span>
+                                         <button type="button" onClick={() => changeHistoryPage(historyPage + 1)} disabled={historyPage >= historyPanelData.items.length - 1} className="rounded-lg bg-[#eef0e4] px-3 py-2 text-xs font-bold text-[#4a5636] disabled:cursor-not-allowed disabled:opacity-40">Cũ hơn</button>
+                                    </div>}
+                                </section>}
+                            </div>
+                        </aside>
+                         <section ref={questionsListRef} className="min-w-0 self-start rounded-[22px] border-x-4 border-b-4 bg-white p-5 shadow-[0_16px_36px_rgba(0,0,0,0.12)] sm:p-8 lg:col-start-1 lg:row-start-2 lg:rounded-t-none lg:pt-7">
                             <div className="border-t border-[#eef0e4] pt-5">
                                 <div className="mb-3.5 text-[11px] font-extrabold tracking-[0.1em] text-[#667259]">CÁC CÂU TRONG BÀI</div>
                                 <div className="flex max-h-[360px] flex-col gap-1.5 overflow-y-auto pb-3">
@@ -198,6 +299,7 @@ function TranslationPractice({ parentId, exerciseId, data }) {
                                                 <span className={`flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold ${isPassed ? "bg-emerald-600 text-white" : "bg-[#eef0e4] text-[#8a9179]"}`}>{isPassed ? <Check size={15} /> : itemIndex + 1}</span>
                                                 <span className={`text-[15px] font-medium leading-[1.5] ${isPassed ? "text-emerald-900" : "text-[#4a5040]"}`}>{item.vi}{isPassed ? <span className="mt-1 block text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Đã hoàn thành</span> : isCurrent && <span className="mt-1 block text-[10px] font-extrabold uppercase tracking-wider text-[#8a9179]">Đang làm</span>}</span>
                                             </button>
+                                            {historyContentIds.has(item.id) && <button type="button" aria-expanded={openHistoryId === item.id} aria-controls="translation-submission-history" onClick={() => toggleSubmissionHistory(item.id)} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#dce0eb] bg-white px-2.5 py-2 text-[11px] font-bold text-[#4a5636] hover:bg-[#f5f6ef]"><History size={14} /> Lịch sử nộp</button>}
                                             {isPassed && <button type="button" onClick={() => markContentUnfinished(item.id)} disabled={updatingCompletion} className="shrink-0 rounded-lg border border-amber-200 bg-white px-2.5 py-2 text-[11px] font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-50">Đánh dấu chưa xong</button>}
                                         </div>;
                                     })}
@@ -207,6 +309,7 @@ function TranslationPractice({ parentId, exerciseId, data }) {
                     </div>
                 )}
         </main>
+        </MainLayout>
     );
 }
 
