@@ -65,6 +65,10 @@ public class WritingGradingService : IWritingGradingService
         }
 
         var userResponse = request.UserResponse.Trim();
+        var inProgressAttempt = await _gradingRepository.GetInProgressAttemptAsync(
+            userId,
+            exercise.Id,
+            cancellationToken);
 
         // Gọi Gemini chấm bài.
         var (result, rawJson) = await _llm.GradeAsync(
@@ -90,10 +94,11 @@ public class WritingGradingService : IWritingGradingService
         {
             UserId = userId,
             ExerciseId = exercise.Id,
+            Status = "SUBMITTED",
             UserResponse = userResponse,
             OverallScore = overallScore,
             LlmRawResponse = rawJson,
-            StartedAt = completedAt,
+            StartedAt = inProgressAttempt?.StartedAt ?? completedAt,
             CompletedAt = completedAt
         };
 
@@ -140,7 +145,8 @@ public class WritingGradingService : IWritingGradingService
             WritingType = attempt.Exercise.WritingType,
             ImageUrl = attempt.Exercise.ImageUrl,
             QuestionText = attempt.Exercise.QuestionText,
-            OverallScore = attempt.OverallScore,
+            OverallScore = attempt.OverallScore
+                ?? throw new InvalidOperationException("Bài Writing chưa có điểm."),
             CompletedAt = attempt.CompletedAt
         }).ToList();
     }
@@ -159,7 +165,8 @@ public class WritingGradingService : IWritingGradingService
             return null;
 
         var savedResult = JsonSerializer.Deserialize<GeminiGradingResultDto>(
-            attempt.LlmRawResponse,
+            attempt.LlmRawResponse
+                ?? throw new InvalidOperationException("Bài Writing chưa có kết quả chấm."),
             HistoryJsonOptions)
             ?? throw new InvalidOperationException(
                 "Không đọc được kết quả chấm đã lưu.");
@@ -189,13 +196,15 @@ public class WritingGradingService : IWritingGradingService
             WritingType = attempt.Exercise.WritingType,
             ImageUrl = attempt.Exercise.ImageUrl,
             QuestionText = attempt.Exercise.QuestionText,
-            OverallScore = attempt.OverallScore,
+            OverallScore = attempt.OverallScore
+                ?? throw new InvalidOperationException("Bài Writing chưa có điểm."),
             CompletedAt = attempt.CompletedAt,
             UserResponse = attempt.UserResponse,
             Result = new WritingGradingResultDto
             {
                 AttemptId = attempt.Id,
-                OverallScore = attempt.OverallScore,
+                OverallScore = attempt.OverallScore
+                    ?? throw new InvalidOperationException("Bài Writing chưa có điểm."),
                 OverallFeedback = savedResult.OverallFeedback,
                 ImprovedVersion = savedResult.ImprovedVersion,
                 Criteria = criteria
@@ -229,5 +238,80 @@ public class WritingGradingService : IWritingGradingService
             userId,
             attemptId,
             cancellationToken);
+    }
+
+    public async Task<WritingAttemptInProgressDto?> GetInProgressAttemptAsync(
+        int userId,
+        int exerciseId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateAttemptIdentifiers(userId, exerciseId);
+        var attempt = await _gradingRepository.GetInProgressAttemptAsync(
+            userId,
+            exerciseId,
+            cancellationToken);
+
+        return attempt == null
+            ? null
+            : new WritingAttemptInProgressDto
+            {
+                AttemptId = attempt.Id,
+                ExerciseId = attempt.ExerciseId,
+                Status = attempt.Status,
+                UserResponse = attempt.UserResponse,
+                StartedAt = attempt.StartedAt
+            };
+    }
+
+    public async Task SaveInProgressAttemptAsync(
+        int userId,
+        int exerciseId,
+        string userResponse,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateAttemptIdentifiers(userId, exerciseId);
+        var response = userResponse?.Trim();
+        if (string.IsNullOrWhiteSpace(response))
+            throw new ArgumentException("Bạn chưa nhập bài viết.");
+        if (response.Length > 15000)
+            throw new ArgumentException("Bài viết không được vượt quá 15000 ký tự.");
+
+        var exercise = await _exerciseRepository.GetByIdAsync(exerciseId);
+        if (exercise == null)
+            throw new KeyNotFoundException("Không tìm thấy đề Writing.");
+
+        await _gradingRepository.SaveInProgressAttemptAsync(
+            new UserWritingAttempt
+            {
+                UserId = userId,
+                ExerciseId = exerciseId,
+                Status = "IN_PROGRESS",
+                UserResponse = response
+            },
+            cancellationToken);
+    }
+
+    public async Task AbandonInProgressAttemptAsync(
+        int userId,
+        int exerciseId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateAttemptIdentifiers(userId, exerciseId);
+        var exercise = await _exerciseRepository.GetByIdAsync(exerciseId);
+        if (exercise == null)
+            throw new KeyNotFoundException("Không tìm thấy đề Writing.");
+
+        await _gradingRepository.AbandonInProgressAttemptAsync(
+            userId,
+            exerciseId,
+            cancellationToken);
+    }
+
+    private static void ValidateAttemptIdentifiers(int userId, int exerciseId)
+    {
+        if (userId <= 0)
+            throw new ArgumentException("User ID không hợp lệ.");
+        if (exerciseId <= 0)
+            throw new ArgumentException("ID đề Writing không hợp lệ.");
     }
 }

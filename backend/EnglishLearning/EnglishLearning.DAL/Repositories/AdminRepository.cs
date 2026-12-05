@@ -26,8 +26,10 @@ public sealed class AdminRepository : IAdminRepository
     {
         var now = DateTime.UtcNow;
         var firstMonth = new DateTime(now.Year, now.Month, 1).AddMonths(-5);
-        var attempts = _context.UserWritingAttempts.AsNoTracking();
-        var completed = attempts.Where(attempt => attempt.CompletedAt != null);
+        var attempts = _context.UserWritingAttempts
+            .AsNoTracking()
+            .Where(attempt => attempt.Status != "ABANDONED");
+        var completed = attempts.Where(attempt => attempt.Status == "SUBMITTED");
         var learnerActivity = _context.UserWordProgresses
             .Select(progress => new { Module = "VOCABULARY", progress.UserId })
             .Union(_context.UserListeningAttempts
@@ -76,7 +78,7 @@ public sealed class AdminRepository : IAdminRepository
                 ExerciseTitle = attempt.Exercise.Title,
                 WritingType = attempt.Exercise.WritingType,
                 SubmittedAt = attempt.CompletedAt ?? attempt.StartedAt,
-                Status = attempt.CompletedAt == null ? "PENDING" : "COMPLETED"
+                Status = attempt.Status == "IN_PROGRESS" ? "PENDING" : "COMPLETED"
             })
             .ToListAsync(cancellationToken);
 
@@ -92,7 +94,7 @@ public sealed class AdminRepository : IAdminRepository
             TotalWritingAttempts = await attempts.CountAsync(cancellationToken),
             CompletedSubmissions = await completed.CountAsync(cancellationToken),
             PendingSubmissions = await attempts.CountAsync(
-                attempt => attempt.CompletedAt == null,
+                attempt => attempt.Status == "IN_PROGRESS",
                 cancellationToken),
             AverageWritingScore = await completed
                 .Select(attempt => (decimal?)attempt.OverallScore)
@@ -150,7 +152,8 @@ public sealed class AdminRepository : IAdminRepository
                 CreatedAt = exercise.CreatedAt,
                 UpdatedAt = exercise.UpdatedAt,
                 SubmissionCount = _context.UserWritingAttempts.Count(
-                    attempt => attempt.ExerciseId == exercise.Id)
+                    attempt => attempt.ExerciseId == exercise.Id &&
+                        attempt.Status == "SUBMITTED")
             })
             .ToListAsync(cancellationToken);
 
@@ -185,7 +188,8 @@ public sealed class AdminRepository : IAdminRepository
                 CreatedAt = exercise.CreatedAt,
                 UpdatedAt = exercise.UpdatedAt,
                 SubmissionCount = _context.UserWritingAttempts.Count(
-                    attempt => attempt.ExerciseId == exercise.Id)
+                    attempt => attempt.ExerciseId == exercise.Id &&
+                        attempt.Status == "SUBMITTED")
             })
             .SingleOrDefaultAsync(cancellationToken);
     }
@@ -270,7 +274,11 @@ public sealed class AdminRepository : IAdminRepository
         AdminWritingSubmissionQueryDto query,
         CancellationToken cancellationToken)
     {
-        var submissions = _context.UserWritingAttempts.AsNoTracking();
+        var submissions = _context.UserWritingAttempts
+            .AsNoTracking()
+            .Where(attempt =>
+                attempt.Status == "IN_PROGRESS" ||
+                attempt.Status == "SUBMITTED");
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var search = query.Search.Trim();
@@ -281,9 +289,9 @@ public sealed class AdminRepository : IAdminRepository
         }
 
         if (query.Status == "PENDING")
-            submissions = submissions.Where(attempt => attempt.CompletedAt == null);
+            submissions = submissions.Where(attempt => attempt.Status == "IN_PROGRESS");
         else if (query.Status == "COMPLETED")
-            submissions = submissions.Where(attempt => attempt.CompletedAt != null);
+            submissions = submissions.Where(attempt => attempt.Status == "SUBMITTED");
 
         if (query.ExerciseId.HasValue)
             submissions = submissions.Where(attempt =>
@@ -321,7 +329,7 @@ public sealed class AdminRepository : IAdminRepository
                 TopicName = attempt.Exercise.Topic.Name,
                 WritingType = attempt.Exercise.WritingType,
                 OverallScore = attempt.OverallScore,
-                Status = attempt.CompletedAt == null ? "PENDING" : "COMPLETED",
+                Status = attempt.Status == "IN_PROGRESS" ? "PENDING" : "COMPLETED",
                 StartedAt = attempt.StartedAt,
                 CompletedAt = attempt.CompletedAt
             })
@@ -346,7 +354,10 @@ public sealed class AdminRepository : IAdminRepository
             .Include(item => item.Exercise)
                 .ThenInclude(exercise => exercise.Topic)
             .Include(item => item.CriterionScores)
-            .SingleOrDefaultAsync(item => item.Id == attemptId, cancellationToken);
+            .SingleOrDefaultAsync(
+                item => item.Id == attemptId &&
+                    item.Status != "ABANDONED",
+                cancellationToken);
         if (attempt is null)
             return null;
 
@@ -362,7 +373,7 @@ public sealed class AdminRepository : IAdminRepository
             TopicName = attempt.Exercise.Topic.Name,
             WritingType = attempt.Exercise.WritingType,
             OverallScore = attempt.OverallScore,
-            Status = attempt.CompletedAt == null ? "PENDING" : "COMPLETED",
+            Status = attempt.Status == "IN_PROGRESS" ? "PENDING" : "COMPLETED",
             StartedAt = attempt.StartedAt,
             CompletedAt = attempt.CompletedAt,
             QuestionText = attempt.Exercise.QuestionText,
@@ -395,7 +406,10 @@ public sealed class AdminRepository : IAdminRepository
     {
         var attempt = await _context.UserWritingAttempts
             .Include(item => item.CriterionScores)
-            .SingleOrDefaultAsync(item => item.Id == attemptId, cancellationToken);
+            .SingleOrDefaultAsync(
+                item => item.Id == attemptId &&
+                    item.Status == "SUBMITTED",
+                cancellationToken);
         if (attempt is null)
             return false;
 

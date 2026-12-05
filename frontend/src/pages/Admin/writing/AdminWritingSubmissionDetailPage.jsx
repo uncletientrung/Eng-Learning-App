@@ -78,7 +78,7 @@ export default function AdminWritingSubmissionDetailPage() {
       .then((data) => {
         if (active) {
           setSubmission(data);
-          if (editRequested) {
+          if (editRequested && data.status === "COMPLETED") {
             setDraftCriteria(makeDraftCriteria(data));
             setEditing(true);
           }
@@ -181,7 +181,7 @@ export default function AdminWritingSubmissionDetailPage() {
       ">
         <div><AdminPageTitle title={`Chi tiết bài nộp #${submission.attemptId}`} /><p>{submission.exerciseTitle} · {submission.topicName}</p></div>
         <div className="flex flex-wrap gap-[5px]">
-          {!editing && <button type="button" className="
+          {!editing && submission.status === "COMPLETED" && <button type="button" className="
             inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
             gap-[7px] rounded-[10px] border border-[#4f7cf7] bg-[#4f7cf7] px-3 py-2
             text-[11px] font-extrabold text-white hover:border-[#3d68d8]
@@ -242,7 +242,7 @@ export default function AdminWritingSubmissionDetailPage() {
             <dt>Họ tên</dt><dd>{submission.fullName}</dd>
             <dt>Username</dt><dd>{submission.username}</dd>
             <dt>Email</dt><dd>{submission.email}</dd>
-            <dt>Trạng thái</dt><dd>{submission.status === "COMPLETED" ? "Đã hoàn thành" : "Đang xử lý"}</dd>
+            <dt>Trạng thái</dt><dd>{submission.status === "COMPLETED" ? "Đã hoàn thành" : "Đang làm dở"}</dd>
           </dl>
         </section>
         <section className="
@@ -260,7 +260,7 @@ export default function AdminWritingSubmissionDetailPage() {
             <dt>Chủ đề</dt><dd>{submission.topicName}</dd>
             <dt>Bắt đầu</dt><dd>{displayDate(submission.startedAt)}</dd>
             <dt>Hoàn thành</dt><dd>{displayDate(submission.completedAt)}</dd>
-            <dt>Điểm tổng</dt><dd>{Number(submission.overallScore).toFixed(1)} / 9</dd>
+            <dt>Điểm tổng</dt><dd>{submission.overallScore == null ? "Chưa có" : `${Number(submission.overallScore).toFixed(1)} / 9`}</dd>
           </dl>
         </section>
       </div>
@@ -371,7 +371,7 @@ export default function AdminWritingSubmissionDetailPage() {
             rounded-xl border border-[#e4e7ed] bg-white px-[15px] py-[35px] text-center
             text-xs text-[#6b7080] [&_strong]:mb-1 [&_strong]:block
             [&_strong]:text-[#1b1d22]
-          "><strong>Chưa có điểm theo tiêu chí</strong>Bài nộp chưa có dữ liệu chấm được lưu.</div>
+          "><strong>Chưa có điểm theo tiêu chí</strong>{submission.status === "COMPLETED" ? "Bài nộp chưa có dữ liệu chấm được lưu." : "Bài đang làm dở, chưa được chấm."}</div>
         )}
       </section>
     </div>

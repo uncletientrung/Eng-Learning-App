@@ -11,6 +11,54 @@ namespace EnglishLearning.Tests;
 public sealed class WritingGradingServiceTests
 {
     [Fact]
+    public async Task SaveInProgressAttemptAsync_TrimsResponseAndSetsStatus()
+    {
+        var exerciseRepository = new Mock<IWritingExerciseRepository>();
+        var gradingRepository = new Mock<IWritingGradingRepository>();
+        var llm = new Mock<ILlmGradingService>();
+        exerciseRepository
+            .Setup(repository => repository.GetByIdAsync(42))
+            .ReturnsAsync(new WritingExercise { Id = 42 });
+        var service = new WritingGradingService(
+            exerciseRepository.Object,
+            gradingRepository.Object,
+            llm.Object);
+
+        await service.SaveInProgressAttemptAsync(7, 42, "  A saved draft.  ");
+
+        gradingRepository.Verify(
+            repository => repository.SaveInProgressAttemptAsync(
+                It.Is<UserWritingAttempt>(attempt =>
+                    attempt.UserId == 7 &&
+                    attempt.ExerciseId == 42 &&
+                    attempt.Status == "IN_PROGRESS" &&
+                    attempt.UserResponse == "A saved draft."),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task SaveInProgressAttemptAsync_RejectsEmptyResponse()
+    {
+        var exerciseRepository = new Mock<IWritingExerciseRepository>();
+        var gradingRepository = new Mock<IWritingGradingRepository>();
+        var llm = new Mock<ILlmGradingService>();
+        var service = new WritingGradingService(
+            exerciseRepository.Object,
+            gradingRepository.Object,
+            llm.Object);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            service.SaveInProgressAttemptAsync(7, 42, "  "));
+
+        gradingRepository.Verify(
+            repository => repository.SaveInProgressAttemptAsync(
+                It.IsAny<UserWritingAttempt>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
     public async Task GradeAsync_RejectsTaskTypeThatDoesNotMatchExercise()
     {
         var exerciseRepository = new Mock<IWritingExerciseRepository>();

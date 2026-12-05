@@ -37,9 +37,28 @@ public class WritingGradingRepository : IWritingGradingRepository
 
         try
         {
-            await _context.UserWritingAttempts.AddAsync(attempt, cancellationToken);
+            var inProgressAttempt = await _context.UserWritingAttempts
+                .SingleOrDefaultAsync(
+                    item => item.UserId == attempt.UserId &&
+                        item.ExerciseId == attempt.ExerciseId &&
+                        item.Status == "IN_PROGRESS",
+                    cancellationToken);
 
-            // Lưu lần làm bài trước để lấy ID tự tăng.
+            if (inProgressAttempt == null)
+            {
+                _context.UserWritingAttempts.Add(attempt);
+            }
+            else
+            {
+                inProgressAttempt.Status = "SUBMITTED";
+                inProgressAttempt.UserResponse = attempt.UserResponse;
+                inProgressAttempt.OverallScore = attempt.OverallScore;
+                inProgressAttempt.LlmRawResponse = attempt.LlmRawResponse;
+                inProgressAttempt.CompletedAt = attempt.CompletedAt;
+                attempt.Id = inProgressAttempt.Id;
+                attempt.StartedAt = inProgressAttempt.StartedAt;
+            }
+
             await _context.SaveChangesAsync(cancellationToken);
 
             foreach (var score in scores)
@@ -66,7 +85,9 @@ public class WritingGradingRepository : IWritingGradingRepository
     {
         return _context.UserWritingAttempts
             .AsNoTracking()
-            .Where(attempt => attempt.UserId == userId)
+            .Where(attempt =>
+                attempt.UserId == userId &&
+                attempt.Status == "SUBMITTED")
             .OrderByDescending(attempt => attempt.CompletedAt)
             .ThenByDescending(attempt => attempt.Id)
             .Select(attempt => new UserWritingAttempt
@@ -102,7 +123,9 @@ public class WritingGradingRepository : IWritingGradingRepository
                 .ThenInclude(exercise => exercise.Topic)
             .Include(attempt => attempt.CriterionScores)
             .SingleOrDefaultAsync(
-                attempt => attempt.UserId == userId && attempt.Id == attemptId,
+                attempt => attempt.UserId == userId &&
+                    attempt.Id == attemptId &&
+                    attempt.Status == "SUBMITTED",
                 cancellationToken);
     }
 
@@ -114,7 +137,8 @@ public class WritingGradingRepository : IWritingGradingRepository
             .AsNoTracking()
             .Where(exercise => !_context.UserWritingAttempts.Any(
                 attempt => attempt.UserId == userId &&
-                    attempt.ExerciseId == exercise.Id))
+                    attempt.ExerciseId == exercise.Id &&
+                    attempt.Status == "SUBMITTED"))
             .Select(exercise => exercise.Id)
             .ToListAsync(cancellationToken);
     }
@@ -126,13 +150,65 @@ public class WritingGradingRepository : IWritingGradingRepository
     {
         var attempt = await _context.UserWritingAttempts
             .SingleOrDefaultAsync(
-                item => item.UserId == userId && item.Id == attemptId,
+                item => item.UserId == userId &&
+                    item.Id == attemptId &&
+                    item.Status == "SUBMITTED",
                 cancellationToken);
 
         if (attempt == null)
             return false;
 
         _context.UserWritingAttempts.Remove(attempt);
+        await _context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public Task<UserWritingAttempt?> GetInProgressAttemptAsync(
+        int userId,
+        int exerciseId,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.UserWritingAttempts
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                attempt => attempt.UserId == userId &&
+                    attempt.ExerciseId == exerciseId &&
+                    attempt.Status == "IN_PROGRESS",
+                cancellationToken);
+    }
+
+    public async Task SaveInProgressAttemptAsync(
+        UserWritingAttempt attempt,
+        CancellationToken cancellationToken = default)
+    {
+        await _context.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO `user_writing_attempts`
+                (`user_id`, `exercise_id`, `Status`, `user_response`,
+                 `overall_score`, `llm_raw_response`, `started_at`, `completed_at`)
+            VALUES
+                ({attempt.UserId}, {attempt.ExerciseId}, 'IN_PROGRESS',
+                 {attempt.UserResponse}, NULL, NULL, UTC_TIMESTAMP(), NULL)
+            ON DUPLICATE KEY UPDATE
+                `user_response` = VALUES(`user_response`);
+            """, cancellationToken);
+    }
+
+    public async Task<bool> AbandonInProgressAttemptAsync(
+        int userId,
+        int exerciseId,
+        CancellationToken cancellationToken = default)
+    {
+        var attempt = await _context.UserWritingAttempts
+            .SingleOrDefaultAsync(
+                item => item.UserId == userId &&
+                    item.ExerciseId == exerciseId &&
+                    item.Status == "IN_PROGRESS",
+                cancellationToken);
+        if (attempt == null)
+            return false;
+
+        attempt.Status = "ABANDONED";
+        attempt.CompletedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync(cancellationToken);
         return true;
     }

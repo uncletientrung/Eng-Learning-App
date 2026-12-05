@@ -26,4 +26,20 @@ public interface IWritingGradingService
         int userId,
         int attemptId,
         CancellationToken cancellationToken = default);
+
+    Task<WritingAttemptInProgressDto?> GetInProgressAttemptAsync(
+        int userId,
+        int exerciseId,
+        CancellationToken cancellationToken = default);
+
+    Task SaveInProgressAttemptAsync(
+        int userId,
+        int exerciseId,
+        string userResponse,
+        CancellationToken cancellationToken = default);
+
+    Task AbandonInProgressAttemptAsync(
+        int userId,
+        int exerciseId,
+        CancellationToken cancellationToken = default);
 }

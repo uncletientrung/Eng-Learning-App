@@ -1241,6 +1241,12 @@ namespace EnglishLearning.DAL.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("ActiveExerciseId")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("int")
+                        .HasColumnName("active_exercise_id")
+                        .HasComputedColumnSql("(CASE WHEN `Status` = 'IN_PROGRESS' THEN `exercise_id` ELSE NULL END)", true);
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp")
                         .HasColumnName("completed_at");
@@ -1250,17 +1256,23 @@ namespace EnglishLearning.DAL.Migrations
                         .HasColumnName("exercise_id");
 
                     b.Property<string>("LlmRawResponse")
-                        .IsRequired()
                         .HasColumnType("longtext")
                         .HasColumnName("llm_raw_response");
 
-                    b.Property<decimal>("OverallScore")
+                    b.Property<decimal?>("OverallScore")
                         .HasColumnType("decimal(3,1)")
                         .HasColumnName("overall_score");
 
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("timestamp")
                         .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasDefaultValue("SUBMITTED");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int")
@@ -1275,7 +1287,9 @@ namespace EnglishLearning.DAL.Migrations
 
                     b.HasIndex("ExerciseId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "ActiveExerciseId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_writing_one_active_attempt");
 
                     b.ToTable("user_writing_attempts");
                 });
