@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, BarChart3, Frown, Meh, Moon, Pencil, RotateCcw, Sparkles, Volume2 } from "lucide-react";
+import Toast from "../../../../components/ui/Toast";
 import { useNotebookFolders } from "../notebook/notebookStorage";
 import useVocabularySet from "../word-sets/useVocabularySet";
 import { speak } from "../../../../utils/speech";
@@ -69,6 +70,7 @@ function FlashcardSession({ folder, progress, idiomMode = false }) {
   const [stats, setStats] = useState(null);
   const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("success");
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const touchStart = useRef(null);
@@ -123,7 +125,7 @@ function FlashcardSession({ folder, progress, idiomMode = false }) {
     savingRef.current = true;
     setSaving(true);
     try { if (!idiomMode) await saveWordProgress(folder.id, word.id, grade); }
-    catch (error) { setMessage(error.message || "Chưa lưu được mức nhớ. Vui lòng thử lại trước khi chuyển thẻ."); return; }
+    catch (error) { setMessageType("error"); setMessage(error.message || "Chưa lưu được mức nhớ. Vui lòng thử lại trước khi chuyển thẻ."); return; }
     finally { savingRef.current = false; setSaving(false); }
     const nextReviewed = [...new Set([...seen, word.id])];
     setReviewed(nextReviewed);
@@ -208,9 +210,9 @@ function FlashcardSession({ folder, progress, idiomMode = false }) {
         </>}
       </section>
     </div>
-    {message && !completed && <p className="vf-message" role="status">{message}</p>}
+    {!completed && <Toast message={message} type={messageType} onClose={() => setMessage("")} />}
     {audioError && !completed && <p className="vf-message" role="status">{audioError}</p>}
-    {editing && <WordActionDialog mode="edit" word={word} folderId={folder.id} onClose={() => setEditing(false)} onSuccess={setMessage} />}
+    {editing && <WordActionDialog mode="edit" word={word} folderId={folder.id} onClose={() => setEditing(false)} onSuccess={(text) => { setMessageType("success"); setMessage(text); }} />}
     {stats && <FlashcardStatsDialog title={stats} words={statsWords} onClose={() => setStats(null)} onSelect={(id) => { if (!ids.includes(id)) { setStudyIds(folder.words.map((item) => item.id)); setReviewed([]); setPosition(folder.words.findIndex((item) => item.id === id)); } else setPosition(ids.indexOf(id)); setFlipped(false); setCompleted(false); }} />}
   </div>;
 }

@@ -4,6 +4,16 @@ namespace EnglishLearning.BLL.Interfaces;
 
 public interface ISpeakingAssessmentService
 {
+    Task<SpeakingAttemptCreatedDto?> GetInProgressAttemptAsync(
+        int userId,
+        int exerciseId,
+        CancellationToken cancellationToken = default);
+
+    Task AbandonInProgressAttemptAsync(
+        int userId,
+        int exerciseId,
+        CancellationToken cancellationToken = default);
+
     Task<SpeakingAttemptCreatedDto> CreateAttemptAsync(
         int userId,
         int exerciseId,

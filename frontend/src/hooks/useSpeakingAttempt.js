@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   createSpeakingAttempt,
+  getInProgressSpeakingAttempt,
   getSpeakingAttempt,
+  restartSpeakingExercise,
   retrySpeakingGrading,
   saveSpeakingAnswer,
   submitSpeakingAttempt,
@@ -10,8 +12,7 @@ import {
 export default function useSpeakingAttempt(
   exerciseId,
   initialAttemptId = null,
-  enabled = true,
-  startNewAttemptOnLoad = false
+  enabled = true
 ) {
   const [attempt, setAttempt] = useState(null)
   const [attemptError, setAttemptError] = useState('')
@@ -36,20 +37,22 @@ export default function useSpeakingAttempt(
           return
         }
         if (
-          startRequestRef.current.exerciseId !== exerciseId ||
-          startRequestRef.current.startNewAttempt !== startNewAttemptOnLoad
+          startRequestRef.current.exerciseId !== exerciseId
         ) {
           startRequestRef.current = {
             exerciseId,
-            startNewAttempt: startNewAttemptOnLoad,
-            request: createSpeakingAttempt(
-              exerciseId,
-              startNewAttemptOnLoad
-            ),
+            request: getInProgressSpeakingAttempt(exerciseId),
           }
         }
-        const created = await startRequestRef.current.request
-        const currentAttempt = await getSpeakingAttempt(created.attemptId)
+        const draft = await startRequestRef.current.request
+        const currentAttempt = draft
+          ? await getSpeakingAttempt(draft.attemptId)
+          : {
+              attemptId: null,
+              exerciseId: Number(exerciseId),
+              status: 'IN_PROGRESS',
+              answers: [],
+            }
         if (!cancelled) setAttempt(currentAttempt)
       } catch (error) {
         if (!cancelled) {
@@ -62,7 +65,7 @@ export default function useSpeakingAttempt(
     return () => {
       cancelled = true
     }
-  }, [enabled, exerciseId, initialAttemptId, startNewAttemptOnLoad])
+  }, [enabled, exerciseId, initialAttemptId])
 
   useEffect(() => {
     const attemptId = attempt?.attemptId
@@ -81,22 +84,27 @@ export default function useSpeakingAttempt(
 
   const saveAnswer = useCallback(
     async (questionId, transcript, audio) => {
-      if (!attempt?.attemptId) {
+      if (!attempt || attempt.status !== 'IN_PROGRESS') {
         throw new Error('Lượt Speaking chưa sẵn sàng hoặc bạn chưa đăng nhập.')
       }
+      const attemptId = attempt.attemptId ??
+        (await createSpeakingAttempt(exerciseId)).attemptId
       await saveSpeakingAnswer(
-        attempt.attemptId,
+        attemptId,
         questionId,
         transcript,
         audio
       )
       setAttempt((current) => {
-        if (current?.attemptId !== attempt.attemptId) return current
+        if (!current || (current.attemptId && current.attemptId !== attemptId)) {
+          return current
+        }
         const answers = current.answers ?? []
         const existing = answers.find((answer) => answer.questionId === questionId)
         const savedAnswer = { ...existing, questionId, transcript: transcript.trim() }
         return {
           ...current,
+          attemptId,
           answers: existing
             ? answers.map((answer) =>
                 answer.questionId === questionId ? savedAnswer : answer
@@ -105,14 +113,14 @@ export default function useSpeakingAttempt(
         }
       })
       try {
-        await refreshAttempt(attempt.attemptId)
+        await refreshAttempt(attemptId)
       } catch (error) {
         setAttemptError(
           `Đã lưu bản ghi, nhưng không thể tải lại lượt làm: ${error.message}`
         )
       }
     },
-    [attempt, refreshAttempt]
+    [attempt, exerciseId, refreshAttempt]
   )
 
   const submit = useCallback(async () => {
@@ -132,8 +140,13 @@ export default function useSpeakingAttempt(
   }, [attempt, refreshAttempt])
 
   const startNewAttempt = useCallback(async () => {
-    const created = await createSpeakingAttempt(exerciseId, true)
-    const currentAttempt = await getSpeakingAttempt(created.attemptId)
+    await restartSpeakingExercise(exerciseId)
+    const currentAttempt = {
+      attemptId: null,
+      exerciseId: Number(exerciseId),
+      status: 'IN_PROGRESS',
+      answers: [],
+    }
     setAttempt(currentAttempt)
     setAttemptError('')
     return currentAttempt

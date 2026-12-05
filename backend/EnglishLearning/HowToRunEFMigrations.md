@@ -1,18 +1,32 @@
-# Kiểm tra packages
-- ### Các packages được tự động cài khi mở project
-- ### Kiểm tra bằng `dotnet package list`
----
-# Tạo DB Code First
-- ### Nếu chưa có thì cài thủ công bằng `dotnet restore` (Phải đang ở thư mục chứa file .slnx)
-- ### dotnet tự động khởi tạo lại folder bin và obj, kiểm tra lại bằng `dotnet package list`
-- ### Chạy xampp và mysql service
-- ### Vẫn ở đường dẫn chứa file .slnx (bắt buộc vì dotnet chạy dựa trên file Program.cs), chạy
+# Chạy ứng dụng lần đầu
+
+Yêu cầu .NET 10 SDK và MySQL/MariaDB đang chạy (XAMPP MySQL được hỗ trợ).
+Từ thư mục `backend/EnglishLearning`, dùng connection string
+`ConnectionStrings:MySqlConnection` trong `EnglishLearning.API/appsettings.json`.
+Mặc định là `127.0.0.1:3306`, database `englearning`, user `root` không mật khẩu.
+Tạo database nếu chưa có:
+
+```sql
+CREATE DATABASE englearning CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
-dotnet ef migrations add initDb --project EnglishLearning.DAL --startup-project EnglishLearning.API
-dotnet ef database update --project EnglishLearning.DAL --startup-project EnglishLearning.API
+
+Thiết lập JWT key riêng cho môi trường phát triển; không commit key thật vào
+repository:
+
+```powershell
+dotnet user-secrets set "Jwt:SigningKey" "<your-random-secret-at-least-32-bytes>" --project EnglishLearning.API\EnglishLearning.API.csproj
 ```
-# - Run: dotnet ``` dotnet run --project EnglishLearning.API ```
-- ### Kiểm tra thư mục Migrations và database
+
+Cập nhật database rồi khởi động API:
+
+```powershell
+dotnet ef database update --project EnglishLearning.DAL --startup-project EnglishLearning.API --context AppDbContext
+dotnet run --project EnglishLearning.API\EnglishLearning.API.csproj
+```
+
+API cũng tự chạy migrations và seed dữ liệu khi khởi động. Không cần tạo migration
+mới cho lần chạy thông thường; chỉ dùng `dotnet ef migrations add <Name>` khi
+thay đổi model/schema.
 
 ## Cập nhật schema cho Admin Writing
 

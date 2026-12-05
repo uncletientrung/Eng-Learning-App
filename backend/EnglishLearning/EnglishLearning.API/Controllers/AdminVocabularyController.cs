@@ -68,6 +68,13 @@ public sealed class AdminVocabularyController(
         return NoContent();
     });
 
+    [HttpPatch("{id:int}/status")]
+    public Task<IActionResult> SetSetStatus(int id, AdminVocabularyStatusRequest request, CancellationToken ct) => ExecuteAsync(async () =>
+    {
+        await service.SetSetStatusAsync(id, request.IsActive!.Value, ct);
+        return NoContent();
+    });
+
     [HttpPost("{id:int}/words")]
     public Task<IActionResult> CreateWord(int id, AdminVocabularyWordRequest request, CancellationToken ct) => ExecuteAsync(async () =>
     {
@@ -83,6 +90,13 @@ public sealed class AdminVocabularyController(
     public Task<IActionResult> DeleteWord(int id, int wordId, CancellationToken ct) => ExecuteAsync(async () =>
     {
         await service.DeleteWordAsync(id, wordId, ct);
+        return NoContent();
+    });
+
+    [HttpPatch("{id:int}/words/{wordId:int}/status")]
+    public Task<IActionResult> SetWordStatus(int id, int wordId, AdminVocabularyStatusRequest request, CancellationToken ct) => ExecuteAsync(async () =>
+    {
+        await service.SetWordStatusAsync(id, wordId, request.IsActive!.Value, ct);
         return NoContent();
     });
 

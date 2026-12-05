@@ -14,6 +14,21 @@ public sealed class SpeakingAssessmentRepository : ISpeakingAssessmentRepository
         _db = db;
     }
 
+    public async Task<T> WithAttemptCreationLockAsync<T>(
+        int userId,
+        Func<Task<T>> action,
+        CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await _db.Database.BeginTransactionAsync(
+            cancellationToken);
+        await _db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT `Id` FROM `user` WHERE `Id` = {userId} FOR UPDATE",
+            cancellationToken);
+        var result = await action();
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
     public Task<SpeakingExercise?> GetExerciseWithQuestionsAsync(
         int exerciseId,
         CancellationToken cancellationToken = default)
@@ -196,7 +211,10 @@ public sealed class SpeakingAssessmentRepository : ISpeakingAssessmentRepository
     {
         return await _db.UserSpeakingAttempts
             .AsNoTracking()
-            .Where(attempt => attempt.UserId == userId)
+            .Where(attempt =>
+                attempt.UserId == userId &&
+                attempt.UserSpeakingAnswers.Any(answer =>
+                    answer.AudioUrl != null && answer.AudioUrl.Trim() != ""))
             .Select(attempt => attempt.ExerciseId)
             .Distinct()
             .ToListAsync(cancellationToken);

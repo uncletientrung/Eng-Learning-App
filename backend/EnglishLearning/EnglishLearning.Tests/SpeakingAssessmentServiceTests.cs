@@ -70,6 +70,19 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
             .Build();
 
         _repository
+            .Setup(repository => repository.WithAttemptCreationLockAsync(
+                It.IsAny<int>(),
+                It.IsAny<Func<Task<SpeakingAttemptCreatedDto>>>(),
+                It.IsAny<CancellationToken>()))
+            .Returns((int _, Func<Task<SpeakingAttemptCreatedDto>> action,
+                CancellationToken _) => action());
+        _repository
+            .Setup(repository => repository.WithAttemptCreationLockAsync(
+                It.IsAny<int>(),
+                It.IsAny<Func<Task<bool>>>(),
+                It.IsAny<CancellationToken>()))
+            .Returns((int _, Func<Task<bool>> action, CancellationToken _) => action());
+        _repository
             .Setup(repository => repository.GetAttemptForGradingAsync(
                 _attempt.Id,
                 It.IsAny<CancellationToken>()))
@@ -536,6 +549,107 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
 
         Assert.True(File.Exists(oldPath));
         Assert.Single(Directory.GetFiles(folder));
+    }
+
+    [Fact]
+    public async Task CreateAttemptAsync_ResumesExistingAttemptWithoutCreatingAnother()
+    {
+        var existing = new UserSpeakingAttempt
+        {
+            Id = 40,
+            UserId = 3,
+            ExerciseId = 11,
+            Status = "IN_PROGRESS"
+        };
+        var exercise = new SpeakingExercise { Id = 11, Questions = [_question] };
+        _repository
+            .Setup(repository => repository.GetExerciseWithQuestionsAsync(
+                11, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(exercise);
+        _repository
+            .Setup(repository => repository.GetInProgressAttemptAsync(
+                3, 11, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+
+        var result = await _service.CreateAttemptAsync(3, 11);
+
+        Assert.Equal(40, result.AttemptId);
+        _repository.Verify(repository => repository.AddAttemptAsync(
+            It.IsAny<UserSpeakingAttempt>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task GetInProgressAttemptAsync_UsesUserAndExerciseToFindDraft()
+    {
+        _repository
+            .Setup(repository => repository.GetInProgressAttemptAsync(
+                3, 11, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserSpeakingAttempt { Id = 40, Status = "IN_PROGRESS" });
+        _repository
+            .Setup(repository => repository.GetAnswersAsync(
+                40, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new UserSpeakingAnswer { AudioUrl = "3/40/12.wav" }]);
+
+        var existing = await _service.GetInProgressAttemptAsync(3, 11);
+        var otherExercise = await _service.GetInProgressAttemptAsync(3, 12);
+        var otherUser = await _service.GetInProgressAttemptAsync(4, 11);
+
+        Assert.Equal(40, existing?.AttemptId);
+        Assert.Null(otherExercise);
+        Assert.Null(otherUser);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetInProgressAttemptAsync_DoesNotReturnAttemptWithoutSavedAudio(
+        bool hasEmptyAnswer)
+    {
+        _repository
+            .Setup(repository => repository.GetInProgressAttemptAsync(
+                3, 11, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserSpeakingAttempt { Id = 40, Status = "IN_PROGRESS" });
+        _repository
+            .Setup(repository => repository.GetAnswersAsync(
+                40, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(hasEmptyAnswer
+                ? [new UserSpeakingAnswer { AudioUrl = " " }]
+                : []);
+
+        var result = await _service.GetInProgressAttemptAsync(3, 11);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task AbandonInProgressAttemptAsync_DoesNotCreateAnEmptyAttempt()
+    {
+        var oldAttempt = new UserSpeakingAttempt
+        {
+            Id = 40,
+            UserId = 3,
+            ExerciseId = 11,
+            Status = "IN_PROGRESS"
+        };
+        _repository
+            .Setup(repository => repository.GetExerciseWithQuestionsAsync(
+                11, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SpeakingExercise { Id = 11, Questions = [_question] });
+        _repository
+            .Setup(repository => repository.GetInProgressAttemptAsync(
+                3, 11, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(oldAttempt);
+
+        await _service.AbandonInProgressAttemptAsync(3, 11);
+
+        Assert.Equal("ABANDONED", oldAttempt.Status);
+        Assert.NotNull(oldAttempt.CompletedAt);
+        _repository.Verify(repository => repository.SaveAttemptAsync(
+            oldAttempt, It.IsAny<CancellationToken>()), Times.Once);
+        _repository.Verify(repository => repository.AddAttemptAsync(
+            It.IsAny<UserSpeakingAttempt>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]

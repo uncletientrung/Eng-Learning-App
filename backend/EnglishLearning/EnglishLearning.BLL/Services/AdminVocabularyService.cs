@@ -11,6 +11,7 @@ public sealed class AdminVocabularyService(IAdminVocabularyRepository repository
     public Task<AdminPageDto<AdminVocabularySetDto>> GetSetsAsync(AdminVocabularyQuery query, CancellationToken ct)
     {
         Validate(query);
+        ValidateSort(query, ["id", "name", "description", "wordCount", "isActive"]);
         query.Search = query.Search?.Trim();
         return repository.GetSetsAsync(query, ct);
     }
@@ -21,6 +22,7 @@ public sealed class AdminVocabularyService(IAdminVocabularyRepository repository
     public async Task<AdminVocabularyWordsDto> GetWordsAsync(int id, AdminVocabularyQuery query, CancellationToken ct)
     {
         Validate(query);
+        ValidateSort(query, ["id", "word", "phonetic", "partOfSpeech", "meaning", "example", "isActive"]);
         query.Search = query.Search?.Trim();
         query.PartOfSpeech = query.PartOfSpeech?.Trim();
         return await repository.GetWordsAsync(id, query, ct) ?? throw new KeyNotFoundException("Không tìm thấy bộ từ hệ thống.");
@@ -54,10 +56,28 @@ public sealed class AdminVocabularyService(IAdminVocabularyRepository repository
         }, ct);
     }
 
+    public async Task SetSetStatusAsync(int id, bool isActive, CancellationToken ct)
+    {
+        if (!await repository.SetSetStatusAsync(id, isActive, ct))
+            throw new KeyNotFoundException("Không tìm thấy bộ từ hệ thống.");
+    }
+
+    public async Task SetWordStatusAsync(int id, int wordId, bool isActive, CancellationToken ct)
+    {
+        if (!await repository.SetWordStatusAsync(id, wordId, isActive, ct))
+            throw new KeyNotFoundException("Không tìm thấy từ vựng trong bộ từ hệ thống này.");
+    }
+
     public Task DeleteSetAsync(int id, CancellationToken ct) => repository.DeleteSetAsync(id, ct);
     public Task DeleteWordAsync(int id, int wordId, CancellationToken ct) => repository.DeleteWordAsync(id, wordId, ct);
 
     private static string Normalize(string value) => string.Join(' ', value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    private static void ValidateSort(AdminVocabularyQuery query, string[] allowed)
+    {
+        if (!allowed.Contains(query.SortBy))
+            throw new ArgumentException("Cột sắp xếp không hợp lệ cho danh sách này.");
+    }
+
     private static bool IsValidImageUrl(string imageUrl)
     {
         if (imageUrl.Length > 255 || imageUrl.Contains('\\') || imageUrl.Contains(".."))

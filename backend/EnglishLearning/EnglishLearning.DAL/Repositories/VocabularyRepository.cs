@@ -23,7 +23,7 @@ public sealed class VocabularyRepository(AppDbContext db) : IVocabularyRepositor
 
     public Task<Dictionary<int, int>> GetWordCountsAsync(int[] topicIds, CancellationToken ct) =>
         db.Words.AsNoTracking()
-            .Where(w => Enumerable.Contains(topicIds, w.TopicId)) // Từ nằm trong Topic không?
+            .Where(w => w.IsActive && w.Topic.IsActive && Enumerable.Contains(topicIds, w.TopicId)) // Từ nằm trong Topic không?
             .GroupBy(w => w.TopicId)
             .Select(g => new { 
                 Id = g.Key, 
@@ -33,14 +33,14 @@ public sealed class VocabularyRepository(AppDbContext db) : IVocabularyRepositor
 
     public Task<List<Word>> GetWordsAsync(int[] topicIds, CancellationToken ct) =>
         db.Words.AsNoTracking()
-            .Where(w => Enumerable.Contains(topicIds, w.TopicId))
+            .Where(w => w.IsActive && w.Topic.IsActive && Enumerable.Contains(topicIds, w.TopicId))
             .OrderBy(w => w.Id).ToListAsync(ct);
     // Tương tự GetWordCountsAsync. (Không groupby, không đếm)
 
     public Task<List<UserWordProgress>> GetProgressAsync(int userId, CancellationToken ct) =>
         db.UserWordProgresses.AsNoTracking()
             .Include(p => p.Word).ThenInclude(w => w.Topic)
-            .Where(p => p.UserId == userId && p.Word.Topic.ModuleType == "VOCABULARY" &&
+            .Where(p => p.UserId == userId && p.Word.IsActive && p.Word.Topic.IsActive && p.Word.Topic.ModuleType == "VOCABULARY" &&
                 (p.Word.Topic.CreateByUserId == null || p.Word.Topic.CreateByUserId == userId))
             .OrderBy(p => p.Id).ToListAsync(ct);
 
@@ -58,7 +58,9 @@ public sealed class VocabularyRepository(AppDbContext db) : IVocabularyRepositor
         var words = await db.Words.FromSqlInterpolated(
             $"SELECT * FROM words WHERE Id = {wordId} AND topic_id = {setId} FOR UPDATE").ToListAsync(ct);
         var word = words.SingleOrDefault();
-        if (word is null) return null;
+        if (word is null || !word.IsActive ||
+            !await db.Topics.AnyAsync(t => t.Id == setId && t.IsActive && t.ModuleType == "VOCABULARY" &&
+                (t.CreateByUserId == null || t.CreateByUserId == userId), ct)) return null;
         var progress = await db.UserWordProgresses
             .FirstOrDefaultAsync(p => p.UserId == userId && p.WordId == wordId, ct);
         if (progress is null)
@@ -71,7 +73,7 @@ public sealed class VocabularyRepository(AppDbContext db) : IVocabularyRepositor
 
         var today = DateOnly.FromDateTime(progress.LastReviewedAt);
         if ((user.LastStudyDate is null || user.LastStudyDate < today) &&
-            !await db.Words.Where(w => w.TopicId == setId).AnyAsync(w =>
+            !await db.Words.Where(w => w.TopicId == setId && w.IsActive).AnyAsync(w =>
                 !db.UserWordProgresses.Any(p => p.UserId == userId && p.WordId == w.Id &&
                     p.LastReviewedAt == progress.LastReviewedAt), ct))
         {

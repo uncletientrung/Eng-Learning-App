@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import PartOfSpeechBadge from "./PartOfSpeechBadge";
+import DefinitionCombobox from "./DefinitionCombobox";
+import { normalizePartOfSpeech, partOfSpeechLabel, partsOfSpeech } from "./dictionaryApi";
 import { moveNotebookWord, updateNotebookWord, useNotebookFolders } from "./notebookStorage";
 import "./AddWordsDialog.css";
-
-const types = ["noun", "verb", "adjective", "adverb", "pronoun", "preposition", "conjunction", "interjection", "determiner", "article", "phrase"];
 
 export default function WordActionDialog({ mode, word, folderId, onClose, onSuccess }) {
   const dialogRef = useRef(null);
   const folders = useNotebookFolders().filter((folder) => folder.id !== folderId);
-  const [draft, setDraft] = useState(() => ({ word: word.word, type: word.type, meaning: word.meaning, phonetic: word.phonetic || "", example: word.example || "" }));
+  const [draft, setDraft] = useState(() => ({ word: word.word, type: normalizePartOfSpeech(word.type), meaning: word.meaning, phonetic: word.phonetic || "", example: word.example || "" }));
+  const selectedParts = draft.type.split("/").filter(Boolean);
+  const typeOptions = [...new Set([
+    ...partsOfSpeech.map((part) => part.value), ...normalizePartOfSpeech(word.type).split("/"), ...selectedParts,
+  ].filter(Boolean))].map((value) => ({ id: value, label: partOfSpeechLabel(value) }));
   const [targetId, setTargetId] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -23,6 +26,7 @@ export default function WordActionDialog({ mode, word, folderId, onClose, onSucc
   const submit = async (event) => {
     event.preventDefault();
     if (saving) return;
+    if (editing && !draft.type.trim()) { setError("Vui lòng chọn ít nhất một từ loại."); return; }
     setSaving(true);
     const result = await (editing ? updateNotebookWord(folderId, word.id, draft) : moveNotebookWord(folderId, targetId, word.id));
     setSaving(false);
@@ -40,7 +44,10 @@ export default function WordActionDialog({ mode, word, folderId, onClose, onSucc
         <div className="vd-add-words-body vd-word-action-fields">
           {editing ? <>
             <label>Từ tiếng Anh<input required maxLength={100} value={draft.word} onChange={(event) => change("word", event.target.value)} /></label>
-            <label>Loại từ<span className="vd-edit-word-type"><PartOfSpeechBadge type={draft.type} /><select required value={draft.type} onChange={(event) => change("type", event.target.value)}>{[...new Set([draft.type, ...types])].filter(Boolean).map((type) => <option key={type} value={type}>{type}</option>)}</select></span></label>
+            <div className="vd-edit-word-type">
+              <label id="vd-edit-word-type-label" htmlFor="vd-edit-word-type">Từ loại</label>
+              <DefinitionCombobox buttonId="vd-edit-word-type" labelId="vd-edit-word-type-label" descriptionId="vd-edit-word-type-hint" options={typeOptions} value={selectedParts.map((value) => typeOptions.find((part) => part.id === value))} onChange={(parts) => change("type", parts.map((part) => part.id).join("/"))} renderOption={(part) => <span>{part.label}</span>} placeholder="Chọn từ loại" disabled={saving} required multiple />
+            </div>
             <label>Định nghĩa<textarea required rows={3} value={draft.meaning} onChange={(event) => change("meaning", event.target.value)} /></label>
             <label>Ví dụ (không bắt buộc)<textarea rows={2} value={draft.example} onChange={(event) => change("example", event.target.value)} /></label>
           </> : <>

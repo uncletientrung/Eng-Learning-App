@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { login } from '../../services/authApi';
+import {login, Register} from '../../services/authApi';
 
 const LoginPage = () => {
+    const [name, setName] = useState('');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
     const [isLogin, setIsLogin] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
@@ -19,6 +23,13 @@ const LoginPage = () => {
         const timeout = window.setTimeout(() => setToast(''), 4500);
         return () => window.clearTimeout(timeout);
     }, [location.state?.toast]);
+    useEffect(() => {
+        if (!toast) return;
+
+        const timeout = setTimeout(() => setToast(''), 4500);
+
+        return () => clearTimeout(timeout);
+    }, [toast]);
 
     useEffect(() => {
         const mascot = mascotRef.current;
@@ -123,16 +134,44 @@ const LoginPage = () => {
             mascot.removeEventListener('mouseleave', handleMouseLeave);
         };
     }, []);
-
+    const refreshinput = () =>{
+        set
+    }
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
-        if (!isLogin) {
-            setError("Chức năng đăng ký chưa được kết nối với backend.");
-            return;
-        }
-
         const formData = new FormData(e.currentTarget);
+
+        if (!isLogin) {
+            const fullname= formData.get('fullname');
+            const email= formData.get('email');
+            const password = formData.get("password");
+            const confirmPassword = formData.get("confirmPassword");
+            if(password !== confirmPassword) {
+                setToast("Xác nhận mật khẩu không trùng")
+                return;
+            }
+            else if(password.length<8 || password.length>50)
+            {
+                setToast("Mật khẩu không được nhỏ 8 ký tự hoặc lớn hơn 50 ký tự")
+                return;
+            }
+            try{
+                await Register(fullname, email, password);
+
+                    navigate('/login', { replace: true,state: {
+                            toast: "Đăng ký thành công"
+                        } });
+                    setIsLogin(true);
+            }
+            catch(error) {
+                setError(error.message);
+            }
+            finally {
+                setSubmitting(false);
+            }
+        }
+        else{
         setSubmitting(true);
         try {
             await login(
@@ -145,7 +184,7 @@ const LoginPage = () => {
         } finally {
             setSubmitting(false);
         }
-    };
+    }};
 
     return (
         <div className="min-h-screen w-full bg-[#fafaf7] flex flex-col items-center justify-center relative overflow-hidden font-sans px-4 py-10">
@@ -240,6 +279,7 @@ const LoginPage = () => {
                         </div>
 
                         <div className="mb-5">
+                            <Link to="http://localhost:5167/api/auth/oauth2/google">
                             <button type="button" className="relative w-full h-[56px] flex items-center justify-center gap-3 rounded-2xl bg-white border-2 border-slate-200 text-slate-800 font-black text-[15px] shadow-[0_3px_0_rgba(15,23,42,0.10)] hover:border-[#8b9b63] hover:bg-[#fffadd]/50 hover:shadow-[0_3px_0_rgba(106,128,66,0.30)] active:translate-y-[3px] active:shadow-none transition-all disabled:opacity-60 disabled:pointer-events-none">
                                 <span className="absolute -top-2.5 right-4 px-2 py-0.5 rounded-full bg-amber-400 text-[#1e3006] text-[9px] font-black uppercase tracking-widest shadow-sm">Khuyên dùng</span>
                                 <svg className="w-[22px] h-[22px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
@@ -250,6 +290,7 @@ const LoginPage = () => {
                                 </svg>
                                 {isLogin ? 'Đăng nhập bằng Google' : 'Đăng ký bằng Google'}
                             </button>
+                            </Link>
 
                             <div className="relative mt-5">
                                 <div className="absolute inset-0 flex items-center">

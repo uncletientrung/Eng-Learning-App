@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, CircleCheck, Folder, FolderInput, Layers, Pencil, Plus, X } from "lucide-react";
+import Toast from "../../../../components/ui/Toast";
 import AddWordsDialog from "./AddWordsDialog";
 import PartOfSpeechBadge from "./PartOfSpeechBadge";
 import WordActionDialog from "./WordActionDialog";
@@ -11,18 +12,22 @@ import "./NotebookFolderDetail.css";
 export default function NotebookFolderDetail({ folder, onBack, onAddWords }) {
   const [adding, setAdding] = useState(false);
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("success");
   const [action, setAction] = useState(null);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState([]);
   const [saving, setSaving] = useState(false);
   const words = folder.words ?? [];
   const selectedIds = selected.filter((id) => words.some((item) => item.id === id));
+  const notify = (text) => { setMessageType("success"); setMessage(text); };
   const removeWords = async (ids) => {
     if (saving) return;
     setSaving(true);
+    setMessage("");
     const result = await deleteNotebookWords(folder.id, ids);
     setSaving(false);
     setMessage(result.error || `Đã xóa ${result.deletedCount} từ khỏi thư mục.`);
+    setMessageType(result.error ? "error" : "success");
     if (!result.error) { setSelected([]); setSelecting(false); }
   };
   return (
@@ -44,7 +49,7 @@ export default function NotebookFolderDetail({ folder, onBack, onAddWords }) {
           {words.length ? <Link className="vd-folder-practice" to={`/vocabulary/flashcard?folder=${encodeURIComponent(folder.id)}`}><Layers size={21} />Luyện Flashcard</Link> : <button type="button" disabled className="vd-folder-practice" title="Thêm từ vào thư mục để luyện flashcard"><Layers size={21} />Luyện Flashcard</button>}
         </div>
       </header>
-      {message && <p className="vd-folder-save-message" role="status">{message}</p>}
+      <Toast message={message} type={messageType} onClose={() => setMessage("")} />
       {selecting && <div className="vd-folder-selection-bar"><label><input type="checkbox" checked={words.length > 0 && selectedIds.length === words.length} onChange={(event) => setSelected(event.target.checked ? words.map((item) => item.id) : [])} />Chọn tất cả</label><button type="button" disabled={saving || !selectedIds.length} onClick={() => removeWords(selectedIds)}>Xóa {selectedIds.length} từ đã chọn</button></div>}
       {!words.length && <p className="vd-folder-empty">Thư mục chưa có từ vựng. Bấm “Thêm từ mới” để bắt đầu.</p>}
       <ul className="vd-folder-word-list" aria-label="Từ vựng trong thư mục">
@@ -57,17 +62,17 @@ export default function NotebookFolderDetail({ folder, onBack, onAddWords }) {
             </div>
             <div className="vd-folder-word-meaning"><p>{item.meaning}</p>{item.example && <blockquote>“{item.example}”</blockquote>}</div>
             <div className="vd-folder-word-actions">
-              <button type="button" onClick={() => setAction({ mode: "edit", word: item })} aria-label={`Chỉnh sửa ${item.word}`} title="Chỉnh sửa"><Pencil size={18} /></button>
-              <button type="button" onClick={() => setAction({ mode: "move", word: item })} aria-label={`Chuyển ${item.word} sang thư mục khác`} title="Chuyển thư mục"><FolderInput size={18} /></button>
+              <button type="button" onClick={() => { setMessage(""); setAction({ mode: "edit", word: item }); }} aria-label={`Chỉnh sửa ${item.word}`} title="Chỉnh sửa"><Pencil size={18} /></button>
+              <button type="button" onClick={() => { setMessage(""); setAction({ mode: "move", word: item }); }} aria-label={`Chuyển ${item.word} sang thư mục khác`} title="Chuyển thư mục"><FolderInput size={18} /></button>
               <button type="button" disabled={saving} onClick={() => removeWords([item.id])} aria-label={`Xóa ${item.word}`} title="Xóa từ"><X size={19} /></button>
             </div>
           </li>
         ))}
       </ul>
-      {action && <WordActionDialog mode={action.mode} word={action.word} folderId={folder.id} onClose={() => setAction(null)} onSuccess={setMessage} />}
+      {action && <WordActionDialog mode={action.mode} word={action.word} folderId={folder.id} onClose={() => setAction(null)} onSuccess={notify} />}
       {adding && <AddWordsDialog folderName={folder.name} onClose={() => setAdding(false)} onSave={async (selections) => {
         const result = await onAddWords(selections);
-        if (!result.error) setMessage(`Đã thêm ${result.addedCount} từ vào thư mục.${result.duplicateCount ? ` Bỏ qua ${result.duplicateCount} nghĩa đã có.` : ""}`);
+        if (!result.error) notify(`Đã thêm ${result.addedCount} từ vào thư mục.${result.duplicateCount ? ` Bỏ qua ${result.duplicateCount} nghĩa đã có.` : ""}`);
         return result;
       }} />}
     </section>

@@ -22,19 +22,17 @@ public class ReadingQuestionController: ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> AddAsync(int exerciseId,[FromBody] List<ReadingQuestionDTO> readingQuestionDTOs)
+    public async Task<IActionResult> AddAsync(int exerciseId,[FromBody] ReadingQuestionDTO readingQuestionDTO)
     {
-        foreach (var question in readingQuestionDTOs)
-        {
+        
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
             }
+            var result = await readingQuestionService.AddAsync(exerciseId, readingQuestionDTO);
+        
 
-            var result = await readingQuestionService.AddAsync(exerciseId, question);
-        }
-
-        return Ok();
+        return Ok(result);
     }
 
     [HttpGet("{questionId:int}")]
@@ -57,7 +55,7 @@ public class ReadingQuestionController: ControllerBase
             var result = await readingQuestionService.UpdateAsync(questionId, readingQuestionDTO);
         
 
-        return Ok();
+        return Ok(result);
     }
 
     [HttpDelete("{questionId:int}")]

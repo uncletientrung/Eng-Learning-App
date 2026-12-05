@@ -18,3 +18,11 @@ public class WritingGradingRequestDto
     [MaxLength(15000)]
     public string UserResponse { get; set; } = string.Empty;
 }
+
+public class SaveWritingAttemptRequestDto
+{
+    [Required]
+    [MinLength(1)]
+    [MaxLength(15000)]
+    public string UserResponse { get; set; } = string.Empty;
+}

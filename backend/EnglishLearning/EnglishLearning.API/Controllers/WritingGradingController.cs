@@ -211,6 +211,78 @@ public class WritingGradingController : ControllerBase
             : NotFound(new { message = "Không tìm thấy lượt làm Writing." });
     }
 
+    [HttpGet("exercises/{exerciseId:int}/in-progress")]
+    public async Task<IActionResult> GetInProgressAttempt(
+        int exerciseId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+
+        try
+        {
+            var attempt = await _service.GetInProgressAttemptAsync(
+                userId,
+                exerciseId,
+                cancellationToken);
+            return attempt == null ? NoContent() : Ok(attempt);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPut("exercises/{exerciseId:int}/in-progress")]
+    public async Task<IActionResult> SaveInProgressAttempt(
+        int exerciseId,
+        [FromBody] SaveWritingAttemptRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+
+        try
+        {
+            await _service.SaveInProgressAttemptAsync(
+                userId,
+                exerciseId,
+                request.UserResponse,
+                cancellationToken);
+            return NoContent();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("exercises/{exerciseId:int}/restart")]
+    public async Task<IActionResult> RestartExercise(
+        int exerciseId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+
+        try
+        {
+            await _service.AbandonInProgressAttemptAsync(
+                userId,
+                exerciseId,
+                cancellationToken);
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     private bool TryGetUserId(out int userId)
     {
         return int.TryParse(

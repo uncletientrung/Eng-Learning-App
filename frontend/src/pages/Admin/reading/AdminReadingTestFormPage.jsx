@@ -1,0 +1,156 @@
+
+import { useState } from "react";
+import { ArrowLeft, BookOpen, Save } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { createReadingTest } from "../../../services/readingAdminApi";
+import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
+
+export default function AdminReadingTestFormPage() {
+  const navigate = useNavigate();
+
+  const [title, setTitle] = useState("");
+  const [level, setLevel] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!title.trim() || saving) return;
+
+    setSaving(true);
+    setError("");
+
+    try {
+      const createdTest = await createReadingTest({
+        title: title.trim(),
+        level: level,
+      });
+
+      if (!createdTest?.id) {
+        throw new Error(
+            "API chưa trả về ID của Reading Test vừa tạo."
+        );
+      }
+
+      navigate(`/admin/reading/${createdTest.id}`, {
+        replace: true,
+        state: {
+          notice: "Đã tạo Reading Test. Hãy thêm Passage cho đề.",
+        },
+      });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+      <div className="mx-auto w-full max-w-[1440px] rounded-[16px]  bg-white p-6 shadow-[0_4px_0px_#1a1a1210]">
+
+        {/* HEADER */}
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="m-0 text-[26px] font-black tracking-tight text-[#1b1d22]">
+              <AdminPageTitle title="Tạo đề Reading" />
+            </h2>
+
+            <p className="mt-1 text-xs text-[#6b7080]">
+              Thông tin được kiểm tra trước khi lưu vào hệ thống.
+            </p>
+          </div>
+
+          <Link
+              to="/admin/reading"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] border border-[#e4e7ed] bg-white px-4 text-xs font-semibold text-[#1b1d22] no-underline transition-colors hover:bg-[#f1f3f7]"
+          >
+            <ArrowLeft size={16} />
+            Danh sách đề
+          </Link>
+        </div>
+
+        {/* FORM */}
+        <form onSubmit={handleSubmit}>
+          <div className="rounded-[15px] border border-[#e4e7ed] bg-white p-4">
+
+            {/* TÊN ĐỀ */}
+            <div className="mb-5">
+              <label
+                  htmlFor="reading-title"
+                  className="mb-2 block text-[11px] font-extrabold text-[#1b1d22]"
+              >
+                Tiêu đề đề Reading
+                <span className="ml-1 text-red-500">*</span>
+              </label>
+
+              <input
+                  id="reading-title"
+                  type="text"
+                  required
+                  maxLength={255}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Ví dụ: Cambridge 20 - Reading Test 1"
+                  className="min-h-[40px] w-full rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-xs text-[#1b1d22] outline-none transition-colors placeholder:text-[#9aa0ad] focus:border-[#4f7cf7] focus:ring-1 focus:ring-[#4f7cf7]"
+              />
+              <div className="my-5">
+                <label
+                    htmlFor="reading-level"
+                    className="mb-2 block text-[11px] font-extrabold text-[#1b1d22]"
+                >
+                  Level
+                  <span className="ml-1 text-red-500">*</span>
+                </label>
+
+                <select
+                    id="reading-level"
+                    required
+                    value={level}
+                    onChange={(e) => setLevel(e.target.value)}
+                    className="min-h-[40px] w-full rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-xs text-[#1b1d22] outline-none transition-colors focus:border-[#4f7cf7] focus:ring-1 focus:ring-[#4f7cf7]"
+                >
+                  <option value="">Chọn Level</option>
+                  <option value="EASY">Easy</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="HARD">Hard</option>
+                </select>
+              </div>
+            </div>
+
+
+            {/* ERROR */}
+            {error && (
+                <div
+                    role="alert"
+                    className="mb-4 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-4 py-3 text-xs text-[#a63240]"
+                >
+                  {error}
+                </div>
+            )}
+
+            {/* ACTION BUTTONS */}
+            <div className="flex flex-wrap justify-end gap-3 border-t border-[#e4e7ed] pt-5">
+              <Link
+                  to="/admin/reading"
+                  className="inline-flex min-h-10 items-center justify-center rounded-[10px] border border-[#e4e7ed] bg-white px-5 text-xs font-extrabold text-[#1b1d22] no-underline transition-colors hover:bg-[#f1f3f7]"
+              >
+                Hủy
+              </Link>
+
+              <button
+                  type="submit"
+                  disabled={saving || !title.trim()}
+                  className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#4f7cf7] px-5 text-xs font-extrabold text-white transition-colors hover:bg-[#3d68d8] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Save size={15} />
+                {saving
+                    ? "Đang tạo đề..."
+                    : "Tạo đề và tiếp tục"}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+  );
+}

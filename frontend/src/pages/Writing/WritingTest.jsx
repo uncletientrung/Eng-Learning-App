@@ -9,19 +9,24 @@ import WritingGuide from '../../components/sections/writing/writing-test/Writing
 import WritingEditor from '../../components/sections/writing/writing-test/WritingEditor'
 import { getWritingExerciseById } from '../../services/writingAPI.js'
 import { getAccessToken } from '../../services/authApi.js'
-import { getWritingHistoryAttempt } from '../../services/writingGradingApi.js'
+import {
+  getInProgressWritingAttempt,
+  getWritingHistoryAttempt,
+} from '../../services/writingGradingApi.js'
 import { getWritingTaskLabel } from '../../constant/writingConstant.js'
 
 function WritingTest() {
   const { id } = useParams()
   const [searchParams] = useSearchParams()
   const attemptId = searchParams.get('attemptId')
+  const resumeAttempt = searchParams.get('resume') === '1' && !attemptId
   const pageRef = useRef(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [test, setTest] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [initialAttempt, setInitialAttempt] = useState(null)
+  const [initialInProgressAttempt, setInitialInProgressAttempt] = useState(null)
 
   useEffect(() => {
     let cancelled = false
@@ -31,16 +36,20 @@ function WritingTest() {
         setError('')
         setTest(null)
         setInitialAttempt(null)
+        setInitialInProgressAttempt(null)
         const token = getAccessToken()
 
-        if (attemptId && !token) {
-          throw new Error('Bạn cần đăng nhập để xem lịch sử Writing.')
+        if ((attemptId || resumeAttempt) && !token) {
+          throw new Error('Bạn cần đăng nhập để tải bài Writing đã lưu.')
         }
 
-        const [data, attempt] = await Promise.all([
+        const [data, attempt, draft] = await Promise.all([
           getWritingExerciseById(id),
           attemptId
             ? getWritingHistoryAttempt(attemptId, token)
+            : Promise.resolve(null),
+          resumeAttempt
+            ? getInProgressWritingAttempt(id, token)
             : Promise.resolve(null),
         ])
 
@@ -51,6 +60,7 @@ function WritingTest() {
         if (cancelled) return
         setTest(data)
         setInitialAttempt(attempt)
+        setInitialInProgressAttempt(draft)
 
       } catch (err) { 
         console.error('Lỗi tải bài Writing:', err)
@@ -68,7 +78,7 @@ function WritingTest() {
     return () => {
       cancelled = true
     }
-  }, [id, attemptId])
+  }, [id, attemptId, resumeAttempt])
 
   const handleFullscreen = async () => {
     try {
@@ -182,12 +192,13 @@ function WritingTest() {
 
           {/* RIGHT */}
           <WritingEditor
-            key={initialAttempt?.attemptId ?? id}
+              key={initialAttempt?.attemptId ?? initialInProgressAttempt?.attemptId ?? id}
             test={test}
             isFullscreen={isFullscreen}
             onFullscreen={handleFullscreen}
             token={getAccessToken()}
             initialAttempt={initialAttempt}
+            initialInProgressAttempt={initialInProgressAttempt}
           />
 
         </div>

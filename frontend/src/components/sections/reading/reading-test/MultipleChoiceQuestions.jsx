@@ -83,7 +83,10 @@ const MultipleChoiceQuestions = ({
                     const multiple = /\b(?:choose|select)\s+two\b/i.test(
                         q.questionText || ''
                     );
+                    const option = q.readingQuestionOptions ?? [];
 
+                    const getOptionText = (key) =>
+                        option.find(opt => opt.optionKey === key)?.optionText ?? key;
                     const selected = answers[q.id];
 
                     const selectedKeys = Array.isArray(selected)
@@ -92,7 +95,7 @@ const MultipleChoiceQuestions = ({
 
                     const selectOption = (key) => {
                         if (!multiple) {
-                            onAnswerChange(q.id, key);
+                            onAnswerChange(q.id, getOptionText(key));
                             return;
                         }
 

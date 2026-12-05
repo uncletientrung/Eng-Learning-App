@@ -2,36 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, LoaderCircle, RotateCcw, Save } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { createAdminVocabularyWord, getAdminVocabularySet, getAdminVocabularyWord, updateAdminVocabularyWord } from "../../../services/adminApi";
-import { useAdminVocabularyData, vocabularyReturnTo } from "./useAdminVocabulary";
+import { normalizePartOfSpeech, partOfSpeechLabel, partsOfSpeech, useAdminVocabularyData, vocabularyReturnTo } from "./useAdminVocabulary";
 import { VocabularyLoadState, VocabularyNotice, VocabularyPageHeader } from "./AdminVocabularyUi";
 import { DICTIONARY_DEBOUNCE_MS, getCachedDictionaryWord, lookupDictionaryWord } from "../../Vocabulary/dashboard/notebook/dictionaryApi";
 import DefinitionCombobox from "../../Vocabulary/dashboard/notebook/DefinitionCombobox";
 
-const partsOfSpeech = [
-  { value: "n", label: "Danh từ", aliases: ["noun", "danh từ"] },
-  { value: "v", label: "Động từ", aliases: ["verb", "động từ"] },
-  { value: "adj", label: "Tính từ", aliases: ["adjective", "a", "tính từ"] },
-  { value: "adv", label: "Trạng từ", aliases: ["adverb", "trạng từ", "phó từ"] },
-  { value: "pron", label: "Đại từ", aliases: ["pronoun", "đại từ"] },
-  { value: "prep", label: "Giới từ", aliases: ["preposition", "giới từ"] },
-  { value: "conj", label: "Liên từ", aliases: ["conjunction", "liên từ"] },
-  { value: "det", label: "Từ hạn định", aliases: ["determiner", "từ hạn định"] },
-  { value: "interj", label: "Thán từ", aliases: ["interjection", "exclamation", "thán từ", "cảm thán từ"] },
-  { value: "art", label: "Mạo từ", aliases: ["article", "mạo từ"] },
-  { value: "num", label: "Số từ", aliases: ["numeral", "number", "số từ"] },
-  { value: "phr", label: "Cụm từ", aliases: ["phrase", "cụm từ"] },
-  { value: "aux", label: "Trợ động từ", aliases: ["auxiliary", "auxiliary verb", "modal verb", "trợ động từ"] },
-  { value: "abbr", label: "Từ viết tắt", aliases: ["abbreviation", "từ viết tắt"] },
-];
-
-const partOfSpeechOptions = partsOfSpeech.map((part) => ({ id: part.value, label: part.label }));
 const renderPartOfSpeech = (option) => <span className="av-pos-label">{option.label}</span>;
 
 const normalizeWord = (word) => word.trim().replace(/\s+/g, " ").toLowerCase();
-const normalizePartOfSpeech = (value = "") => {
-  const normalized = value.trim().toLowerCase().replace(/\.$/, "");
-  return partsOfSpeech.find((part) => part.value === normalized || part.aliases.includes(normalized))?.value || "";
-};
 
 function useWordSuggestions(query) {
   const word = normalizeWord(query);
@@ -65,6 +43,10 @@ function useWordSuggestions(query) {
 function WordForm({ set, initial, id, wordId, listUrl, returnTo }) {
   const navigate = useNavigate();
   const [values, setValues] = useState(() => ({ word: initial?.word || "", meaning: initial?.meaning || "", phonetic: initial?.phonetic || "", partOfSpeech: normalizePartOfSpeech(initial?.partOfSpeech), example: initial?.example || "" }));
+  const selectedParts = values.partOfSpeech.split("/").filter(Boolean);
+  const partOfSpeechOptions = [...new Set([
+    ...partsOfSpeech.map((part) => part.value), ...normalizePartOfSpeech(initial?.partOfSpeech).split("/"), ...selectedParts,
+  ].filter(Boolean))].map((value) => ({ id: value, label: partOfSpeechLabel(value) }));
   const [selection, setSelection] = useState(null);
   const [partOfSpeechInvalid, setPartOfSpeechInvalid] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -120,13 +102,11 @@ function WordForm({ set, initial, id, wordId, listUrl, returnTo }) {
         </div>
         <div className="av-form-grid">
           <div className="av-field"><label id="av-part-of-speech-label" htmlFor="av-part-of-speech">Từ loại <span className="av-required">*</span></label>
-            <DefinitionCombobox className="av-pos-combo" buttonId="av-part-of-speech" labelId="av-part-of-speech-label" descriptionId={partOfSpeechInvalid ? "av-part-of-speech-error" : undefined} options={partOfSpeechOptions} value={partOfSpeechOptions.find((part) => part.id === values.partOfSpeech)} onChange={(part) => updateValue("partOfSpeech", part.id)} renderOption={renderPartOfSpeech} placeholder="Chọn một từ loại" disabled={saving} required invalid={partOfSpeechInvalid} />
-            <select className="av-pos-native" name="partOfSpeech" value={values.partOfSpeech} onChange={update} required tabIndex={-1} aria-hidden="true" onInvalid={(event) => { event.preventDefault(); setPartOfSpeechInvalid(true); document.getElementById("av-part-of-speech")?.focus(); }}>
-              <option value="">Chọn một từ loại</option>
-              {partsOfSpeech.map((part) => <option value={part.value} key={part.value}>{part.label}</option>)}
+            <DefinitionCombobox className="av-pos-combo" buttonId="av-part-of-speech" labelId="av-part-of-speech-label" descriptionId={`av-part-of-speech-hint${partOfSpeechInvalid ? " av-part-of-speech-error" : ""}`} options={partOfSpeechOptions} value={selectedParts.map((value) => partOfSpeechOptions.find((part) => part.id === value))} onChange={(parts) => updateValue("partOfSpeech", parts.map((part) => part.id).join("/"))} renderOption={renderPartOfSpeech} placeholder="Chọn từ loại" disabled={saving} required invalid={partOfSpeechInvalid} multiple />
+            <select className="av-pos-native" name="partOfSpeech" value={selectedParts} onChange={(event) => updateValue("partOfSpeech", Array.from(event.target.selectedOptions, (part) => part.value).join("/"))} multiple required tabIndex={-1} aria-hidden="true" onInvalid={(event) => { event.preventDefault(); setPartOfSpeechInvalid(true); document.getElementById("av-part-of-speech")?.focus(); }}>
+              {partOfSpeechOptions.map((part) => <option value={part.id} key={part.id}>{part.label}</option>)}
             </select>
-            {partOfSpeechInvalid && <small className="av-field-error" id="av-part-of-speech-error" role="alert">Vui lòng chọn một từ loại.</small>}
-            {initial?.partOfSpeech && !normalizePartOfSpeech(initial.partOfSpeech) && !values.partOfSpeech && <small>Vui lòng chọn lại một từ loại phù hợp cho nghĩa đang lưu.</small>}
+            {partOfSpeechInvalid && <small className="av-field-error" id="av-part-of-speech-error" role="alert">Vui lòng chọn ít nhất một từ loại.</small>}
           </div>
           <div className="av-field"><label htmlFor="av-phonetic">Phiên âm</label><input id="av-phonetic" name="phonetic" value={values.phonetic} onChange={update} maxLength={255} placeholder="Ví dụ: /ɪnˈvaɪrənmənt/" /></div>
         </div>

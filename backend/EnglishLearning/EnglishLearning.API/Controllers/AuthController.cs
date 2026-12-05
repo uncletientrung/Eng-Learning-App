@@ -2,9 +2,13 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using EnglishLearning.BLL.DTOs.Auth;
+using EnglishLearning.BLL.Interfaces.Auth;
 using EnglishLearning.DAL.Data;
 using EnglishLearning.DAL.Entities;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -15,110 +19,94 @@ namespace EnglishLearning.API.Controllers;
 [Route("api/auth")]
 public class AuthController : ControllerBase
 {
-    private readonly AppDbContext _db;
-    private readonly IConfiguration _configuration;
-    private readonly IPasswordHasher<User> _passwordHasher;
-
-    public AuthController(
-        AppDbContext db,
-        IConfiguration configuration,
-        IPasswordHasher<User> passwordHasher)
+    private readonly IAuthService _authService;
+    public AuthController(IAuthService authService)
     {
-        _db = db;
-        _configuration = configuration;
-        _passwordHasher = passwordHasher;
+        _authService = authService;
     }
 
     [HttpPost("login")]
-    public async Task<IActionResult> Login(
-        [FromBody] LoginRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> Login([FromBody] LoginRequestDTO request,CancellationToken cancellationToken)
     {
-        var email = request.Email.Trim();
-        var user = await _db.Users
-            .FirstOrDefaultAsync(
-                candidate => candidate.Email == email,
-                cancellationToken);
-
-        if (user is null || user.Status == 0 ||
-            !await VerifyPasswordAsync(user, request.Password, cancellationToken))
+        var result = await _authService.LoginAsync(request,cancellationToken);
+        if (!ModelState.IsValid)
         {
-            return Unauthorized(new
-            {
-                message = "Email hoặc mật khẩu không chính xác."
-            });
+            return BadRequest(ModelState);
         }
+        return Ok(result);
+        
+    }
 
-        var expiresAt = DateTime.UtcNow.AddMinutes(
-            _configuration.GetValue<int>("Jwt:ExpirationMinutes", 60));
-        var claims = new[]
+    [HttpPost("register")]
+    public async Task<IActionResult> Register([FromBody] RegisterRequestDTO request)
+    {
+        try
         {
-            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new Claim(ClaimTypes.Name, user.Name),
-            new Claim(ClaimTypes.Role, user.Role)
+            var result = await _authService.RegisterAsync(request);
+            return Ok(result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
+
+    [HttpGet("oauth2/Google")]
+    public IActionResult GoogleLogin()
+    {
+        var properties = new AuthenticationProperties
+        {
+            RedirectUri = "http://localhost:5173/auth/google/callback"
         };
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(
-            _configuration["Jwt:SigningKey"]!));
-        var credentials = new SigningCredentials(
-            key, SecurityAlgorithms.HmacSha256);
-        var token = new JwtSecurityToken(
-            issuer: _configuration["Jwt:Issuer"],
-            audience: _configuration["Jwt:Audience"],
-            claims: claims,
-            expires: expiresAt,
-            signingCredentials: credentials);
-
-        return Ok(new
-        {
-            accessToken = new JwtSecurityTokenHandler().WriteToken(token),
-            tokenType = "Bearer",
-            expiresAt,
-            user = new
-            {
-                id = user.Id,
-                name = user.Name,
-                email = user.Email,
-                role = user.Role
-            }
-        });
+        return Challenge(properties, "Google");
     }
-
-    private async Task<bool> VerifyPasswordAsync(
-        User user,
-        string password,
-        CancellationToken cancellationToken)
+    [HttpGet("oauth2/google/callback")]
+    public async Task<IActionResult> GoogleCallback(CancellationToken cancellationToken)
     {
-        if (user.Password.StartsWith("AQAAAA", StringComparison.Ordinal))
+        var result = await HttpContext.AuthenticateAsync(
+            "ExternalCookie"
+        );
+
+        if (!result.Succeeded || result.Principal == null)
         {
-            var result = _passwordHasher.VerifyHashedPassword(
-                user, user.Password, password);
-            return result is PasswordVerificationResult.Success
-                or PasswordVerificationResult.SuccessRehashNeeded;
+            return Unauthorized();
         }
 
-        var storedPassword = Encoding.UTF8.GetBytes(user.Password);
-        var providedPassword = Encoding.UTF8.GetBytes(password);
-        if (!CryptographicOperations.FixedTimeEquals(
-                storedPassword, providedPassword))
-        {
-            return false;
-        }
+        var principal = result.Principal;
 
-        user.Password = _passwordHasher.HashPassword(user, password);
-        _db.Users.Update(user);
-        await _db.SaveChangesAsync(cancellationToken);
-        return true;
+        var googleId = principal.FindFirstValue(
+            ClaimTypes.NameIdentifier
+        );
+
+        var email = principal.FindFirstValue(
+            ClaimTypes.Email
+        );
+
+        var name = principal.FindFirstValue(
+            ClaimTypes.Name
+        );
+        
+        GoogleLoginRequestDTO dto = new GoogleLoginRequestDTO();
+        dto.Email = email;
+        dto.Name = name;
+        dto.GoogleId = googleId;
+        dto.EmailConfirmed = bool.TryParse(
+            principal.FindFirstValue("email_verified"),
+            out var verified
+        ) && verified;
+        var user = await _authService.GoogleLoginAsync(dto,cancellationToken);
+       return Ok(user);
     }
 
-    public sealed class LoginRequest
+    /*
+    [HttpPost("oauth2/link-account")]
+    public async Task<IActionResult> LinkAccount([FromBody] LinkAccountRequestDTO request,CancellationToken cancellationToken)
     {
-        [System.ComponentModel.DataAnnotations.Required]
-        [System.ComponentModel.DataAnnotations.EmailAddress]
-        [System.ComponentModel.DataAnnotations.StringLength(255)]
-        public string Email { get; set; } = string.Empty;
-
-        [System.ComponentModel.DataAnnotations.Required]
-        [System.ComponentModel.DataAnnotations.StringLength(255)]
-        public string Password { get; set; } = string.Empty;
-    }
+        var result = await _authService.LinkAccount(request,cancellationToken);
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+        return Ok(result);
+    }*/
 }

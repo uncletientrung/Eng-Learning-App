@@ -14,7 +14,7 @@ function StatusBadge({ status }) {
   return <span className={`
     inline-flex min-h-[23px] items-center whitespace-nowrap rounded-full px-2
     py-[3px] text-[9px] font-black ${status === "COMPLETED" ? "bg-[#e7f7ee] text-[#188452]" : "bg-[#fff3d8] text-[#a76a00]"}
-  `}>{status === "COMPLETED" ? "Đã hoàn thành" : "Đang xử lý"}</span>;
+  `}>{status === "COMPLETED" ? "Đã hoàn thành" : "Đang làm dở"}</span>;
 }
 
 export default function AdminWritingSubmissionsPage() {
@@ -220,10 +220,11 @@ export default function AdminWritingSubmissionsPage() {
                           {getWritingTaskLabel(item.writingType, item.topicName) || "Chưa xác định"}
                         </span>
                       </td>
-                      <td><strong>{Number(item.overallScore).toFixed(1)}</strong></td>
+                      <td><strong>{item.overallScore == null ? "—" : Number(item.overallScore).toFixed(1)}</strong></td>
                       <td><StatusBadge status={item.status} /></td>
                       <td>{dateFormat.format(new Date(item.completedAt || item.startedAt))}</td>
                       <td><div className="flex items-center gap-1">
+                        {item.status === "COMPLETED" && <>
                         <Link className="
                           inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
                           gap-[7px] rounded-[10px] border border-[#4f7cf7] bg-[#4f7cf7]
@@ -242,6 +243,7 @@ export default function AdminWritingSubmissionsPage() {
                           focus-visible:outline-2 focus-visible:outline-offset-2
                           focus-visible:outline-[#4f7cf7]
                         " to={`/admin/writing/submissions/${item.attemptId}?edit=true`} aria-label={`Sửa kết quả bài nộp ${item.attemptId}`}><Pencil size={13} /> Sửa</Link>
+                        </>}
                         <button type="button" className="
                           inline-flex min-h-[30px] shrink-0 cursor-pointer items-center justify-center
                           gap-1 rounded-[8px] border border-[#f1c1c5] bg-white px-2 py-[5px]

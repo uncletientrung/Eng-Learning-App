@@ -108,6 +108,18 @@ export function createSpeakingAttempt(exerciseId, startNewAttempt = false) {
   });
 }
 
+export function getInProgressSpeakingAttempt(exerciseId) {
+  return authorizedRequest(
+    `/speaking-attempts/exercises/${exerciseId}/in-progress`
+  );
+}
+
+export function restartSpeakingExercise(exerciseId) {
+  return authorizedRequest(`/speaking-attempts/exercises/${exerciseId}/restart`, {
+    method: 'POST',
+  });
+}
+
 export function saveSpeakingAnswer(attemptId, questionId, transcript, audio) {
   const formData = new FormData();
   formData.append('transcript', transcript);

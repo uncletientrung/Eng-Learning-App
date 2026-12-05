@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import WritingToolbar from "./WritingToolbar";
 import {
   getWritingTaskType,
   getWritingTypeConfig,
 } from "../../../../constant/writingConstant";
-import { gradeWriting } from "../../../../services/writingGradingApi";
+import {
+  gradeWriting,
+  saveInProgressWritingAttempt,
+} from "../../../../services/writingGradingApi";
 import WritingScoreSummary from "./WritingScoreSummary";
 
 function WritingEditor({
@@ -14,8 +17,13 @@ function WritingEditor({
   onFullscreen,
   token,
   initialAttempt = null,
+  initialInProgressAttempt = null,
 }) {
-  const [content, setContent] = useState(initialAttempt?.userResponse ?? "");
+  const [content, setContent] = useState(
+    initialAttempt?.userResponse ??
+      initialInProgressAttempt?.userResponse ??
+      ""
+  );
   const [fontSize, setFontSize] = useState(16);
   const [fontFamily, setFontFamily] = useState("Inter");
 
@@ -25,6 +33,12 @@ function WritingEditor({
   const [needsLogin, setNeedsLogin] = useState(false);
   const [result, setResult] = useState(initialAttempt?.result ?? null);
   const [showEssay, setShowEssay] = useState(false);
+  const [draftSaveStatus, setDraftSaveStatus] = useState("idle");
+  const [draftSaveError, setDraftSaveError] = useState("");
+  const draftTimerRef = useRef(null);
+  const draftQueueRef = useRef(Promise.resolve());
+  const contentRef = useRef(content);
+  const hasEditedRef = useRef(false);
 
   const recommend = getWritingTypeConfig(
     test?.writingType,
@@ -34,11 +48,53 @@ function WritingEditor({
     test?.writingType,
     test?.topic?.name
   );
+  const exerciseId = test?.id;
 
   const minimumWords = recommend?.minimumWords ?? 50;
   const wordCount = content.trim().split(/\s+/).filter(Boolean).length;
   const meetsMinimumWords = wordCount >= minimumWords;
   const canSubmit = meetsMinimumWords && !loading;
+
+  const saveDraftNow = useCallback(async (value) => {
+    if (!token || initialAttempt || !exerciseId) return;
+
+    const response = value.trim();
+    if (!response) {
+      setDraftSaveStatus("idle");
+      return;
+    }
+
+    setDraftSaveStatus("saving");
+    setDraftSaveError("");
+    const request = draftQueueRef.current
+      .catch(() => {})
+      .then(() => saveInProgressWritingAttempt(exerciseId, response, token));
+    draftQueueRef.current = request;
+
+    try {
+      await request;
+      if (contentRef.current === value) {
+        setDraftSaveStatus("saved");
+      }
+    } catch (saveError) {
+      setDraftSaveStatus("error");
+      setDraftSaveError(saveError.message || "Không thể lưu bản nháp Writing.");
+      throw saveError;
+    }
+  }, [exerciseId, initialAttempt, token]);
+
+  useEffect(() => {
+    if (initialAttempt || loading || result || !hasEditedRef.current) {
+      return undefined;
+    }
+    if (!token) return undefined;
+
+    draftTimerRef.current = window.setTimeout(() => {
+      saveDraftNow(content).catch(() => {});
+    }, 800);
+
+    return () => window.clearTimeout(draftTimerRef.current);
+  }, [content, initialAttempt, loading, result, saveDraftNow, token]);
 
   // Xử lý khi người dùng nhấn Chấm bài
   const handleGrade = async () => {
@@ -66,8 +122,10 @@ function WritingEditor({
     setError("");
     setNeedsLogin(false);
     setResult(null);
+    window.clearTimeout(draftTimerRef.current);
 
     try {
+      await saveDraftNow(content);
       const data = await gradeWriting(
         test.id,
         taskType,
@@ -76,6 +134,7 @@ function WritingEditor({
       );
 
       setResult(data);
+      setDraftSaveStatus("submitted");
     } catch (err) {
       setError(err.message || "Không thể chấm bài. Vui lòng thử lại.");
       setNeedsLogin(err.status === 401);
@@ -274,7 +333,21 @@ function WritingEditor({
 
               <textarea
                 value={content}
-                onChange={(e) => setContent(e.target.value)}
+                disabled={loading}
+                onChange={(e) => {
+                  const nextContent = e.target.value;
+                  contentRef.current = nextContent;
+                  hasEditedRef.current = true;
+                  setDraftSaveStatus(token ? "unsaved" : "login");
+                  setDraftSaveError("");
+                  setContent(nextContent);
+                }}
+                onBlur={() => {
+                  if (hasEditedRef.current && token && !loading) {
+                    window.clearTimeout(draftTimerRef.current);
+                    saveDraftNow(content).catch(() => {});
+                  }
+                }}
                 placeholder="Write your answer here..."
                 className="flex-1 w-full resize-none border-0 bg-[#fdfcf9] px-8 py-6 leading-relaxed text-slate-800 outline-none"
                 style={{
@@ -284,19 +357,38 @@ function WritingEditor({
               />
 
               <div className="flex shrink-0 items-center justify-between gap-4 px-8 pb-5 pt-4">
-                <p
-                  className={
-                    meetsMinimumWords
-                      ? "text-brand text-[11px] font-bold"
-                      : "text-rose-500 text-[11px] font-bold"
-                  }
-                >
-                  {!meetsMinimumWords
-                    ? `Cần ít nhất ${minimumWords} từ để chấm bài (${wordCount}/${minimumWords})`
-                    : loading
-                      ? "Đang chấm bài, vui lòng chờ..."
-                      : "Kiểm tra kỹ trước khi nộp bài"}
-                </p>
+                <div>
+                  <p
+                    className={
+                      meetsMinimumWords
+                        ? "text-brand text-[11px] font-bold"
+                        : "text-rose-500 text-[11px] font-bold"
+                    }
+                  >
+                    {!meetsMinimumWords
+                      ? `Cần ít nhất ${minimumWords} từ để chấm bài (${wordCount}/${minimumWords})`
+                      : loading
+                        ? "Đang chấm bài, vui lòng chờ..."
+                        : "Kiểm tra kỹ trước khi nộp bài"}
+                  </p>
+                  {!initialAttempt && draftSaveStatus !== "idle" && (
+                    <p
+                      role={draftSaveError ? "alert" : "status"}
+                      className={`mt-1 text-[11px] ${
+                        draftSaveError ? "font-bold text-rose-600" : "text-slate-500"
+                      }`}
+                    >
+                      {draftSaveError ||
+                        ({
+                          saving: "Đang lưu bản nháp...",
+                          saved: "Bản nháp đã được lưu",
+                          unsaved: "Đang chờ lưu thay đổi...",
+                          login: "Đăng nhập để lưu bài làm dở",
+                          submitted: "Bài viết đã được nộp",
+                        }[draftSaveStatus] ?? "")}
+                    </p>
+                  )}
+                </div>
 
                 <button
                   type="button"

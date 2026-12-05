@@ -1,5 +1,14 @@
 namespace EnglishLearning.BLL.DTOs.WritingGrading;
 
+public class WritingAttemptInProgressDto
+{
+    public int AttemptId { get; set; }
+    public int ExerciseId { get; set; }
+    public string Status { get; set; } = "";
+    public string UserResponse { get; set; } = "";
+    public DateTime StartedAt { get; set; }
+}
+
 public class WritingAttemptSummaryDto
 {
     public int AttemptId { get; set; }

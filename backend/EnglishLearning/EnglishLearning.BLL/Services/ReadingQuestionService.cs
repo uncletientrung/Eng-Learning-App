@@ -99,6 +99,28 @@ public class ReadingQuestionService : iReadingQuestionService
             }
 
         }
+        else
+        {
+            if (readingQuestionDTO.ReadingQuestionOptions.Count == 0)
+            {
+
+                throw new ArgumentException(
+                    "Question requires at least one answer.");
+
+            }
+
+            foreach (var option in readingQuestionDTO.ReadingQuestionOptions)
+            {
+                question.ReadingQuestionOptions.Add(new ReadingQuestionOption
+                {
+                    OptionKey = option.OptionKey,
+                    OptionText = option.OptionText,
+                    IsCorrect = option.IsCorrect,
+                    QuestionId = option.QuestionId
+                });
+
+            }
+        }
 
         await _readingQuestionRepository.AddAsync(question);
         return new ReadingQuestionDTO
@@ -145,6 +167,18 @@ public class ReadingQuestionService : iReadingQuestionService
                     CorrectAnswer = answer.CorrectAnswer,
                 });
             }
+            foreach (var option in readingQuestionDTO.ReadingQuestionOptions)
+            {
+                test.ReadingQuestionOptions.Add(new ReadingQuestionOption
+                {
+                    OptionKey = option.OptionKey,
+                    OptionText = option.OptionText,
+                    IsCorrect = option.IsCorrect,
+                    QuestionId = option.QuestionId
+                });
+            
+            }
+            
         }
 
         var question = await _readingQuestionRepository.UpdateAsync(exerciseId, test);

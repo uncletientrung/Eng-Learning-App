@@ -72,48 +72,119 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
         if (exercise.Questions.Count == 0)
             throw new InvalidOperationException("Đề Speaking chưa có câu hỏi.");
 
-        var unfinishedAttempt = await _repository.GetInProgressAttemptAsync(
+        return await _repository.WithAttemptCreationLockAsync(
+            userId,
+            async () =>
+            {
+                var unfinishedAttempt = await _repository.GetInProgressAttemptAsync(
+                    userId,
+                    exerciseId,
+                    cancellationToken);
+
+                if (unfinishedAttempt is not null && !startNewAttempt)
+                {
+                    return new SpeakingAttemptCreatedDto
+                    {
+                        AttemptId = unfinishedAttempt.Id,
+                        Status = unfinishedAttempt.Status
+                    };
+                }
+
+                if (!exercise.IsActive)
+                    throw new InvalidOperationException(
+                        "Đề Speaking đã ngừng hoạt động và không nhận lượt làm mới.");
+
+                if (unfinishedAttempt is not null)
+                {
+                    unfinishedAttempt.Status = Abandoned;
+                    unfinishedAttempt.CompletedAt = DateTime.UtcNow;
+                    await _repository.SaveAttemptAsync(
+                        unfinishedAttempt,
+                        cancellationToken);
+                }
+
+                var attempt = new UserSpeakingAttempt
+                {
+                    UserId = userId,
+                    ExerciseId = exerciseId,
+                    Status = InProgress,
+                    StartedAt = DateTime.UtcNow
+                };
+
+                await _repository.AddAttemptAsync(attempt, cancellationToken);
+
+                return new SpeakingAttemptCreatedDto
+                {
+                    AttemptId = attempt.Id,
+                    Status = attempt.Status
+                };
+            },
+            cancellationToken);
+    }
+
+    public async Task<SpeakingAttemptCreatedDto?> GetInProgressAttemptAsync(
+        int userId,
+        int exerciseId,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId <= 0 || exerciseId <= 0)
+            throw new ArgumentException("Thông tin người dùng hoặc đề không hợp lệ.");
+
+        var attempt = await _repository.GetInProgressAttemptAsync(
             userId,
             exerciseId,
             cancellationToken);
+        if (attempt is null)
+            return null;
 
-        if (unfinishedAttempt is not null && !startNewAttempt)
-        {
-            return new SpeakingAttemptCreatedDto
-            {
-                AttemptId = unfinishedAttempt.Id,
-                Status = unfinishedAttempt.Status
-            };
-        }
-
-        if (!exercise.IsActive)
-            throw new InvalidOperationException(
-                "Đề Speaking đã ngừng hoạt động và không nhận lượt làm mới.");
-
-        if (unfinishedAttempt is not null)
-        {
-            unfinishedAttempt.Status = Abandoned;
-            unfinishedAttempt.CompletedAt = DateTime.UtcNow;
-            await _repository.SaveAttemptAsync(
-                unfinishedAttempt,
-                cancellationToken);
-        }
-
-        var attempt = new UserSpeakingAttempt
-        {
-            UserId = userId,
-            ExerciseId = exerciseId,
-            Status = InProgress,
-            StartedAt = DateTime.UtcNow
-        };
-
-        await _repository.AddAttemptAsync(attempt, cancellationToken);
+        var answers = await _repository.GetAnswersAsync(
+            attempt.Id,
+            cancellationToken);
+        if (!answers.Any(answer => !string.IsNullOrWhiteSpace(answer.AudioUrl)))
+            return null;
 
         return new SpeakingAttemptCreatedDto
         {
             AttemptId = attempt.Id,
             Status = attempt.Status
         };
+    }
+
+    public async Task AbandonInProgressAttemptAsync(
+        int userId,
+        int exerciseId,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId <= 0 || exerciseId <= 0)
+            throw new ArgumentException("Thông tin người dùng hoặc đề không hợp lệ.");
+
+        var exercise = await _repository.GetExerciseWithQuestionsAsync(
+            exerciseId,
+            cancellationToken);
+        if (exercise is null)
+            throw new KeyNotFoundException("Không tìm thấy đề Speaking.");
+        if (!exercise.IsActive || exercise.Questions.Count == 0)
+            throw new InvalidOperationException(
+                "Đề Speaking không thể bắt đầu lượt làm mới.");
+
+        await _repository.WithAttemptCreationLockAsync(
+            userId,
+            async () =>
+            {
+                var attempt = await _repository.GetInProgressAttemptAsync(
+                    userId,
+                    exerciseId,
+                    cancellationToken);
+                if (attempt is not null)
+                {
+                    attempt.Status = Abandoned;
+                    attempt.CompletedAt = DateTime.UtcNow;
+                    await _repository.SaveAttemptAsync(attempt, cancellationToken);
+                }
+
+                return true;
+            },
+            cancellationToken);
     }
 
     public async Task SaveAnswerAsync(

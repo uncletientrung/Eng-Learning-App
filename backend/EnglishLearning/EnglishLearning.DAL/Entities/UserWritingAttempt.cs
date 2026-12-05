@@ -18,14 +18,17 @@ namespace EnglishLearning.DAL.Entities
         [Column("exercise_id")]
         public int ExerciseId { get; set; }
 
+        [Required, StringLength(30)]
+        public string Status { get; set; } = string.Empty;
+
         [Required, Column("user_response", TypeName = "text")]
         public string UserResponse { get; set; } = string.Empty;
 
         [Column("overall_score", TypeName = "decimal(3,1)")]
-        public decimal OverallScore { get; set; }
+        public decimal? OverallScore { get; set; }
 
-        [Required, Column("llm_raw_response", TypeName = "longtext")]
-        public string LlmRawResponse { get; set; } = string.Empty;
+        [Column("llm_raw_response", TypeName = "longtext")]
+        public string? LlmRawResponse { get; set; }
 
         [Required, Column("started_at", TypeName = "timestamp")]
         public DateTime StartedAt { get; set; }

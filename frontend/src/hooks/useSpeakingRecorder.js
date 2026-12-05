@@ -99,6 +99,8 @@ export default function useSpeakingRecorder(onTranscript) {
   const audioRef = useRef(null)
   const audioQualityErrorRef = useRef('')
   const recognizedTranscriptRef = useRef('')
+  const recognitionFailedRef = useRef(false)
+  const recognitionEndedRef = useRef(null)
   const recognitionSessionRef = useRef(0)
   const discardRequestedRef = useRef(false)
   const restartInProgressRef = useRef(false)
@@ -131,6 +133,8 @@ export default function useSpeakingRecorder(onTranscript) {
     audioRef.current = null
     audioQualityErrorRef.current = ''
     recognizedTranscriptRef.current = ''
+    recognitionFailedRef.current = false
+    recognitionEndedRef.current = null
     discardRequestedRef.current = false
     const recognitionSession = ++recognitionSessionRef.current
     setRecordingSeconds(0)
@@ -173,13 +177,37 @@ export default function useSpeakingRecorder(onTranscript) {
             type: recorder.mimeType || 'audio/webm',
           })
           const recording = await convertToWav(sourceBlob)
+          if (recognitionEndedRef.current) {
+            let timeoutId
+            const recognitionEnded = await Promise.race([
+              recognitionEndedRef.current.then(() => true),
+              new Promise((resolve) => {
+                timeoutId = window.setTimeout(() => resolve(false), 1500)
+              }),
+            ])
+            window.clearTimeout(timeoutId)
+            if (
+              !discardRequestedRef.current &&
+              !recognitionEnded &&
+              !recognizedTranscriptRef.current
+            ) {
+              recognitionFailedRef.current = true
+              setRecordingError(
+                'Không thể hoàn tất nhận diện transcript. Hãy thử ghi âm lại bằng Chrome hoặc Edge.'
+              )
+            }
+          }
           if (discardRequestedRef.current) {
             stopPromiseRef.current?.resolve(null)
             return
           }
           audioRef.current = recording.blob
           setRecordingSeconds(Math.ceil(recording.durationSeconds))
-          if (recording.durationSeconds < MIN_RECORDING_SECONDS) {
+          if (!recognizedTranscriptRef.current && !recognitionFailedRef.current) {
+            audioQualityErrorRef.current =
+              `Trong suốt ${Math.ceil(recording.durationSeconds)} giây ghi âm, hệ thống không ghi nhận câu trả lời. Vui lòng ghi âm lại.`
+            setRecordingError(audioQualityErrorRef.current)
+          } else if (recording.durationSeconds < MIN_RECORDING_SECONDS) {
             audioQualityErrorRef.current =
               'Bản ghi quá ngắn. Hãy ghi âm ít nhất 2 giây.'
           } else if (recording.rms < MIN_AUDIO_RMS) {
@@ -231,6 +259,9 @@ export default function useSpeakingRecorder(onTranscript) {
       }, Math.max(1, maxDurationSeconds) * 1000)
 
       const recognition = new SpeechRecognition()
+      recognitionEndedRef.current = new Promise((resolve) => {
+        recognition.onend = resolve
+      })
       recognition.lang = 'en-US'
       recognition.interimResults = true
       recognition.continuous = true
@@ -243,8 +274,10 @@ export default function useSpeakingRecorder(onTranscript) {
         recognizedTranscriptRef.current = transcript.trim()
         onTranscriptRef.current?.(recognizedTranscriptRef.current)
       }
-      recognition.onerror = () => {
+      recognition.onerror = (event) => {
         if (recognitionSession !== recognitionSessionRef.current) return
+        if (event.error === 'no-speech') return
+        recognitionFailedRef.current = true
         setRecordingError(
           'Không nhận diện được transcript tự động. Hãy thử ghi âm lại bằng Chrome hoặc Edge.'
         )
@@ -253,6 +286,8 @@ export default function useSpeakingRecorder(onTranscript) {
       try {
         recognition.start()
       } catch {
+        recognitionFailedRef.current = true
+        recognitionEndedRef.current = null
         setRecordingError(
           'Không thể bật nhận diện transcript. Hãy thử ghi âm lại bằng Chrome hoặc Edge.'
         )

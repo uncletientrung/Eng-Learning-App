@@ -20,6 +20,8 @@ frontend/.env.*
 **/obj/
 **/App_Data/speaking/
 **/backend/EnglishLearning/EnglishLearning.DAL/Migrations/
+frontend/public/assets/speaking/
+
 
 # =========================
 # Visual Studio

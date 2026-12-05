@@ -69,7 +69,7 @@ export const updateAdminTopicStatus = (id, isActive) =>
     body: JSON.stringify({ isActive }),
   });
 export const deleteAdminTopic = (id) => request(`/topics/${id}`, { method: "DELETE" });
-export const getAdminVocabularySets = (params) => request(`/vocabulary/sets${queryString(params)}`);
+export const getAdminVocabularySets = (params, signal) => request(`/vocabulary/sets${queryString(params)}`, { signal });
 export const getAdminVocabularySet = (id) => request(`/vocabulary/sets/${id}`);
 export const createAdminVocabularySet = (data) =>
   request("/vocabulary/sets", { method: "POST", body: JSON.stringify(data) });
@@ -80,7 +80,9 @@ export const createAdminVocabularySetWithImage = (data) =>
 export const updateAdminVocabularySetWithImage = (id, data) =>
   request(`/vocabulary/sets/${id}/with-image`, { method: "PUT", body: data });
 export const deleteAdminVocabularySet = (id) => request(`/vocabulary/sets/${id}`, { method: "DELETE" });
-export const getAdminVocabularyWords = (id, params) => request(`/vocabulary/sets/${id}/words${queryString(params)}`);
+export const updateAdminVocabularySetStatus = (id, isActive) =>
+  request(`/vocabulary/sets/${id}/status`, { method: "PATCH", body: JSON.stringify({ isActive }) });
+export const getAdminVocabularyWords = (id, params, signal) => request(`/vocabulary/sets/${id}/words${queryString(params)}`, { signal });
 export const getAdminVocabularyWord = (id, wordId) => request(`/vocabulary/sets/${id}/words/${wordId}`);
 export const createAdminVocabularyWord = (id, data) =>
   request(`/vocabulary/sets/${id}/words`, { method: "POST", body: JSON.stringify(data) });
@@ -95,6 +97,8 @@ export const createAdminIdiom = (data) => request("/idioms", { method: "POST", b
 export const updateAdminIdiom = (id, data) => request(`/idioms/${id}`, { method: "PUT", body: JSON.stringify(data) });
 export const updateAdminIdiomStatus = (id, isActive) => request(`/idioms/${id}/status`, { method: "PATCH", body: JSON.stringify({ isActive }) });
 export const deleteAdminIdiom = (id) => request(`/idioms/${id}`, { method: "DELETE" });
+export const updateAdminVocabularyWordStatus = (id, wordId, isActive) =>
+  request(`/vocabulary/sets/${id}/words/${wordId}/status`, { method: "PATCH", body: JSON.stringify({ isActive }) });
 export const getAdminWritingExercises = (params) =>
   request(`/writing${queryString(params)}`);
 export const getAdminWritingExercise = (id) => request(`/writing/${id}`);

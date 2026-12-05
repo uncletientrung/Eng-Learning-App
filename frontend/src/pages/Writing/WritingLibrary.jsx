@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo, useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import WritingHeader from '../../components/sections/writing/WritingHeader'
@@ -17,8 +17,10 @@ import {
 } from '../../constant/writingConstant.js'
 import {
   deleteWritingHistoryAttempt,
+  getInProgressWritingAttempt,
   getUnattemptedWritingExerciseIds,
   getWritingHistory,
+  restartWritingExercise,
 } from '../../services/writingGradingApi.js'
 
 function WritingLibrary() {
@@ -45,6 +47,10 @@ function WritingLibrary() {
   const [unattemptedExerciseIds, setUnattemptedExerciseIds] = useState([]);
   const [unattemptedLoading, setUnattemptedLoading] = useState(false);
   const [unattemptedError, setUnattemptedError] = useState('');
+  const [draftChoice, setDraftChoice] = useState(null)
+  const [openingDraft, setOpeningDraft] = useState(false)
+  const [draftError, setDraftError] = useState('')
+  const openingDraftRef = useRef(false)
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -183,8 +189,54 @@ function WritingLibrary() {
     setCurrentPage(1)
   }
 
-  const handleTestClick = (test) => {
-    navigate(`/writing/${test.id}`)
+  const handleTestClick = async (test) => {
+    if (openingDraftRef.current) return
+    const token = getAccessToken()
+    if (!token) {
+      navigate(`/writing/${test.id}`)
+      return
+    }
+
+    openingDraftRef.current = true
+    setOpeningDraft(true)
+    setDraftError('')
+    try {
+      const attempt = await getInProgressWritingAttempt(test.id, token)
+      if (attempt) {
+        setDraftChoice(test)
+      } else {
+        navigate(`/writing/${test.id}`)
+      }
+    } catch (requestError) {
+      setDraftError(
+        requestError.message || 'Không thể kiểm tra bản nháp Writing.'
+      )
+    } finally {
+      openingDraftRef.current = false
+      setOpeningDraft(false)
+    }
+  }
+
+  const handleStartFresh = async () => {
+    if (!draftChoice || openingDraftRef.current) return
+    const token = getAccessToken()
+    if (!token) {
+      navigate('/login')
+      return
+    }
+
+    openingDraftRef.current = true
+    setOpeningDraft(true)
+    setDraftError('')
+    try {
+      await restartWritingExercise(draftChoice.id, token)
+      navigate(`/writing/${draftChoice.id}`)
+    } catch (requestError) {
+      setDraftError(requestError.message || 'Không thể làm mới bài Writing.')
+    } finally {
+      openingDraftRef.current = false
+      setOpeningDraft(false)
+    }
   }
 
   const handlePracticeStatusChange = (status) => {
@@ -280,6 +332,17 @@ function WritingLibrary() {
             onChartFilterChange={handleChartFilterChange}
           />
 
+          {openingDraft && !draftChoice && (
+            <p role="status" className="py-2 text-sm text-slate-600">
+              Đang kiểm tra bản nháp Writing...
+            </p>
+          )}
+          {draftError && !draftChoice && (
+            <p role="alert" className="py-2 text-sm font-bold text-red-700">
+              {draftError}
+            </p>
+          )}
+
           {loading ? (
             <p className="py-6 text-slate-500">
               Đang tải dữ liệu...
@@ -319,6 +382,58 @@ function WritingLibrary() {
             </>
           )}
         </main>
+        {draftChoice && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="writing-draft-title"
+            className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/60 p-4"
+          >
+            <div className="w-full max-w-md rounded-2xl border-[3px] border-[#111] bg-[#fffdf5] p-6 shadow-[4px_4px_0_rgba(0,0,0,0.2)]">
+              <h2 id="writing-draft-title" className="text-xl font-black text-[#111]">
+                Tiếp tục bài Writing đang làm?
+              </h2>
+              <p className="mt-3 text-sm text-slate-700">
+                Đã tìm thấy nội dung bạn lưu dở cho đề này. Bạn có thể tiếp tục
+                từ bản nháp hoặc làm mới để xóa bản nháp hiện tại.
+              </p>
+              {draftError && (
+                <p role="alert" className="mt-3 text-sm font-bold text-red-700">
+                  {draftError}
+                </p>
+              )}
+              <div className="mt-5 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={openingDraft}
+                  onClick={() => navigate(`/writing/${draftChoice.id}?resume=1`)}
+                  className="rounded-lg border-2 border-[#111] bg-[#6f8f4b] px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+                >
+                  Tiếp tục làm bài
+                </button>
+                <button
+                  type="button"
+                  disabled={openingDraft}
+                  onClick={handleStartFresh}
+                  className="rounded-lg border-2 border-[#111] bg-[#ffc926] px-4 py-2 text-sm font-bold text-[#111] disabled:opacity-50"
+                >
+                  {openingDraft ? 'Đang làm mới...' : 'Làm mới'}
+                </button>
+                <button
+                  type="button"
+                  disabled={openingDraft}
+                  onClick={() => {
+                    setDraftChoice(null)
+                    setDraftError('')
+                  }}
+                  className="rounded-lg border-2 border-[#111] bg-white px-4 py-2 text-sm font-bold text-[#111] disabled:opacity-50"
+                >
+                  Hủy
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         </section>
       </MainLayout>
     )

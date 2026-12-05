@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { AlertCircle, BookOpen, ChevronLeft, ChevronRight, LoaderCircle, Search, TriangleAlert, X } from "lucide-react";
+import { AlertCircle, ArrowDown, ArrowUp, ArrowUpDown, BookOpen, ChevronLeft, ChevronRight, Eye, EyeOff, LoaderCircle, Search, TriangleAlert, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import Toast from "../../../components/ui/Toast";
 import "./AdminVocabulary.css";
 
 export function VocabularyPageHeader({ title, highlight, titleActions, description, links = [], children }) {
@@ -36,6 +37,32 @@ export function VocabularySearch({ value, onSearch, placeholder }) {
   </form>;
 }
 
+export function VocabularySortHeader({ column, sortBy, sortDirection, onSort, children }) {
+  const active = sortBy === column;
+  const Icon = active ? (sortDirection === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
+  return <th scope="col" aria-sort={active ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}>
+    <button type="button" className={`av-sort${active ? " is-active" : ""}`} onClick={() => onSort(column)}
+      title={`Sắp xếp ${children}: ${active && sortDirection === "asc" ? "giảm dần" : "tăng dần"}`}>
+      {children}<Icon size={13} aria-hidden="true" />
+    </button>
+  </th>;
+}
+
+export function VocabularyVisibilityButton({ isActive, name, pending, disabled, onClick }) {
+  const Icon = pending ? LoaderCircle : isActive ? EyeOff : Eye;
+  const label = isActive ? "Ẩn" : "Hiện";
+  return <button type="button" className="av-visibility-button" disabled={disabled} onClick={onClick}
+    title={`${label} ${name}`} aria-label={`${label} ${name}`} aria-busy={pending || undefined}>
+    <Icon size={15} aria-hidden="true" className={pending ? "av-spin" : undefined} />{label}
+  </button>;
+}
+
+export function VocabularyStatusFilter({ value, onChange }) {
+  return <select className="av-filter" aria-label="Lọc trạng thái hiển thị" value={value} onChange={(event) => onChange(event.target.value)}>
+    <option value="">Mọi trạng thái</option><option value="true">Đang hiện</option><option value="false">Đã ẩn</option>
+  </select>;
+}
+
 export function VocabularyPagination({ page, pageSize, totalCount, onChange, disabled = false }) {
   const count = Math.max(1, Math.ceil(totalCount / pageSize));
   const pages = [...new Set([1, ...Array.from({ length: 5 }, (_, i) => page - 2 + i), count])]
@@ -67,6 +94,7 @@ export function VocabularyEmpty({ filtered, children }) {
 }
 
 export function VocabularyNotice({ message, error = false, onClose }) {
+  if (onClose) return <Toast message={message} type={error ? "error" : "success"} onClose={onClose} />;
   if (!message) return null;
   return <div className={`av-notice${error ? " is-error" : ""}`} role={error ? "alert" : "status"}>
     <span>{message}</span>{onClose && <button type="button" aria-label="Đóng thông báo" onClick={onClose}><X size={16} /></button>}

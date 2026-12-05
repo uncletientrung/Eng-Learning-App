@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo, useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import SpeakingHeader from '../../components/sections/speaking/SpeakingHeader'
@@ -11,8 +11,10 @@ import WritingPagination from '../../components/sections/writing/WritingPaginati
 import {
   deleteSpeakingAttemptHistory,
   getAttemptedSpeakingExerciseIds,
+  getInProgressSpeakingAttempt,
   getSpeakingAttemptHistory,
   getSpeakingExercisesWithQuestions,
+  restartSpeakingExercise,
 } from '../../services/speakingAPI.js'
 import { getTopicByModule } from '../../services/topicAPI';
 import { getAuthenticatedToken } from '../../services/authApi.js'
@@ -37,11 +39,30 @@ function SpeakingLibrary() {
   const [deleteError, setDeleteError] = useState('');
   const [attemptStatusLoading, setAttemptStatusLoading] = useState(false);
   const [attemptStatusError, setAttemptStatusError] = useState('');
+  const [draftChoice, setDraftChoice] = useState(null)
+  const [openingExercise, setOpeningExercise] = useState(false)
+  const [openingError, setOpeningError] = useState('')
+  const openingRequestRef = useRef(false)
+  const continueButtonRef = useRef(null)
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const navigate = useNavigate()
+
+  useEffect(() => {
+    if (!draftChoice || openingExercise) return undefined
+
+    continueButtonRef.current?.focus()
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setDraftChoice(null)
+        setOpeningError('')
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [draftChoice, openingExercise])
 
   useEffect(() => {
       async function fetchData() {
@@ -203,13 +224,46 @@ function SpeakingLibrary() {
     TOPIC_DISCUSS: 'p3',
     }
 
-  const handleTestClick = (test) => {
+  const handleTestClick = async (test) => {
     const part = partRoutes[test.speakingType]
-    if (!part) return
+    if (!part || openingRequestRef.current) return
+    if (!getAuthenticatedToken()) {
+      navigate('/login', { state: { from: '/speaking' } })
+      return
+    }
 
-    navigate(`/speaking/${part}/${test.id}`, {
-      state: { startNewAttempt: true },
-    })
+    openingRequestRef.current = true
+    setOpeningExercise(true)
+    setOpeningError('')
+    try {
+      const draft = await getInProgressSpeakingAttempt(test.id)
+      if (draft) {
+        setDraftChoice({ test, part })
+      } else {
+        navigate(`/speaking/${part}/${test.id}`)
+      }
+    } catch (requestError) {
+      setOpeningError(requestError.message || 'Không thể kiểm tra bài Speaking đang làm dở.')
+    } finally {
+      openingRequestRef.current = false
+      setOpeningExercise(false)
+    }
+  }
+
+  const handleStartFresh = async () => {
+    if (!draftChoice || openingRequestRef.current) return
+    openingRequestRef.current = true
+    setOpeningExercise(true)
+    setOpeningError('')
+    try {
+      await restartSpeakingExercise(draftChoice.test.id)
+      navigate(`/speaking/${draftChoice.part}/${draftChoice.test.id}`)
+    } catch (requestError) {
+      setOpeningError(requestError.message || 'Không thể bắt đầu bài Speaking mới.')
+    } finally {
+      openingRequestRef.current = false
+      setOpeningExercise(false)
+    }
   }
 
   const handleHistoryClick = (attempt) => {
@@ -286,6 +340,16 @@ function SpeakingLibrary() {
             activeTopicGroups={activeTopicGroups}
             onTopicGroupChange={handleTopicGroupChange}
           />
+          {openingExercise && !draftChoice && (
+            <p role="status" className="py-2 text-sm text-slate-600">
+              Đang kiểm tra bài làm dở...
+            </p>
+          )}
+          {openingError && !draftChoice && (
+            <p role="alert" className="py-2 text-sm font-bold text-red-700">
+              {openingError}
+            </p>
+          )}
           {loading ? (
             <p className="py-6 text-slate-500">
               Đang tải dữ liệu...
@@ -328,6 +392,59 @@ function SpeakingLibrary() {
             </>
           )}
         </main>
+        {draftChoice && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="speaking-draft-title"
+            className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/60 p-4"
+          >
+            <div className="w-full max-w-md rounded-2xl border-[3px] border-[#111] bg-[#fffdf5] p-6 shadow-[4px_4px_0_rgba(0,0,0,0.2)]">
+              <h2 id="speaking-draft-title" className="text-xl font-black text-[#111]">
+                Tiếp tục bài đang làm?
+              </h2>
+              <p className="mt-3 text-sm text-slate-700">
+                Bạn đã có bài làm dở cho đề này. Tiếp tục để tải các câu trả lời đã lưu,
+                hoặc làm mới để bắt đầu lại. Bản ghi chưa lưu sẽ không được khôi phục.
+              </p>
+              {openingError && (
+                <p role="alert" className="mt-3 text-sm font-bold text-red-700">
+                  {openingError}
+                </p>
+              )}
+              <div className="mt-5 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  ref={continueButtonRef}
+                  disabled={openingExercise}
+                  onClick={() => navigate(`/speaking/${draftChoice.part}/${draftChoice.test.id}`)}
+                  className="rounded-lg border-2 border-[#111] bg-[#6f8f4b] px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+                >
+                  Tiếp tục làm bài
+                </button>
+                <button
+                  type="button"
+                  disabled={openingExercise}
+                  onClick={handleStartFresh}
+                  className="rounded-lg border-2 border-[#111] bg-[#ffc926] px-4 py-2 text-sm font-bold text-[#111] disabled:opacity-50"
+                >
+                  {openingExercise ? 'Đang tạo...' : 'Làm mới'}
+                </button>
+                <button
+                  type="button"
+                  disabled={openingExercise}
+                  onClick={() => {
+                    setDraftChoice(null)
+                    setOpeningError('')
+                  }}
+                  className="rounded-lg border-2 border-[#111] bg-white px-4 py-2 text-sm font-bold text-[#111] disabled:opacity-50"
+                >
+                  Hủy
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
     </MainLayout>
   )

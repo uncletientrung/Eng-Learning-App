@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ChevronLeft, FolderPlus, PencilLine, Plus } from "lucide-react";
+import Toast from "../../../../components/ui/Toast";
 import CalendarBadge from "../overview/CalendarBadge";
 import NotebookFolderCard from "./NotebookFolderCard";
 import NotebookFolderDetail from "./NotebookFolderDetail";
@@ -26,6 +27,7 @@ export default function NotebookTab({ onBack }) {
   }, [creating]);
 
   const startCreating = () => {
+    setMessage("");
     setCreating(true);
     nameInputRef.current?.focus();
   };
@@ -48,9 +50,11 @@ export default function NotebookTab({ onBack }) {
     setSaving(false);
     if (result.error) { setError(result.error); return; }
     cancelCreating();
+    setMessage(`Đã tạo thư mục “${folderName}”.`);
   };
   const wordCount = folders.reduce((total, folder) => total + folder.wordCount, 0);
   const openFolder = (id) => {
+    setMessage("");
     cancelCreating();
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
@@ -90,7 +94,7 @@ export default function NotebookTab({ onBack }) {
           <button type="button" onClick={startCreating} className="vd-notebook-create"><FolderPlus size={17} />Tạo thư mục mới</button>
         </div>
       </header>
-      {message && <p role="status" className="vd-notebook-folder-message">{message}</p>}
+      <Toast message={message} onClose={() => setMessage("")} />
       <div className="vd-notebook-folders">
         {creating ? (
           <form className="vd-notebook-folder-form" onSubmit={createFolder} onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); cancelCreating(); } }} aria-label="Tạo thư mục">
@@ -99,7 +103,7 @@ export default function NotebookTab({ onBack }) {
             <div className="vd-notebook-folder-form-actions"><button type="submit" disabled={saving}>{saving ? "Đang tạo..." : "Tạo"}</button><button type="button" disabled={saving} onClick={cancelCreating}>Hủy</button></div>
           </form>
         ) : <button type="button" onClick={startCreating} className="vd-notebook-new-folder"><Plus size={20} strokeWidth={3} />Thư mục mới</button>}
-        {folders.map((folder) => <NotebookFolderCard key={folder.id} folder={folder} onOpen={openFolder} onAction={(mode, target) => setFolderAction({ mode, folder: target })} />)}
+        {folders.map((folder) => <NotebookFolderCard key={folder.id} folder={folder} onOpen={openFolder} onAction={(mode, target) => { setMessage(""); setFolderAction({ mode, folder: target }); }} />)}
       </div>
       {folderAction && <FolderActionDialog folder={folderAction.folder} mode={folderAction.mode} onClose={() => setFolderAction(null)} onSuccess={setMessage} />}
     </section>

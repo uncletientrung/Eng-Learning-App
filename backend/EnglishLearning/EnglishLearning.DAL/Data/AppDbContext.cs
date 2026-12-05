@@ -77,6 +77,11 @@ public class AppDbContext : DbContext
             .Property(content => content.Status)
             .HasDefaultValue("PUBLISHED");
 
+
+        modelBuilder.Entity<Word>()
+            .Property(w => w.IsActive)
+            .HasDefaultValue(true);
+
         // Writing
         modelBuilder.Entity<WritingExercise>() // Cấu hình entity WritingExercise
             .HasOne(e => e.Topic) // Mỗi bài tập viết liên kết với một Topic
@@ -99,6 +104,22 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(a => a.ExerciseId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<UserWritingAttempt>()
+            .Property(attempt => attempt.Status)
+            .HasDefaultValue("SUBMITTED");
+
+        modelBuilder.Entity<UserWritingAttempt>()
+            .Property<int?>("ActiveExerciseId")
+            .HasColumnName("active_exercise_id")
+            .HasComputedColumnSql(
+                "(CASE WHEN `Status` = 'IN_PROGRESS' THEN `exercise_id` ELSE NULL END)",
+                stored: true);
+
+        modelBuilder.Entity<UserWritingAttempt>()
+            .HasIndex("UserId", "ActiveExerciseId")
+            .IsUnique()
+            .HasDatabaseName("IX_writing_one_active_attempt");
 
         modelBuilder.Entity<UserTranslationAttempt>()
             .HasOne(attempt => attempt.Content)

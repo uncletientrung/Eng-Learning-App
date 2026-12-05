@@ -28,7 +28,7 @@ export function gradeReading(questions, answers) {
         } else {
             const correctOptions = (q.readingQuestionOptions ?? [])
                 .filter(opt => opt.isCorrect)
-                .map(opt => normalize(opt.optionKey))
+                .map(opt => normalize(opt.optionText))
                 .sort();
 
             const selectedOptions = (

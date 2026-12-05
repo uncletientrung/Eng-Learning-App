@@ -1,3 +1,28 @@
+export const partsOfSpeech = [
+  { value: "n", label: "Danh từ", aliases: ["noun", "danh từ"] },
+  { value: "v", label: "Động từ", aliases: ["verb", "động từ"] },
+  { value: "adj", label: "Tính từ", aliases: ["adjective", "a", "tính từ"] },
+  { value: "adv", label: "Trạng từ", aliases: ["adverb", "trạng từ", "phó từ"] },
+  { value: "pron", label: "Đại từ", aliases: ["pronoun", "đại từ"] },
+  { value: "prep", label: "Giới từ", aliases: ["preposition", "giới từ"] },
+  { value: "conj", label: "Liên từ", aliases: ["conjunction", "liên từ"] },
+  { value: "det", label: "Từ hạn định", aliases: ["determiner", "từ hạn định"] },
+  { value: "interj", label: "Thán từ", aliases: ["interjection", "exclamation", "thán từ", "cảm thán từ"] },
+  { value: "art", label: "Mạo từ", aliases: ["article", "mạo từ"] },
+  { value: "num", label: "Số từ", aliases: ["numeral", "number", "số từ"] },
+  { value: "phr", label: "Cụm từ", aliases: ["phrase", "cụm từ"] },
+  { value: "aux", label: "Trợ động từ", aliases: ["auxiliary", "auxiliary verb", "modal verb", "trợ động từ"] },
+  { value: "abbr", label: "Từ viết tắt", aliases: ["abbreviation", "từ viết tắt"] },
+];
+
+export const normalizePartOfSpeech = (value = "") => (value || "").split("/").map((item) => {
+  const normalized = item.trim().toLowerCase().replace(/\.$/, "");
+  return partsOfSpeech.find((part) => part.value === normalized || part.aliases.includes(normalized))?.value || item.trim();
+}).filter(Boolean).join("/");
+
+export const partOfSpeechLabel = (value) => normalizePartOfSpeech(value).split("/")
+  .map((item) => partsOfSpeech.find((part) => part.value === item)?.label || item).join(" / ") || "—";
+
 const cache = new Map();
 const pending = new Map();
 const notFoundCache = new Map();
@@ -7,8 +32,9 @@ const NOT_FOUND_TTL_MS = 20_000;
 const MAX_CACHE_ENTRIES = 100;
 const MAX_PERSISTED_CHARACTERS = 750_000;
 export const DICTIONARY_TIMEOUT_MS = 6000;
-export const DICTIONARY_DEBOUNCE_MS = 300;
+export const DICTIONARY_DEBOUNCE_MS = 600;
 let cacheLoaded = false;
+let serviceUnavailable = null;
 
 // Production can point this to its own deployed proxy. Vite's proxy exists in
 // development/preview only; a static production build keeps the public endpoint.
@@ -90,6 +116,11 @@ function makeRequest(word) {
     try {
       const params = new URLSearchParams({ word, lang: "en", def_lang: "vi" });
       const response = await fetch(`${dictionaryBase}?${params}`, { signal: controller.signal, headers: { Accept: "application/json" } });
+      if (response.status === 402) {
+        const error = new Error("Nguồn từ điển đang tạm ngừng cung cấp dịch vụ. Vui lòng thử lại sau.");
+        serviceUnavailable = { error, expiresAt: Date.now() + 60_000 };
+        throw error;
+      }
       if (response.status === 404) {
         const error = new Error("Không tìm thấy từ này. Bạn kiểm tra lại chính tả nhé.");
         notFoundCache.set(word, { error, expiresAt: Date.now() + NOT_FOUND_TTL_MS });
@@ -194,6 +225,7 @@ export async function lookupDictionaryWord(query, signal, { retry = false } = {}
   if (!word) return [];
   const cached = getCachedDictionaryWord(word);
   if (cached) return cached;
+  if (!retry && serviceUnavailable?.expiresAt > Date.now()) throw serviceUnavailable.error;
   if (retry) notFoundCache.delete(word);
   const notFound = notFoundCache.get(word);
   if (notFound?.expiresAt > Date.now()) throw notFound.error;

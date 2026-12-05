@@ -12,13 +12,24 @@ public sealed class AdminVocabularyQuery
     public string? Search { get; set; }
     [StringLength(255)]
     public string? PartOfSpeech { get; set; }
+    public bool? IsActive { get; set; }
+    [Required, RegularExpression("^(id|name|description|wordCount|word|phonetic|partOfSpeech|meaning|example|isActive)$")]
+    public string SortBy { get; set; } = "id";
+    [Required, RegularExpression("^(asc|desc)$")]
+    public string SortDirection { get; set; } = "asc";
 }
 
-public sealed record AdminVocabularySetDto(int Id, string Name, string? Description, int WordCount, string? ImageURL = null);
+public sealed record AdminVocabularySetDto(int Id, string Name, string? Description, int WordCount, string? ImageURL = null, bool IsActive = true);
 public sealed record AdminVocabularyWordDto(
-    int Id, int TopicId, string Word, string Meaning, string Phonetic, string PartOfSpeech, string Example);
+    int Id, int TopicId, string Word, string Meaning, string Phonetic, string PartOfSpeech, string Example, bool IsActive = true);
 public sealed record AdminVocabularyWordsDto(
     AdminPageDto<AdminVocabularyWordDto> Words, List<string> PartOfSpeechOptions);
+
+public sealed class AdminVocabularyStatusRequest
+{
+    [Required]
+    public bool? IsActive { get; set; }
+}
 
 public sealed class AdminVocabularySetRequest
 {
