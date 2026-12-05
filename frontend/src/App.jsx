@@ -25,6 +25,8 @@ import ListeningExamPage from "./pages/Listening/ListeningExamPage.jsx";
 import RequireAdmin from "./components/layout/RequireAdmin";
 import QuickNavigation from "./components/layout/QuickNavigation";
 import ReadingExamPage from "./pages/Reading/ReadingExamPage.jsx";
+import CallBackGooglePage from "./pages/Login/CallBackGooglePage.jsx";
+import LinkAccountPage from "./pages/Login/LinkAccountPage.jsx";
 
 const VocabularyDashboard = lazy(() => import('./pages/Vocabulary/VocabularyDashboard'))
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout"))
@@ -50,12 +52,20 @@ const AdminUserCreatePage = lazy(() => import("./pages/admin/users/AdminUserCrea
 const AdminTopicsPage = lazy(() => import("./pages/admin/topics/AdminTopicsPage"))
 const AdminTopicFormPage = lazy(() => import("./pages/admin/topics/AdminTopicFormPage"))
 const AdminTopicDetailPage = lazy(() => import("./pages/admin/topics/AdminTopicDetailPage"))
-const AdminReadingPage = lazy(() => import("./pages/admin/reading/AdminReadingExercisePage"))
+const AdminReadingPage = lazy(() => import("./pages/Admin/reading/AdminReadingExercisePage"))
+const AdminReadingTestFormPage = lazy(() => import("./pages/Admin/reading/AdminReadingTestFormPage"));
+const AdminReadingTestDetailPage = lazy(() => import("./pages/Admin/reading/AdminReadingTestDetailPage"));
+const AdminReadingExerciseDetailPage = lazy(() => import("./pages/Admin/reading/AdminReadingExerciseDetailPage"));
+const AdminReadingExerciseFormPage = lazy(() => import("./pages/Admin/reading/AdminReadingExerciseFormPage.jsx"));
+const AdminReadingQuestionFormPage = lazy(() => import("./pages/Admin/reading/AdminReadingQuestionFormPage.jsx"));
+const AdminReadingQuestionEditPage = lazy(() => import("./pages/Admin/reading/AdminReadingQuestionEditPage"))
 function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<LoginPage/>}/>
+      <Route path="/auth/google/callback" element={<CallBackGooglePage/>}/>
+      <Route path ="/link-account" element={<LinkAccountPage/>}/>
       <Route element={<RequireAuth />}>
         <Route element={<RequireAdmin />}>
           <Route path="/admin" element={
@@ -91,6 +101,12 @@ function App() {
             <Route path="topics/:id/edit" element={<AdminTopicFormPage />} />
             <Route path="topics/:id" element={<AdminTopicDetailPage />} />
             <Route path="reading" element={<AdminReadingPage />} />
+            <Route path="reading/:testId" element={<AdminReadingTestDetailPage />} />
+            <Route path="reading/create" element={<AdminReadingTestFormPage />} />
+            <Route path="reading/:testId/exercises/create" element={<AdminReadingExerciseFormPage />} />
+            <Route path="reading/:testId/exercises/:exerciseId" element={<AdminReadingExerciseDetailPage />} />
+            <Route path="reading/:testId/exercises/:exerciseId/questions/create" element={<AdminReadingQuestionFormPage />} />
+            <Route path="reading/:testId/exercises/:exerciseId/questions/:questionId/edit" element={<AdminReadingQuestionEditPage/>} />
           </Route>
         </Route>
       </Route>

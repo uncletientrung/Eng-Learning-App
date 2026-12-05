@@ -1,233 +1,440 @@
-import { useEffect, useState } from "react";
-import { Eye, FilePlus2, Pencil, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Save,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
-import { getTopicByModule } from "../../../services/topicAPI";
+import {
+  deleteReadingTest,
+  getReadingTests,
+  updateReadingTest,
+} from "../../../services/readingAdminApi";
+import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 
+const PAGE_SIZE = 10;
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
-const statusNames = { DRAFT: "Bản nháp", PUBLISHED: "Công khai", HIDDEN: "Đã ẩn" };
+const LEVELS = ["EASY", "MEDIUM", "HARD"];
 
-function StatusBadge({ status }) {
-  const statusClass = status === "PUBLISHED"
-      ? "bg-[#e7f7ee] text-[#188452]"
-      : status === "DRAFT"
-          ? "bg-[#fff3d8] text-[#a76a00]"
-          : "bg-[#fce9eb] text-[#b63a48]";
-  return <span className={`inline-flex min-h-[23px] items-center whitespace-nowrap rounded-full px-2 py-[3px] text-[9px] font-black ${statusClass}`}>{statusNames[status] || status}</span>;
-}
-
-export default function AdminReadingExercisesPage() {
+export default function AdminReadingExercisePage() {
   const location = useLocation();
-  const [pageData, setPageData] = useState(null);
-  const [topics, setTopics] = useState([]);
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [topicId, setTopicId] = useState("");
-  const [status, setStatus] = useState("");
+  const [tests, setTests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState(location.state?.notice || "");
-  const [busyId, setBusyId] = useState(null);
+  const [notice, setNotice] = useState(location.state?.notice ?? "");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [refreshVersion, setRefreshVersion] = useState(0);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSearchTerm(search.trim()), 250);
-    return () => window.clearTimeout(timer);
-  }, [search]);
+  // Chỉnh sửa Reading Test
+  const [editingTest, setEditingTest] = useState(null);
+  const [editForm, setEditForm] = useState({ title: "", level: "" });
+  const [editError, setEditError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  // Xác nhận xóa Reading Test
+  const [deletingTest, setDeletingTest] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-
-        const response = await fetch(
-            "http://localhost:5167/api/reading-tests"
-        );
-
-        if (!response.ok) {
-          throw new Error("Không thể tải danh sách Reading");
-        }
-
-        const data = await response.json();
-
-        setPageData(data);
-      } catch (error) {
-        setError(error.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, []);
-
-
-
-
-
-  // async function removeExercise(exercise) {
-  //   if (!window.confirm(`Xóa đề "${exercise.title}"? Đề đã có bài nộp sẽ không thể xóa.`)) return;
-  //   setBusyId(exercise.id);
-  //   setLoading(true);
-  //   setError("");
-  //   setNotice("");
-  //   try {
-  //     await deleteAdminWritingExercise(exercise.id);
-  //     setNotice("Đã xóa đề Writing.");
-  //     if (page > 1 && pageData?.items.length === 1) {
-  //       setPage((current) => current - 1);
-  //     } else {
-  //       setRefreshVersion((version) => version + 1);
-  //     }
-  //   } catch (requestError) {
-  //     setError(requestError.message);
-  //   } finally {
-  //     setBusyId(null);
-  //   }
-  // }
-
-  const pageCount = Math.max(1, Math.ceil((pageData?.totalCount || 0) / (pageData?.pageSize || 10)));
-  const changeFilter = (setter, value) => {
+    const controller = new AbortController();
     setLoading(true);
     setError("");
-    setter(value);
+
+    getReadingTests(controller.signal)
+        .then((data) => {
+          if (!controller.signal.aborted) {
+            setTests(Array.isArray(data) ? data : data?.items ?? []);
+          }
+        })
+        .catch((err) => {
+          if (!controller.signal.aborted && err.name !== "AbortError") {
+            setError(err.message);
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+
+    return () => controller.abort();
+  }, [refreshVersion]);
+
+  const filtered = useMemo(
+      () => tests.filter((test) =>
+          String(test.title ?? "")
+              .toLocaleLowerCase("vi")
+              .includes(search.trim().toLocaleLowerCase("vi"))
+      ),
+      [tests, search]
+  );
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const rows = filtered.slice(
+      (currentPage - 1) * PAGE_SIZE,
+      currentPage * PAGE_SIZE
+  );
+
+  const openEdit = (test) => {
+    setEditingTest(test);
+    setEditForm({ title: test.title ?? "", level: test.level ?? "" });
+    setEditError("");
+    setError("");
+    setNotice("");
   };
-  const changePage = (value) => {
-    setLoading(true);
-    setError("");
-    setPage(value);
+
+  const saveEdit = async (event) => {
+    event.preventDefault();
+    if (!editingTest || saving) return;
+
+    const title = editForm.title.trim();
+    if (!title) {
+      setEditError("Vui lòng nhập tên đề Reading.");
+      return;
+    }
+
+    setSaving(true);
+    setEditError("");
+
+    try {
+      const payload = { title, level: editForm.level };
+      await updateReadingTest(editingTest.id, payload);
+
+      setTests((prev) => prev.map((test) =>
+          String(test.id) === String(editingTest.id)
+              ? { ...test, ...payload }
+              : test
+      ));
+      setNotice(`Đã cập nhật Reading Test #${editingTest.id} thành công.`);
+      setEditingTest(null);
+      setRefreshVersion((v) => v + 1);
+    } catch (err) {
+      setEditError(err.message || "Không thể cập nhật Reading Test.");
+    } finally {
+      setSaving(false);
+    }
   };
-  const refresh = () => {
-    setLoading(true);
+
+  const openDelete = (test) => {
+    setDeletingTest(test);
+    setDeleteError("");
     setError("");
-    setRefreshVersion((version) => version + 1);
+    setNotice("");
+  };
+
+  const confirmDelete = async () => {
+    if (!deletingTest || deleting) return;
+
+    const id = deletingTest.id;
+    setDeleting(true);
+    setDeleteError("");
+
+    try {
+      await deleteReadingTest(id);
+      setTests((prev) => prev.filter((test) => String(test.id) !== String(id)));
+      setNotice(`Đã xóa Reading Test #${id} thành công.`);
+      setDeletingTest(null);
+      setRefreshVersion((v) => v + 1);
+    } catch (err) {
+      setDeleteError(
+          err.message || "Không thể xóa Reading Test. Kiểm tra ràng buộc dữ liệu trên backend."
+      );
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
       <div className="mx-auto w-full max-w-[1440px]">
-        <div className="mb-[22px] flex items-start justify-between gap-4 [&_h2]:m-0 [&_h2]:text-[clamp(20px,2vw,25px)] [&_h2]:font-black [&_h2]:tracking-[-.025em] [&_p]:mt-[5px] [&_p]:mb-0 [&_p]:text-[13px] [&_p]:text-[#6b7080] max-[760px]:mb-4 max-[760px]:items-stretch max-[760px]:flex-col">
-          <div><h2>Quản lý đề Reading</h2><p>Tìm kiếm, phân loại và cập nhật đề bài.</p></div>
-          <Link className="inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center gap-[7px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2 text-[11px] font-extrabold text-[#1b1d22] no-underline hover:bg-[#f1f3f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed disabled:opacity-55 !border-[#4f7cf7] !bg-[#4f7cf7] !text-white hover:!border-[#3d68d8] hover:!bg-[#3d68d8]" to="/admin/reading/create"><Plus size={16} /> Thêm đề Reading</Link>
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <AdminPageTitle title="Quản lý đề Reading" />
+            <p className="mt-1 text-xs text-[#6b7080]">
+              Tạo đề Reading, sau đó thêm Passage, Question và đáp án.
+            </p>
+          </div>
+          <Link
+              to="/admin/reading/create"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#4f7cf7] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#3d68d8]"
+          >
+            <Plus size={16} /> Thêm Reading Test
+          </Link>
         </div>
-        {notice && <div className="mb-[13px] rounded-xl border border-[#b9e8cc] bg-[#effaf3] px-[15px] py-[13px] text-xs text-[#187347]" role="status">{notice}</div>}
-        {error && (
-            <div className="mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px] py-[13px] text-xs text-[#a63240] [&_p]:mb-2 [&_p]:mt-0" role="alert">
-              <p>{error}</p>
-              <button type="button" className="inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center gap-[7px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2 text-[11px] font-extrabold text-[#1b1d22] no-underline hover:bg-[#f1f3f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed disabled:opacity-55" onClick={refresh}><RefreshCw size={14} /> Thử lại</button>
+
+        {notice && (
+            <div role="status" className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700">
+              <CheckCircle2 size={16} /> {notice}
             </div>
         )}
-        <div className="mb-[14px] flex flex-wrap items-center gap-[9px] [&>select]:max-[760px]:min-w-[calc(50%-5px)] [&>select]:max-[760px]:flex-[1_1_130px]">
-          <label className="relative min-w-[min(100%,250px)] flex-[1_1_245px] [&_svg]:absolute [&_svg]:left-3 [&_svg]:top-1/2 [&_svg]:-translate-y-1/2 [&_svg]:text-[#6b7080] [&_input]:pl-[37px]">
-            <Search size={16} />
-            <input className="min-h-10 w-full rounded-[10px] border border-[#e4e7ed] bg-white px-[11px] py-[9px] text-xs text-[#1b1d22] placeholder:text-[#9aa0ad] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]" value={search} onChange={(event) => { changeFilter(setSearch, event.target.value); changePage(1); }} placeholder="Tìm tên đề hoặc chủ đề..." aria-label="Tìm kiếm đề Writing" />
+        {error && (
+            <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+              {error}
+            </div>
+        )}
+
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <label className="relative max-w-lg min-w-[230px] flex-1">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+                value={search}
+                onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+                placeholder="Tìm kiếm tên đề Reading..."
+                className="min-h-10 w-full rounded-xl border border-[#e4e7ed] bg-white py-2 pl-10 pr-3 text-xs outline-none focus:border-[#4f7cf7]"
+            />
           </label>
-          <select className="min-h-10 w-auto min-w-[125px] rounded-[10px] border border-[#e4e7ed] bg-white px-[11px] py-[9px] text-xs text-[#1b1d22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]" value={topicId} onChange={(event) => { changeFilter(setTopicId, event.target.value); changePage(1); }} aria-label="Lọc theo chủ đề">
-            <option value="">Tất cả chủ đề</option>
-            {topics.map((topic) => <option value={topic.id} key={topic.id}>{topic.name}</option>)}
-          </select>
-          <select className="min-h-10 w-auto min-w-[125px] rounded-[10px] border border-[#e4e7ed] bg-white px-[11px] py-[9px] text-xs text-[#1b1d22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]" value={status} onChange={(event) => { changeFilter(setStatus, event.target.value); changePage(1); }} aria-label="Lọc theo trạng thái">
-            <option value="">Tất cả trạng thái</option>
-            <option value="PUBLISHED">Công khai</option><option value="DRAFT">Bản nháp</option><option value="HIDDEN">Đã ẩn</option>
-          </select>
-          <button type="button" className="inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center gap-[7px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2 text-[11px] font-extrabold text-[#1b1d22] no-underline hover:bg-[#f1f3f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed disabled:opacity-55" onClick={refresh} aria-label="Làm mới danh sách"><RefreshCw size={15} /> Làm mới</button>
+          <button
+              type="button"
+              onClick={() => setRefreshVersion((v) => v + 1)}
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e4e7ed] bg-white px-4 text-xs font-bold hover:bg-slate-50"
+          >
+            <RefreshCw size={15} /> Làm mới
+          </button>
         </div>
 
-        <section className="min-w-0 rounded-2xl border border-[#e4e7ed] bg-white shadow-[0_7px_22px_#17203308]">
+        <section className="overflow-hidden rounded-2xl border border-[#e4e7ed] bg-white shadow-[0_7px_22px_#17203308]">
           {loading ? (
-              <div className="rounded-xl border border-[#e4e7ed] bg-white px-[15px] py-[35px] text-center text-xs text-[#6b7080] [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[#1b1d22]" role="status">Đang tải đề Reading...</div>
-          ) : pageData ? (
-              <>
-
-                <div className="w-full overflow-x-auto">
-                  <table className="w-full border-collapse text-left text-xs [&_th]:whitespace-nowrap [&_th]:border-b [&_th]:border-[#e4e7ed] [&_th]:bg-[#f1f3f7] [&_th]:px-[14px] [&_th]:py-[11px] [&_th]:text-[10px] [&_th]:font-black [&_th]:tracking-[.04em] [&_th]:text-[#6b7080] [&_td]:border-b [&_td]:border-[#e4e7ed] [&_td]:px-[14px] [&_td]:py-3 [&_td]:align-middle [&_tbody_tr:last-child_td]:border-b-0 [&_tbody_tr:hover]:bg-[#f7f8fb]">
-                    <thead>
-                    <tr>
-                      <th>STT</th>
-                      <th>ID</th>
-                      <th>Tên đề</th>
-                      <th>Số Passage</th>
-                      <th>Trạng thái</th>
-                      <th>Ngày tạo</th>
-                      <th>Thao tác</th>
-                    </tr>
-                    </thead>
-
-                    <tbody>
-                    {pageData.map((test, index) => (
-                        <tr key={test.id}>
-                          <td>{(page - 1) * 10 + index + 1}</td>
-
-                          <td>#{test.id}</td>
-
-                          <td>
+              <div role="status" className="px-4 py-12 text-center text-xs text-slate-500">
+                Đang tải đề Reading...
+              </div>
+          ) : rows.length === 0 ? (
+              <div className="px-4 py-10 text-center text-xs text-[#6b7080]">
+                <strong className="mb-1 block text-[#1b1d22]">Không tìm thấy đề Reading</strong>
+                Thử đổi bộ lọc hoặc tạo đề mới.
+              </div>
+          ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[790px] border-collapse text-left text-xs">
+                  <thead className="bg-[#f1f3f7] text-[10px] font-black uppercase tracking-wide text-[#6b7080]">
+                  <tr>
+                    {["STT", "ID", "Tên đề", "Passage", "Độ khó", "Ngày tạo", "Thao tác"].map((heading, idx) => (
+                        <th key={heading} className={`border-b border-[#e4e7ed] px-4 py-3 ${idx === 6 ? 'w-px whitespace-nowrap' : ''}`}>
+                          {heading}
+                        </th>
+                    ))}
+                  </tr>
+                  </thead>
+                  <tbody>
+                  {rows.map((test, index) => (
+                      <tr key={test.id} className="border-b border-[#e4e7ed] last:border-b-0 hover:bg-slate-50 transition-colors">
+                        <td className="px-4 py-3 text-slate-500 font-medium">
+                          {(currentPage - 1) * PAGE_SIZE + index + 1}
+                        </td>
+                        <td className="px-4 py-3 text-slate-500 font-medium">#{test.id}</td>
+                        <td className="px-4 py-3">
+                          <Link
+                              className="font-extrabold text-[#355fc8] hover:underline"
+                              to={`/admin/reading/${test.id}`}
+                          >
+                            {test.title || "(Chưa đặt tên)"}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3">
+                          {test.readingExercises?.length ?? 0} Passage
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-slate-700">
+                          {test.level}
+                        </td>
+                        <td className="px-4 py-3 text-slate-500">
+                          {test.createdAt && !Number.isNaN(new Date(test.createdAt).getTime())
+                              ? dateFormat.format(new Date(test.createdAt))
+                              : "—"}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            {/* Nút Quản lý Passage: Đưa về style giống nút Xem chi tiết */}
                             <Link
                                 to={`/admin/reading/${test.id}`}
-                                className="block max-w-[320px] truncate text-[11px] font-extrabold text-[#355fc8] no-underline hover:underline"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-bold text-blue-600 transition-colors hover:bg-blue-100"
                             >
-                              {test.title}
+                              Passage <ArrowUpRight size={13} />
                             </Link>
-                          </td>
 
-                          <td>
-                            {test.readingExercises?.length ?? 0} Passage
-                          </td>
+                            {/* Nút Sửa: Style vàng nhạt */}
+                            <button
+                                type="button"
+                                onClick={() => openEdit(test)}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] font-bold text-amber-600 transition-colors hover:bg-amber-100"
+                            >
+                              <Pencil size={13} /> Sửa
+                            </button>
 
-                          <td>
-                            <StatusBadge status={test.status} />
-                          </td>
-
-                          <td>
-                            {test.createdAt
-                                ? dateFormat.format(new Date(test.createdAt))
-                                : "—"}
-                          </td>
-
-                          <td>
-                            <div className="flex items-center gap-1">
-                              <Link
-                                  to={`/admin/reading/${test.id}`}
-                                  className="inline-flex min-h-[30px] items-center gap-1 rounded-lg bg-[#4f7cf7] px-2 text-[10px] font-extrabold text-white hover:bg-[#3d68d8]"
-                              >
-                                <Eye size={13} /> Xem
-                              </Link>
-
-                              <Link
-                                  to={`/admin/reading/edit/${test.id}`}
-                                  className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-[#d8e2ff] bg-[#f3f6ff] px-2 text-[10px] font-extrabold text-[#315fc5] hover:bg-[#e8eeff]"
-                              >
-                                <Pencil size={13} /> Sửa
-                              </Link>
-
-
-                              <button
-                                  type="button"
-                                  disabled={busyId === test.id}
-                                  onClick={() => removeExercise(test)}
-                                  className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-[#f1c1c5] bg-white px-2 text-[10px] font-extrabold text-[#a63240] hover:bg-[#fff4f5] disabled:opacity-55"
-                              >
-                                <Trash2 size={13} /> Xóa
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                    ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="admin-table-pagination flex items-center justify-between gap-3 rounded-b-2xl px-4 py-3 text-xs text-[#6b7080] max-[500px]:items-start max-[500px]:flex-col">
-                  <span>{pageData.totalCount} đề</span>
-                  <div className="flex items-center gap-[6px]">
-                    <button type="button" className="inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center gap-[7px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2 text-[11px] font-extrabold text-[#1b1d22] no-underline hover:bg-[#f1f3f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed disabled:opacity-55 min-h-[30px] px-2 py-[5px] text-[10px]" disabled={page <= 1 || loading} onClick={() => changePage(page - 1)}>Trước</button>
-                    <span>Trang {page} / {pageCount}</span>
-                    <button type="button" className="inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center gap-[7px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2 text-[11px] font-extrabold text-[#1b1d22] no-underline hover:bg-[#f1f3f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed disabled:opacity-55 min-h-[30px] px-2 py-[5px] text-[10px]" disabled={page >= pageCount || loading} onClick={() => changePage(page + 1)}>Sau</button>
-                  </div>
-                </div>
-              </>
-          ) : (
-              <div className="rounded-xl border border-[#e4e7ed] bg-white px-[15px] py-[35px] text-center text-xs text-[#6b7080] [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[#1b1d22]"><strong>Không tìm thấy đề Reading</strong>Thử đổi bộ lọc hoặc tạo đề mới.</div>
+                            {/* Nút Xóa: Style đỏ nhạt */}
+                            <button
+                                type="button"
+                                onClick={() => openDelete(test)}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-2.5 py-1.5 text-[10px] font-bold text-red-600 transition-colors hover:bg-red-100"
+                            >
+                              <Trash2 size={13} /> Xóa
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                  ))}
+                  </tbody>
+                </table>
+              </div>
           )}
+          <div className="flex items-center justify-between gap-2 border-t border-[#e4e7ed] px-4 py-3 text-xs text-slate-500">
+            <span>{filtered.length} đề</span>
+            <div className="flex items-center gap-2">
+              <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage(currentPage - 1)}
+                  className="rounded-lg border px-3 py-1.5 disabled:opacity-40"
+              >
+                Trước
+              </button>
+              <span>Trang {currentPage} / {totalPages}</span>
+              <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage(currentPage + 1)}
+                  className="rounded-lg border px-3 py-1.5 disabled:opacity-40"
+              >
+                Sau
+              </button>
+            </div>
+          </div>
         </section>
+
+        {/* Modal sửa Reading Test */}
+        {editingTest && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+              <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="edit-reading-test-title"
+                  className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
+              >
+                <div className="mb-5 flex items-center justify-between gap-3">
+                  <div>
+                    <h2 id="edit-reading-test-title" className="text-base font-black text-[#1b1d22]">
+                      Sửa Reading Test #{editingTest.id}
+                    </h2>
+                    <p className="mt-1 text-xs text-[#6b7080]">Cập nhật tên đề và độ khó.</p>
+                  </div>
+                  <button
+                      type="button"
+                      aria-label="Đóng"
+                      disabled={saving}
+                      onClick={() => setEditingTest(null)}
+                      className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+
+                <form onSubmit={saveEdit}>
+                  <label className="mb-4 block text-xs font-bold text-[#1b1d22]">
+                    Tên Reading Test *
+                    <input
+                        required
+                        autoFocus
+                        value={editForm.title}
+                        disabled={saving}
+                        onChange={(event) => setEditForm((prev) => ({ ...prev, title: event.target.value }))}
+                        className="mt-2 min-h-10 w-full rounded-xl border border-[#e4e7ed] px-3 font-normal outline-none focus:border-[#4f7cf7]"
+                    />
+                  </label>
+                  <label className="mb-5 block text-xs font-bold text-[#1b1d22]">
+                    Level
+                    <select
+                        value={editForm.level}
+                        disabled={saving}
+                        onChange={(event) => setEditForm((prev) => ({ ...prev, level: event.target.value }))}
+                        className="mt-2 min-h-10 w-full rounded-xl border border-[#e4e7ed] bg-white px-3 font-normal outline-none focus:border-[#4f7cf7]"
+                    >
+                      <option value="">Chọn độ khó</option>
+                      {editForm.level && !LEVELS.includes(editForm.level) && (
+                          <option value={editForm.level}>{editForm.level}</option>
+                      )}
+                      {LEVELS.map((level) => (
+                          <option key={level} value={level}>{level}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {editError && (
+                      <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-xs text-red-600">
+                        {editError}
+                      </p>
+                  )}
+                  <div className="flex justify-end gap-2">
+                    <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => setEditingTest(null)}
+                        className="rounded-xl border border-[#e4e7ed] px-4 py-2.5 text-xs font-bold disabled:opacity-50"
+                    >
+                      Hủy
+                    </button>
+                    <button
+                        type="submit"
+                        disabled={saving || !editForm.title.trim()}
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#4f7cf7] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#3d68d8] disabled:opacity-50"
+                    >
+                      <Save size={15} /> {saving ? "Đang lưu..." : "Lưu thay đổi"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+        )}
+
+        {/* Modal xác nhận xóa */}
+        {deletingTest && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+              <div
+                  role="alertdialog"
+                  aria-modal="true"
+                  aria-labelledby="delete-reading-test-title"
+                  className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+              >
+                <h2 id="delete-reading-test-title" className="text-base font-black text-[#1b1d22]">
+                  Xóa Reading Test?
+                </h2>
+                <p className="mt-3 text-xs leading-6 text-slate-600">
+                  Bạn có chắc muốn xóa <strong>{deletingTest.title}</strong> (#{deletingTest.id})?
+                </p>
+                {(deletingTest.readingExercises?.length ?? 0) > 0 && (
+                    <p className="mt-2 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">
+                      Đề này có {deletingTest.readingExercises.length} Passage. Việc xóa có thể ảnh hưởng
+                      dữ liệu liên quan hoặc bị backend chặn bởi khóa ngoại.
+                    </p>
+                )}
+                {deleteError && (
+                    <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-600">
+                      {deleteError}
+                    </p>
+                )}
+                <div className="mt-6 flex justify-end gap-2">
+                  <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={() => setDeletingTest(null)}
+                      className="rounded-xl border border-[#e4e7ed] px-4 py-2.5 text-xs font-bold disabled:opacity-50"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={confirmDelete}
+                      className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50"
+                  >
+                    <Trash2 size={15} /> {deleting ? "Đang xóa..." : "Xác nhận xóa"}
+                  </button>
+                </div>
+              </div>
+            </div>
+        )}
       </div>
   );
 }

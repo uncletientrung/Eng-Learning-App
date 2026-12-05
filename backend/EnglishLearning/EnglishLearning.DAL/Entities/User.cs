@@ -22,7 +22,7 @@ namespace EnglishLearning.DAL.Entities
         [Required, StringLength(255)]
         public string Username { get; set; } = string.Empty;
 
-        [Required, StringLength(255)]
+        [StringLength(255)]
         public string Password { get; set; } = string.Empty;
 
         [Required, StringLength(255)]
@@ -30,7 +30,7 @@ namespace EnglishLearning.DAL.Entities
 
         [Required, StringLength(255)]
         public string Phone { get; set; } = string.Empty;
-
+        public string googleId { get; set; } = string.Empty;
         [Required]
         [Column(TypeName = "tinyint")]
         public int Status { get; set; }

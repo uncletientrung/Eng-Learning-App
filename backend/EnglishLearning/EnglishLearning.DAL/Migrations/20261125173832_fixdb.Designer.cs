@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace EnglishLearning.DAL.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261123072553_fixlisteningEntity")]
-    partial class fixlisteningEntity
+    [Migration("20261125173832_fixdb")]
+    partial class fixdb
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

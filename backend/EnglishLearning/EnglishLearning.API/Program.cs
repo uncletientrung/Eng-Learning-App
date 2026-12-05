@@ -11,7 +11,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Security.Claims;
-
+using EnglishLearning.BLL.Interfaces.Auth;
+using EnglishLearning.BLL.Services.Auth;
+using Microsoft.AspNetCore.Authentication;
+DotNetEnv.Env.Load();
 var builder = WebApplication.CreateBuilder(args);
 
 if (string.IsNullOrWhiteSpace(builder.Configuration["Speaking:AudioStoragePath"]))
@@ -58,7 +61,22 @@ builder.Services
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30)
         };
-    });
+    }).AddCookie("ExternalCookie", options =>
+    {
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+        options.Cookie.HttpOnly = true;
+    })
+    .AddGoogle(options =>
+    {
+        options.ClientId = builder.Configuration["Authentication:Google:ClientId"]!;
+        options.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]!;
+        options.SignInScheme = "ExternalCookie";
+        options.CallbackPath = "/signin-google";
+        options.ClaimActions.MapJsonKey("email_verified", "email_verified");
+        options.ClaimActions.MapJsonKey("verified_email", "verified_email");
+        
+    })
+    ;
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("VocabularyUser", policy => policy
@@ -89,6 +107,7 @@ builder.Services.AddScoped<IReadingQuestionRepository,ReadingQuestionRepository>
 builder.Services.AddScoped<IReadingQuestionOptionRepository, ReadingQuestionOptionRepository>();
 builder.Services.AddScoped<IReadingFillBlankRepository, ReadingFillBlankRepository>();
 builder.Services.AddScoped<IUserReadingAttemptRepository, UserReadingAttemptRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
 // Đăng ký Service
 builder.Services.AddScoped<
     IWritingExerciseService,
@@ -112,8 +131,8 @@ builder.Services.AddScoped<iReadingQuestionService, ReadingQuestionService>();
 builder.Services.AddScoped<IReadingQuestionOptionService, ReadingQuestionOptionService>();
 builder.Services.AddScoped<IReadingFillBlankService, ReadingFillBlankService>();
 builder.Services.AddScoped<IUserReadingAttemptService, UserReadingAttemptService>();
-
-
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 var geminiTimeoutSeconds = builder.Configuration.GetValue(
     "Gemini:TimeoutSeconds",
     60);
@@ -162,7 +181,8 @@ builder.Services.AddCors(options =>
         policy
             .WithOrigins("http://localhost:5173")
             .AllowAnyHeader()
-            .AllowAnyMethod();
+            .AllowAnyMethod()
+            .AllowCredentials();
     });
 });
 

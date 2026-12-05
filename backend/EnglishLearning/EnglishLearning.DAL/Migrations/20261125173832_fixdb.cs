@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace EnglishLearning.DAL.Migrations
 {
     /// <inheritdoc />
-    public partial class fixlisteningEntity : Migration
+    public partial class fixdb : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
