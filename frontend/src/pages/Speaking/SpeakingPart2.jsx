@@ -48,8 +48,7 @@ export default function SpeakingPart2() {
     speakingExerciseId,
     initialAttemptId,
     Boolean(speakingExercise?.questions?.length) &&
-      (!isHistoryView || Boolean(initialAttemptId)),
-    Boolean(location.state?.startNewAttempt)
+      (!isHistoryView || Boolean(initialAttemptId))
   )
   const recorder = useSpeakingRecorder(setCurrentAnswer)
   const review = useSpeakingAnswerReview(speakingAttempt.attempt)
@@ -293,7 +292,11 @@ export default function SpeakingPart2() {
         <SpeakingP2Content
           question={speakingExercise.questions?.[0]}
           onSpeak={handleTextToSpeech}
-          autoSpeak={!isHistoryView}
+          autoSpeak={
+            !isHistoryView &&
+            speakingAttempt.attempt?.status === 'IN_PROGRESS' &&
+            conversationHistory.length === 0
+          }
         />
 
         {(practiceError || speakingAttempt.attemptError || recorder.recordingError) && (

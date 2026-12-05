@@ -36,6 +36,58 @@ public sealed class SpeakingAssessmentController : ControllerBase
         return Ok(exerciseIds);
     }
 
+    [HttpGet("exercises/{exerciseId:int}/in-progress")]
+    public async Task<IActionResult> GetInProgressAttempt(
+        int exerciseId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+
+        try
+        {
+            var attempt = await _service.GetInProgressAttemptAsync(
+                userId,
+                exerciseId,
+                cancellationToken);
+            return attempt is null ? NoContent() : Ok(attempt);
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
+    }
+
+    [HttpPost("exercises/{exerciseId:int}/restart")]
+    public async Task<IActionResult> RestartExercise(
+        int exerciseId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+
+        try
+        {
+            await _service.AbandonInProgressAttemptAsync(
+                userId,
+                exerciseId,
+                cancellationToken);
+            return NoContent();
+        }
+        catch (KeyNotFoundException exception)
+        {
+            return NotFound(new { message = exception.Message });
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Conflict(new { message = exception.Message });
+        }
+    }
+
     [HttpGet("history")]
     public async Task<IActionResult> GetHistory(
         CancellationToken cancellationToken)

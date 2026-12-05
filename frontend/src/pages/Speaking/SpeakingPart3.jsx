@@ -41,8 +41,7 @@ export default function SpeakingPart3() {
     speakingExerciseId,
     initialAttemptId,
     Boolean(speakingExercise?.questions?.length) &&
-      (!isHistoryView || Boolean(initialAttemptId)),
-    Boolean(location.state?.startNewAttempt)
+      (!isHistoryView || Boolean(initialAttemptId))
   )
   const recorder = useSpeakingRecorder(setCurrentAnswer)
   const review = useSpeakingAnswerReview(speakingAttempt.attempt)
@@ -312,7 +311,8 @@ export default function SpeakingPart3() {
         ))}
 
         {/* Câu hỏi hiện tại: chưa truyền câu trả lời đang nhập */}
-        {!isFinished && !isHistoryView && !review.reviewQuestionId && currentSpeakingQuestion &&
+        {!isFinished && !isHistoryView && speakingAttempt.attempt?.status === 'IN_PROGRESS' &&
+          !review.reviewQuestionId && currentSpeakingQuestion &&
           !savedQuestionIds.has(currentSpeakingQuestion.id) && (
           <SpeakingP3Content
             key={`current-${currentSpeakingQuestion.id}`}

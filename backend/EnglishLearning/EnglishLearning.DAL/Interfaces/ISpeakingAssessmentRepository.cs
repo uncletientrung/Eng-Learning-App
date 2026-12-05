@@ -4,6 +4,11 @@ namespace EnglishLearning.DAL.Interfaces;
 
 public interface ISpeakingAssessmentRepository
 {
+    Task<T> WithAttemptCreationLockAsync<T>(
+        int userId,
+        Func<Task<T>> action,
+        CancellationToken cancellationToken = default);
+
     Task<SpeakingExercise?> GetExerciseWithQuestionsAsync(
         int exerciseId,
         CancellationToken cancellationToken = default);
