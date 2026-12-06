@@ -193,23 +193,24 @@ public class WritingGradingRepository : IWritingGradingRepository
             """, cancellationToken);
     }
 
-    public async Task<bool> AbandonInProgressAttemptAsync(
+    public async Task<bool> DeleteInProgressAttemptAsync(
         int userId,
         int exerciseId,
         CancellationToken cancellationToken = default)
     {
-        var attempt = await _context.UserWritingAttempts
-            .SingleOrDefaultAsync(
+        return await _context.UserWritingAttempts
+            .Where(
                 item => item.UserId == userId &&
                     item.ExerciseId == exerciseId &&
-                    item.Status == "IN_PROGRESS",
-                cancellationToken);
-        if (attempt == null)
-            return false;
+                    item.Status == "IN_PROGRESS")
+            .ExecuteDeleteAsync(cancellationToken) > 0;
+    }
 
-        attempt.Status = "ABANDONED";
-        attempt.CompletedAt = DateTime.UtcNow;
-        await _context.SaveChangesAsync(cancellationToken);
-        return true;
+    public Task<int> DeleteLegacyAbandonedAttemptsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return _context.UserWritingAttempts
+            .Where(attempt => attempt.Status == "ABANDONED")
+            .ExecuteDeleteAsync(cancellationToken);
     }
 }

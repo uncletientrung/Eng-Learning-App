@@ -29,7 +29,6 @@ const statusNames = {
   GRADING: "Đang chấm",
   GRADING_FAILED: "Chấm lỗi",
   GRADED: "Đã chấm",
-  ABANDONED: "Đã bỏ",
 };
 const criterionNames = {
   FLUENCY_COHERENCE: "Fluency & Coherence",

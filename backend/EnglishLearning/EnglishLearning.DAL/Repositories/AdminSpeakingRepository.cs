@@ -175,6 +175,12 @@ public sealed class AdminSpeakingRepository : IAdminSpeakingRepository
             .Include(attempt => attempt.User)
             .Include(attempt => attempt.Exercise)
                 .ThenInclude(exercise => exercise.Topic)
+            .Where(attempt =>
+                attempt.Status == "IN_PROGRESS" ||
+                attempt.Status == "SUBMITTED" ||
+                attempt.Status == "GRADING" ||
+                attempt.Status == "GRADING_FAILED" ||
+                attempt.Status == "GRADED")
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(query.Search))
@@ -324,8 +330,7 @@ public sealed class AdminSpeakingRepository : IAdminSpeakingRepository
             .Where(attempt =>
                 attempt.Id == attemptId &&
                 (attempt.Status == "GRADED" ||
-                 attempt.Status == "GRADING_FAILED" ||
-                 attempt.Status == "ABANDONED"))
+                 attempt.Status == "GRADING_FAILED"))
             .ExecuteDeleteAsync(cancellationToken) > 0;
     }
 

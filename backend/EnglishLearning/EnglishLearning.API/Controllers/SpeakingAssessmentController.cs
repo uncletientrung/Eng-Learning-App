@@ -68,7 +68,7 @@ public sealed class SpeakingAssessmentController : ControllerBase
 
         try
         {
-            await _service.AbandonInProgressAttemptAsync(
+            await _service.DeleteInProgressAttemptAsync(
                 userId,
                 exerciseId,
                 cancellationToken);

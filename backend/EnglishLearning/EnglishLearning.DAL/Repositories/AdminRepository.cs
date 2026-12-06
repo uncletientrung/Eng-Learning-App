@@ -28,7 +28,8 @@ public sealed class AdminRepository : IAdminRepository
         var firstMonth = new DateTime(now.Year, now.Month, 1).AddMonths(-5);
         var attempts = _context.UserWritingAttempts
             .AsNoTracking()
-            .Where(attempt => attempt.Status != "ABANDONED");
+            .Where(attempt =>
+                attempt.Status == "IN_PROGRESS" || attempt.Status == "SUBMITTED");
         var completed = attempts.Where(attempt => attempt.Status == "SUBMITTED");
         var learnerActivity = _context.UserWordProgresses
             .Select(progress => new { Module = "VOCABULARY", progress.UserId })
@@ -356,7 +357,7 @@ public sealed class AdminRepository : IAdminRepository
             .Include(item => item.CriterionScores)
             .SingleOrDefaultAsync(
                 item => item.Id == attemptId &&
-                    item.Status != "ABANDONED",
+                    (item.Status == "IN_PROGRESS" || item.Status == "SUBMITTED"),
                 cancellationToken);
         if (attempt is null)
             return null;

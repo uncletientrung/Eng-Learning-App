@@ -200,6 +200,16 @@ await using (var scope = app.Services.CreateAsyncScope())
     {
         await LegacyDatabaseBaseline.ApplyAsync(db);
         await db.Database.MigrateAsync();
+        var speakingService = scope.ServiceProvider
+            .GetRequiredService<ISpeakingAssessmentService>();
+        var writingRepository = scope.ServiceProvider
+            .GetRequiredService<IWritingGradingRepository>();
+        var removedSpeaking = await speakingService.DeleteLegacyAbandonedAttemptsAsync();
+        var removedWriting = await writingRepository.DeleteLegacyAbandonedAttemptsAsync();
+        if (removedSpeaking > 0 || removedWriting > 0)
+            app.Logger.LogInformation(
+                "Removed {SpeakingCount} abandoned Speaking attempts and {WritingCount} abandoned Writing attempts.",
+                removedSpeaking, removedWriting);
         await DbSeeder.SeedAsync(db);
     }
     catch (Exception ex)

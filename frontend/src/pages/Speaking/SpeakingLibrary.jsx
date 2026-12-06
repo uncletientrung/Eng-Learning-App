@@ -405,7 +405,8 @@ function SpeakingLibrary() {
               </h2>
               <p className="mt-3 text-sm text-slate-700">
                 Bạn đã có bài làm dở cho đề này. Tiếp tục để tải các câu trả lời đã lưu,
-                hoặc làm mới để bắt đầu lại. Bản ghi chưa lưu sẽ không được khôi phục.
+                hoặc làm mới để xóa bài làm dở cùng các bản ghi âm đã lưu và bắt đầu lại.
+                Dữ liệu đã xóa không thể khôi phục.
               </p>
               {openingError && (
                 <p role="alert" className="mt-3 text-sm font-bold text-red-700">

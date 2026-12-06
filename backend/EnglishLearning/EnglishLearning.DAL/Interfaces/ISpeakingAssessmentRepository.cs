@@ -18,6 +18,9 @@ public interface ISpeakingAssessmentRepository
         int exerciseId,
         CancellationToken cancellationToken = default);
 
+    Task<List<UserSpeakingAttempt>> GetLegacyAbandonedAttemptsAsync(
+        CancellationToken cancellationToken = default);
+
     Task AddAttemptAsync(
         UserSpeakingAttempt attempt,
         CancellationToken cancellationToken = default);

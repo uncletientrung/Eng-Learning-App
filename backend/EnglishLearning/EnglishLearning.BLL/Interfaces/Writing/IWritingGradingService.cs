@@ -38,7 +38,7 @@ public interface IWritingGradingService
         string userResponse,
         CancellationToken cancellationToken = default);
 
-    Task AbandonInProgressAttemptAsync(
+    Task DeleteInProgressAttemptAsync(
         int userId,
         int exerciseId,
         CancellationToken cancellationToken = default);

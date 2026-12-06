@@ -291,7 +291,7 @@ public class WritingGradingService : IWritingGradingService
             cancellationToken);
     }
 
-    public async Task AbandonInProgressAttemptAsync(
+    public async Task DeleteInProgressAttemptAsync(
         int userId,
         int exerciseId,
         CancellationToken cancellationToken = default)
@@ -301,7 +301,7 @@ public class WritingGradingService : IWritingGradingService
         if (exercise == null)
             throw new KeyNotFoundException("Không tìm thấy đề Writing.");
 
-        await _gradingRepository.AbandonInProgressAttemptAsync(
+        await _gradingRepository.DeleteInProgressAttemptAsync(
             userId,
             exerciseId,
             cancellationToken);

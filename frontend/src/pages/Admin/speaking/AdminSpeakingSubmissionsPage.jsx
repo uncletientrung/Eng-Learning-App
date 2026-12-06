@@ -9,21 +9,26 @@ import { getTopicByModule } from "../../../services/topicAPI";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 
 const typeNames = { INTRODUCTION_INTERVIEW: "Part 1", TOPIC: "Part 2", TOPIC_DISCUSS: "Part 3" };
-const statusNames = { IN_PROGRESS: "Đang làm", SUBMITTED: "Đã nộp", GRADING: "Đang chấm", GRADING_FAILED: "Chấm lỗi", GRADED: "Đã chấm", ABANDONED: "Đã bỏ" };
+const statusNames = { IN_PROGRESS: "Đang làm dở", SUBMITTED: "Đã nộp", GRADING: "Đang chấm", GRADING_FAILED: "Chấm lỗi", GRADED: "Đã hoàn thành" };
 
 function StatusBadge({ status }) {
-  const colors = status === "GRADED" ? "bg-emerald-50 text-emerald-700" : status === "GRADING_FAILED" ? "bg-rose-50 text-rose-700" : status === "GRADING" || status === "SUBMITTED" ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600";
-  return <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${colors}`}>{statusNames[status] || status}</span>;
+  const colors = status === "GRADED"
+    ? "bg-[#e7f7ee] text-[#188452]"
+    : "bg-[#fff3d8] text-[#a76a00]";
+  return <span className={`
+    inline-flex min-h-[23px] items-center whitespace-nowrap rounded-full px-2
+    py-[3px] text-[9px] font-black ${colors}
+  `}>{statusNames[status] || status}</span>;
 }
 
 export default function AdminSpeakingSubmissionsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const exerciseId = searchParams.get("exerciseId") || "";
   const [data, setData] = useState(null);
   const [topics, setTopics] = useState([]);
   const [filters, setFilters] = useState({
     search: "",
     status: "",
-    exerciseId: searchParams.get("exerciseId") || "",
     topicId: "",
     speakingType: "",
     minimumScore: "",
@@ -47,24 +52,18 @@ export default function AdminSpeakingSubmissionsPage() {
 
   useEffect(() => {
     let active = true;
-    getAdminSpeakingSubmissions({ ...filters, page, pageSize: 10 })
+    getAdminSpeakingSubmissions({ ...filters, exerciseId, page, pageSize: 10 })
       .then((result) => { if (active) setData(result); })
       .catch((requestError) => { if (active) setError(requestError.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [filters, page, refresh]);
+  }, [filters, exerciseId, page, refresh]);
 
   function changeFilter(field, value) {
     setLoading(true);
     setError("");
     setPage(1);
     setFilters((current) => ({ ...current, [field]: value }));
-    if (field === "exerciseId") {
-      const next = new URLSearchParams(searchParams);
-      if (value) next.set("exerciseId", value);
-      else next.delete("exerciseId");
-      setSearchParams(next, { replace: true });
-    }
   }
   async function deleteSubmission(item) {
     if (!window.confirm(
@@ -86,7 +85,7 @@ export default function AdminSpeakingSubmissionsPage() {
     }
   }
   const controlClass = [
-    "min-h-10 rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2 text-xs text-[#1b1d22]",
+    "min-h-10 min-w-0 w-full rounded-[10px] border border-[#e4e7ed] bg-white px-[11px] py-[9px] text-xs text-[#1b1d22] placeholder:text-[#9aa0ad]",
     "focus-visible:outline-2 focus-visible:outline-offset-2",
     "focus-visible:outline-[#4f7cf7]",
   ].join(" ");
@@ -96,11 +95,21 @@ export default function AdminSpeakingSubmissionsPage() {
     <div className="mx-auto w-full max-w-[1440px]">
       <header className="mb-5">
         <AdminPageTitle title="Bài nộp Speaking" />
+        {exerciseId && <button type="button" className="mt-2 rounded-lg border bg-white px-3 py-2 text-xs font-bold" onClick={() => {
+          const next = new URLSearchParams(searchParams);
+          next.delete("exerciseId");
+          setLoading(true);
+          setError("");
+          setPage(1);
+          setSearchParams(next, { replace: true });
+        }}>Hiển thị tất cả bài nộp (đang lọc đề #{exerciseId})</button>}
       </header>
       {error && <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert"><p>{error}</p><button className="rounded-lg border bg-white px-3 py-2 text-xs font-bold" type="button" onClick={() => setRefresh((value) => value + 1)}><RefreshCw size={14} /> Thử lại</button></div>}
-      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="relative sm:col-span-2"><Search className="absolute left-3 top-3 text-slate-400" size={15} /><input className={`${controlClass} w-full pl-9`} aria-label="Tìm học viên hoặc đề" placeholder="Tên, email học viên hoặc tên đề..." value={filters.search} onChange={(event) => changeFilter("search", event.target.value)} /></label>
-        <input className={controlClass} aria-label="Lọc ID đề" type="number" min="1" placeholder="ID đề" value={filters.exerciseId} onChange={(event) => changeFilter("exerciseId", event.target.value)} />
+      <div className="
+        mb-[14px] grid grid-cols-2 items-end gap-2 min-[761px]:grid-cols-4
+        min-[1101px]:grid-cols-[minmax(170px,1.8fr)_repeat(3,minmax(125px,1fr))]
+      ">
+        <label className="relative min-w-0 [&_input]:pl-[37px]"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6b7080]" size={16} /><input className={controlClass} aria-label="Tìm học viên hoặc đề" placeholder="Tên, email học viên hoặc tên đề..." value={filters.search} onChange={(event) => changeFilter("search", event.target.value)} /></label>
         <select className={controlClass} aria-label="Lọc chủ đề" value={filters.topicId} onChange={(event) => changeFilter("topicId", event.target.value)}><option value="">Tất cả chủ đề</option>{topics.map((topic) => <option value={topic.id} key={topic.id}>{topic.name}</option>)}</select>
         <select className={controlClass} aria-label="Lọc trạng thái" value={filters.status} onChange={(event) => changeFilter("status", event.target.value)}><option value="">Mọi trạng thái</option>{Object.entries(statusNames).map(([value, name]) => <option value={value} key={value}>{name}</option>)}</select>
         <select className={controlClass} aria-label="Lọc Part" value={filters.speakingType} onChange={(event) => changeFilter("speakingType", event.target.value)}><option value="">Tất cả Part</option>{Object.entries(typeNames).map(([value, name]) => <option value={value} key={value}>{name}</option>)}</select>
@@ -122,13 +131,15 @@ export default function AdminSpeakingSubmissionsPage() {
           <>
             <div className="w-full overflow-x-auto">
               <table className="w-full min-w-[1120px] border-collapse text-left text-xs">
-                <thead className="bg-[#f7f8fa] text-[10px] uppercase tracking-wide text-[#6b7080]"><tr>{["Học viên", "Đề Speaking", "Trạng thái", "Điểm", "Thời gian", ""].map((item, index) => <th className="px-4 py-3 text-xs!" key={`${item}-${index}`}>{item}</th>)}</tr></thead>
+                <thead className="bg-[#f7f8fa] text-[10px] tracking-wide text-[#6b7080]"><tr>{["STT", "Học viên", "Đề Speaking", "Part", "Điểm", "Trạng thái", "Thời gian", "Thao tác"].map((item, index) => <th className="px-4 py-3 text-xs!" key={`${item}-${index}`}>{item}</th>)}</tr></thead>
                 <tbody>
-                  {data.items.map((item) => <tr key={item.attemptId}>
-                  <td className="px-4 py-3"><strong className="block">{item.userName}</strong><span className="text-[11px] text-slate-500">{item.userEmail}</span></td>
-                  <td className="px-4 py-3"><strong className="block">{item.exerciseTitle}</strong><span className="text-[11px] text-slate-500">{item.topicName} · {typeNames[item.speakingType]} · #{item.exerciseId}</span></td>
+                  {data.items.map((item, index) => <tr key={item.attemptId}>
+                  <td className="px-4 py-3">{(page - 1) * (data.pageSize || 10) + index + 1}</td>
+                  <td className="px-4 py-3"><strong className="block">{item.userName}</strong><span className="text-[10px] text-[#6b7080]">{item.userEmail}</span></td>
+                  <td className="px-4 py-3"><strong className="block">{item.exerciseTitle}</strong><span className="text-[10px] text-[#6b7080]">{item.topicName} · #{item.exerciseId}</span></td>
+                  <td className="px-4 py-3"><span className="inline-flex whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-700">{typeNames[item.speakingType] || "Chưa xác định"}</span></td>
+                  <td className="px-4 py-3 font-bold">{item.overallScore == null ? "—" : Number(item.overallScore).toFixed(1)}</td>
                   <td className="px-4 py-3"><StatusBadge status={item.status} /></td>
-                  <td className="px-4 py-3 font-bold">{item.overallScore ?? "—"}</td>
                   <td className="px-4 py-3">{new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.completedAt || item.startedAt))}</td>
                   <td className="px-4 py-3"><div className="flex items-center gap-1">
                     <Link className="

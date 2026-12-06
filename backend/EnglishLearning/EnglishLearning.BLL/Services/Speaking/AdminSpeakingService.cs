@@ -314,7 +314,7 @@ public sealed class AdminSpeakingService : IAdminSpeakingService
         var attempt = await _repository.GetSubmissionAsync(attemptId, cancellationToken);
         if (attempt is null)
             return false;
-        if (attempt.Status is not ("GRADED" or "GRADING_FAILED" or "ABANDONED"))
+        if (attempt.Status is not ("GRADED" or "GRADING_FAILED"))
         {
             throw new InvalidOperationException(
                 "Không thể xóa lượt đang làm hoặc đang chờ chấm. Hãy đợi xử lý hoàn tất rồi thử lại.");

@@ -271,7 +271,7 @@ public class WritingGradingController : ControllerBase
 
         try
         {
-            await _service.AbandonInProgressAttemptAsync(
+            await _service.DeleteInProgressAttemptAsync(
                 userId,
                 exerciseId,
                 cancellationToken);
@@ -280,6 +280,10 @@ public class WritingGradingController : ControllerBase
         catch (ArgumentException ex)
         {
             return BadRequest(new { message = ex.Message });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
         }
     }
 

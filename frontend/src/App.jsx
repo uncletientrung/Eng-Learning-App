@@ -54,19 +54,15 @@ const AdminUserCreatePage = lazy(() => import("./pages/admin/users/AdminUserCrea
 const AdminTopicsPage = lazy(() => import("./pages/admin/topics/AdminTopicsPage"))
 const AdminTopicFormPage = lazy(() => import("./pages/admin/topics/AdminTopicFormPage"))
 const AdminTopicDetailPage = lazy(() => import("./pages/admin/topics/AdminTopicDetailPage"))
-<<<<<<< HEAD
 const AdminReadingPage = lazy(() => import("./pages/admin/reading/AdminReadingExercisePage"))
 const AdminGrammarPage = lazy(() => import("./pages/admin/grammar/AdminGrammarPage"))
 const AdminGrammarLessonPage = lazy(() => import("./pages/admin/grammar/AdminGrammarLessonPage"))
-=======
-const AdminReadingPage = lazy(() => import("./pages/Admin/reading/AdminReadingExercisePage"))
 const AdminReadingTestFormPage = lazy(() => import("./pages/Admin/reading/AdminReadingTestFormPage"));
 const AdminReadingTestDetailPage = lazy(() => import("./pages/Admin/reading/AdminReadingTestDetailPage"));
 const AdminReadingExerciseDetailPage = lazy(() => import("./pages/Admin/reading/AdminReadingExerciseDetailPage"));
 const AdminReadingExerciseFormPage = lazy(() => import("./pages/Admin/reading/AdminReadingExerciseFormPage.jsx"));
 const AdminReadingQuestionFormPage = lazy(() => import("./pages/Admin/reading/AdminReadingQuestionFormPage.jsx"));
 const AdminReadingQuestionEditPage = lazy(() => import("./pages/Admin/reading/AdminReadingQuestionEditPage"))
->>>>>>> 1cc263a8105321b567aaa6de6f13b87700fe191f
 function App() {
   return (
     <Routes>

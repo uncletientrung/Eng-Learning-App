@@ -17,7 +17,6 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
     private const string Grading = "GRADING";
     private const string GradingFailed = "GRADING_FAILED";
     private const string Graded = "GRADED";
-    private const string Abandoned = "ABANDONED";
 
     private static readonly string[] CriterionCodes =
     [
@@ -95,13 +94,7 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
                         "Đề Speaking đã ngừng hoạt động và không nhận lượt làm mới.");
 
                 if (unfinishedAttempt is not null)
-                {
-                    unfinishedAttempt.Status = Abandoned;
-                    unfinishedAttempt.CompletedAt = DateTime.UtcNow;
-                    await _repository.SaveAttemptAsync(
-                        unfinishedAttempt,
-                        cancellationToken);
-                }
+                    await DeleteDraftAsync(unfinishedAttempt, cancellationToken);
 
                 var attempt = new UserSpeakingAttempt
                 {
@@ -150,7 +143,7 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
         };
     }
 
-    public async Task AbandonInProgressAttemptAsync(
+    public async Task DeleteInProgressAttemptAsync(
         int userId,
         int exerciseId,
         CancellationToken cancellationToken = default)
@@ -176,15 +169,46 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
                     exerciseId,
                     cancellationToken);
                 if (attempt is not null)
-                {
-                    attempt.Status = Abandoned;
-                    attempt.CompletedAt = DateTime.UtcNow;
-                    await _repository.SaveAttemptAsync(attempt, cancellationToken);
-                }
+                    await DeleteDraftAsync(attempt, cancellationToken);
 
                 return true;
             },
             cancellationToken);
+    }
+
+    public async Task<int> DeleteLegacyAbandonedAttemptsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var attempts = await _repository.GetLegacyAbandonedAttemptsAsync(cancellationToken);
+        foreach (var attempt in attempts)
+            await DeleteDraftAsync(attempt, cancellationToken);
+        return attempts.Count;
+    }
+
+    private async Task DeleteDraftAsync(
+        UserSpeakingAttempt attempt,
+        CancellationToken cancellationToken)
+    {
+        var answers = await _repository.GetAnswersAsync(attempt.Id, cancellationToken);
+        var attemptFolder = Path.GetFullPath(Path.Combine(
+            _audioStoragePath, attempt.UserId.ToString(), attempt.Id.ToString()))
+            + Path.DirectorySeparatorChar;
+        var audioPaths = answers
+            .Where(answer => !string.IsNullOrWhiteSpace(answer.AudioUrl))
+            .Select(answer => ResolveStoredAudio(answer.AudioUrl))
+            .ToList();
+        if (audioPaths.Any(path => !path.StartsWith(
+                attemptFolder, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException(
+                "Đường dẫn file ghi âm không thuộc lượt Speaking cần xóa.");
+
+        foreach (var audioPath in audioPaths)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            File.Delete(audioPath);
+        }
+
+        await _repository.DeleteAttemptAsync(attempt, cancellationToken);
     }
 
     public async Task SaveAnswerAsync(

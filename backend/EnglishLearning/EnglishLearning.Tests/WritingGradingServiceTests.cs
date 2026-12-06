@@ -11,6 +11,23 @@ namespace EnglishLearning.Tests;
 public sealed class WritingGradingServiceTests
 {
     [Fact]
+    public async Task DeleteInProgressAttemptAsync_DeletesOnlyTheUsersDraft()
+    {
+        var exerciseRepository = new Mock<IWritingExerciseRepository>();
+        var gradingRepository = new Mock<IWritingGradingRepository>();
+        exerciseRepository
+            .Setup(repository => repository.GetByIdAsync(42))
+            .ReturnsAsync(new WritingExercise { Id = 42 });
+        var service = new WritingGradingService(
+            exerciseRepository.Object, gradingRepository.Object, Mock.Of<ILlmGradingService>());
+
+        await service.DeleteInProgressAttemptAsync(7, 42);
+
+        gradingRepository.Verify(repository => repository.DeleteInProgressAttemptAsync(
+            7, 42, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task SaveInProgressAttemptAsync_TrimsResponseAndSetsStatus()
     {
         var exerciseRepository = new Mock<IWritingExerciseRepository>();

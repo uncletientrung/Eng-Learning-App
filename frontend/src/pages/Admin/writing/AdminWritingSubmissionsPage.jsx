@@ -224,7 +224,6 @@ export default function AdminWritingSubmissionsPage() {
                       <td><StatusBadge status={item.status} /></td>
                       <td>{dateFormat.format(new Date(item.completedAt || item.startedAt))}</td>
                       <td><div className="flex items-center gap-1">
-                        {item.status === "COMPLETED" && <>
                         <Link className="
                           inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
                           gap-[7px] rounded-[10px] border border-[#4f7cf7] bg-[#4f7cf7]
@@ -236,14 +235,13 @@ export default function AdminWritingSubmissionsPage() {
                           focus-visible:outline-[#4f7cf7]
                         " to={`/admin/writing/submissions/${item.attemptId}`}>Xem chi tiết <ArrowUpRight size={14} />
                         </Link>
-                        <Link className="
+                        {item.status === "COMPLETED" && <Link className="
                           inline-flex min-h-[30px] shrink-0 cursor-pointer items-center justify-center
                           gap-1 rounded-[8px] border border-[#d8e2ff] bg-[#f3f6ff] px-2 py-[5px]
                           text-[10px] font-extrabold text-[#315fc5] no-underline hover:bg-[#e8eeff]
                           focus-visible:outline-2 focus-visible:outline-offset-2
                           focus-visible:outline-[#4f7cf7]
-                        " to={`/admin/writing/submissions/${item.attemptId}?edit=true`} aria-label={`Sửa kết quả bài nộp ${item.attemptId}`}><Pencil size={13} /> Sửa</Link>
-                        </>}
+                        " to={`/admin/writing/submissions/${item.attemptId}?edit=true`} aria-label={`Sửa kết quả bài nộp ${item.attemptId}`}><Pencil size={13} /> Sửa</Link>}
                         <button type="button" className="
                           inline-flex min-h-[30px] shrink-0 cursor-pointer items-center justify-center
                           gap-1 rounded-[8px] border border-[#f1c1c5] bg-white px-2 py-[5px]

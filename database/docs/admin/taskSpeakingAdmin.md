@@ -25,7 +25,7 @@ Không thay thế luồng luyện tập hiện có của học viên, không tha
 
 - `SpeakingExercisesController` cung cấp API đọc đề; `SpeakingExerciseService/Repository` hiện chủ yếu phục vụ truy vấn, chưa có CRUD Admin.
 - `SpeakingAssessmentController` phục vụ lượt làm của học viên. Các truy vấn lượt làm được ràng buộc theo `userId` trong claim; không dùng lại các endpoint này như API đọc dữ liệu toàn hệ thống cho Admin.
-- Luồng chấm được xử lý nền bởi `SpeakingGradingWorker` và `SpeakingGradingQueue`. Các trạng thái đang có: `IN_PROGRESS`, `SUBMITTED`, `GRADING`, `GRADING_FAILED`, `GRADED`, `ABANDONED`.
+- Luồng chấm được xử lý nền bởi `SpeakingGradingWorker` và `SpeakingGradingQueue`. Các trạng thái đang có: `IN_PROGRESS`, `SUBMITTED`, `GRADING`, `GRADING_FAILED`, `GRADED`.
 - Điểm tổng được tính từ bốn tiêu chí `FLUENCY_COHERENCE`, `LEXICAL_RESOURCE`, `GRAMMAR_ACCURACY`, `PRONUNCIATION`; mỗi tiêu chí dùng thang 0–9 với bước 0.5. Khi hiển thị cần giữ đúng quy tắc tính điểm hiện tại.
 - Audio được lưu trên disk theo `Speaking:AudioStoragePath` (mặc định `App_Data/speaking/{userId}/{attemptId}`); `AudioUrl` là đường dẫn tương đối, không phải URL public.
 - Các giới hạn hiện tại cần giữ nguyên: tối đa 10 MB mỗi câu trả lời và 20 MB mỗi lượt làm. Ghi âm phía học viên hiện là WAV mono 16 kHz.

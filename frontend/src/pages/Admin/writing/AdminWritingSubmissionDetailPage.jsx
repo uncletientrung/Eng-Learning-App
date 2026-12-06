@@ -78,9 +78,9 @@ export default function AdminWritingSubmissionDetailPage() {
       .then((data) => {
         if (active) {
           setSubmission(data);
+          setEditing(editRequested && data.status === "COMPLETED");
           if (editRequested && data.status === "COMPLETED") {
             setDraftCriteria(makeDraftCriteria(data));
-            setEditing(true);
           }
         }
       })

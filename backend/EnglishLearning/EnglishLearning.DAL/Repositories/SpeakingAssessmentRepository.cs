@@ -54,6 +54,14 @@ public sealed class SpeakingAssessmentRepository : ISpeakingAssessmentRepository
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public Task<List<UserSpeakingAttempt>> GetLegacyAbandonedAttemptsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return _db.UserSpeakingAttempts
+            .Where(attempt => attempt.Status == "ABANDONED")
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task AddAttemptAsync(
         UserSpeakingAttempt attempt,
         CancellationToken cancellationToken = default)
@@ -231,7 +239,10 @@ public sealed class SpeakingAssessmentRepository : ISpeakingAssessmentRepository
             .Where(attempt =>
                 attempt.UserId == userId &&
                 attempt.CompletedAt != null &&
-                attempt.Status != "ABANDONED")
+                (attempt.Status == "SUBMITTED" ||
+                 attempt.Status == "GRADING" ||
+                 attempt.Status == "GRADING_FAILED" ||
+                 attempt.Status == "GRADED"))
             .OrderByDescending(attempt => attempt.CompletedAt)
             .ThenByDescending(attempt => attempt.Id)
             .ToListAsync(cancellationToken);

@@ -9,9 +9,12 @@ public interface ISpeakingAssessmentService
         int exerciseId,
         CancellationToken cancellationToken = default);
 
-    Task AbandonInProgressAttemptAsync(
+    Task DeleteInProgressAttemptAsync(
         int userId,
         int exerciseId,
+        CancellationToken cancellationToken = default);
+
+    Task<int> DeleteLegacyAbandonedAttemptsAsync(
         CancellationToken cancellationToken = default);
 
     Task<SpeakingAttemptCreatedDto> CreateAttemptAsync(

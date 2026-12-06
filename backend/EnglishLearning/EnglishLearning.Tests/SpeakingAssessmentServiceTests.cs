@@ -623,7 +623,7 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task AbandonInProgressAttemptAsync_DoesNotCreateAnEmptyAttempt()
+    public async Task DeleteInProgressAttemptAsync_DeletesDraftAndAudioWithoutCreatingAttempt()
     {
         var oldAttempt = new UserSpeakingAttempt
         {
@@ -640,12 +640,17 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
             .Setup(repository => repository.GetInProgressAttemptAsync(
                 3, 11, It.IsAny<CancellationToken>()))
             .ReturnsAsync(oldAttempt);
+        var audioPath = Path.Combine(_audioRoot, "3", "40", "12.wav");
+        Directory.CreateDirectory(Path.GetDirectoryName(audioPath)!);
+        File.WriteAllBytes(audioPath, [1]);
+        _repository
+            .Setup(repository => repository.GetAnswersAsync(40, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new UserSpeakingAnswer { AudioUrl = "3/40/12.wav" }]);
 
-        await _service.AbandonInProgressAttemptAsync(3, 11);
+        await _service.DeleteInProgressAttemptAsync(3, 11);
 
-        Assert.Equal("ABANDONED", oldAttempt.Status);
-        Assert.NotNull(oldAttempt.CompletedAt);
-        _repository.Verify(repository => repository.SaveAttemptAsync(
+        Assert.False(File.Exists(audioPath));
+        _repository.Verify(repository => repository.DeleteAttemptAsync(
             oldAttempt, It.IsAny<CancellationToken>()), Times.Once);
         _repository.Verify(repository => repository.AddAttemptAsync(
             It.IsAny<UserSpeakingAttempt>(), It.IsAny<CancellationToken>()),
@@ -653,7 +658,7 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task CreateAttemptAsync_StartNewAttemptAbandonsPriorUnfinishedAttempt()
+    public async Task CreateAttemptAsync_StartNewAttemptDeletesPriorUnfinishedAttempt()
     {
         var oldAttempt = new UserSpeakingAttempt
         {
@@ -680,10 +685,9 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(oldAttempt);
         _repository
-            .Setup(repository => repository.SaveAttemptAsync(
-                oldAttempt,
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+            .Setup(repository => repository.GetAnswersAsync(
+                oldAttempt.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
         _repository
             .Setup(repository => repository.AddAttemptAsync(
                 It.IsAny<UserSpeakingAttempt>(),
@@ -697,8 +701,8 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
             exercise.Id,
             startNewAttempt: true);
 
-        Assert.Equal("ABANDONED", oldAttempt.Status);
-        Assert.NotNull(oldAttempt.CompletedAt);
+        _repository.Verify(repository => repository.DeleteAttemptAsync(
+            oldAttempt, It.IsAny<CancellationToken>()), Times.Once);
         Assert.Equal(41, created.AttemptId);
         Assert.Equal("IN_PROGRESS", created.Status);
         _repository.Verify(repository => repository.AddAttemptAsync(
@@ -706,6 +710,48 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
                 attempt.Status == "IN_PROGRESS" &&
                 attempt.ExerciseId == exercise.Id),
             It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteLegacyAbandonedAttemptsAsync_DeletesAnswersAudioAndAttempt()
+    {
+        var oldAttempt = new UserSpeakingAttempt { Id = 5, UserId = 3, Status = "ABANDONED" };
+        var audioPath = Path.Combine(_audioRoot, "3", "5", "12.wav");
+        _repository
+            .Setup(repository => repository.GetLegacyAbandonedAttemptsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([oldAttempt]);
+        _repository
+            .Setup(repository => repository.GetAnswersAsync(5, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new UserSpeakingAnswer { AudioUrl = "3/5/12.wav" }]);
+
+        var count = await _service.DeleteLegacyAbandonedAttemptsAsync();
+
+        Assert.Equal(1, count);
+        Assert.False(File.Exists(audioPath));
+        _repository.Verify(repository => repository.DeleteAttemptAsync(
+            oldAttempt, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteInProgressAttemptAsync_RejectsAudioBelongingToAnotherAttempt()
+    {
+        var oldAttempt = new UserSpeakingAttempt { Id = 40, UserId = 3, ExerciseId = 11, Status = "IN_PROGRESS" };
+        _repository
+            .Setup(repository => repository.GetExerciseWithQuestionsAsync(11, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SpeakingExercise { Id = 11, Questions = [_question] });
+        _repository
+            .Setup(repository => repository.GetInProgressAttemptAsync(3, 11, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(oldAttempt);
+        _repository
+            .Setup(repository => repository.GetAnswersAsync(40, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new UserSpeakingAnswer { AudioUrl = "3/5/12.wav" }]);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _service.DeleteInProgressAttemptAsync(3, 11));
+
+        Assert.True(File.Exists(Path.Combine(_audioRoot, "3", "5", "12.wav")));
+        _repository.Verify(repository => repository.DeleteAttemptAsync(
+            It.IsAny<UserSpeakingAttempt>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

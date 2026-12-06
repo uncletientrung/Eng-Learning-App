@@ -36,8 +36,11 @@ public interface IWritingGradingRepository
         UserWritingAttempt attempt,
         CancellationToken cancellationToken = default);
 
-    Task<bool> AbandonInProgressAttemptAsync(
+    Task<bool> DeleteInProgressAttemptAsync(
         int userId,
         int exerciseId,
+        CancellationToken cancellationToken = default);
+
+    Task<int> DeleteLegacyAbandonedAttemptsAsync(
         CancellationToken cancellationToken = default);
 }
