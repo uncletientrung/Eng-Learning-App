@@ -2,6 +2,8 @@ import { Routes, Route, Outlet } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
 
 import Home from './pages/Home'
+import PremiumPage from './pages/Premium/PremiumPage'
+import MainLayout from './components/layout/MainLayout'
 import WritingLibrary from './pages/Writing/WritingLibrary'
 import WritingTest from './pages/Writing/WritingTest'
 import TranslationLandingPage from './pages/Translation/TranslationLandingPage'
@@ -67,6 +69,7 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      <Route path="/premium" element={<MainLayout><PremiumPage /><QuickNavigation /></MainLayout>} />
       <Route path="/login" element={<LoginPage/>}/>
       <Route path="/auth/google/callback" element={<CallBackGooglePage/>}/>
       <Route path ="/link-account" element={<LinkAccountPage/>}/>
