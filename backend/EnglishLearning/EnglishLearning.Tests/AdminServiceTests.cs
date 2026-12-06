@@ -16,6 +16,43 @@ public sealed class AdminServiceTests
         _service = new AdminService(_repository.Object);
     }
 
+    [Theory]
+    [InlineData("TASK_1", "Opinion Essay", "TASK_1")]
+    [InlineData("bar chart", null, "TASK_1")]
+    [InlineData(null, "Advantages & Disadvantages", "TASK_2")]
+    [InlineData("---", "Pie Chart", "TASK_1")]
+    [InlineData("unknown", "Pie Chart", null)]
+    [InlineData(null, "TASK_1", null)]
+    public void WritingTaskClassifier_MatchesWritingLabels(string? type, string? topic, string? expected)
+    {
+        Assert.Equal(expected, WritingTaskClassifier.GetTask(type, topic));
+    }
+
+    [Theory]
+    [InlineData(0, "TASK_1")]
+    [InlineData(1, "TASK_3")]
+    public async Task GetWritingSubmissionsAsync_RejectsInvalidFilters(int topicId, string task)
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.GetWritingSubmissionsAsync(
+            new AdminWritingSubmissionQueryDto { TopicId = topicId, WritingTask = task },
+            CancellationToken.None));
+        _repository.Verify(repository => repository.GetWritingSubmissionsAsync(
+            It.IsAny<AdminWritingSubmissionQueryDto>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetWritingSubmissionsAsync_NormalizesAndForwardsNewFilters()
+    {
+        var query = new AdminWritingSubmissionQueryDto { TopicId = 12, WritingTask = " task_2 " };
+        _repository.Setup(repository => repository.GetWritingSubmissionsAsync(query, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AdminPageDto<AdminWritingSubmissionDto>());
+
+        await _service.GetWritingSubmissionsAsync(query, CancellationToken.None);
+
+        Assert.Equal("TASK_2", query.WritingTask);
+        _repository.Verify(repository => repository.GetWritingSubmissionsAsync(query, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     [Fact]
     public async Task UpdateWritingSubmissionAsync_RecalculatesOverallScoreFromCriteria()
     {

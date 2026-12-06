@@ -128,6 +128,14 @@ public sealed class AdminService : IAdminService
             throw new ArgumentException("ID đề Writing không hợp lệ.");
         if (query.UserId is <= 0)
             throw new ArgumentException("ID học viên không hợp lệ.");
+        if (query.TopicId is <= 0)
+            throw new ArgumentException("ID chủ đề không hợp lệ.");
+        if (!string.IsNullOrWhiteSpace(query.WritingTask))
+        {
+            query.WritingTask = query.WritingTask.Trim().ToUpperInvariant();
+            if (!AllowedWritingTypes.Contains(query.WritingTask))
+                throw new ArgumentException("Task Writing không hợp lệ.");
+        }
         if (query.From.HasValue && query.To.HasValue && query.From > query.To)
             throw new ArgumentException("Khoảng thời gian lọc không hợp lệ.");
         return _repository.GetWritingSubmissionsAsync(query, cancellationToken);

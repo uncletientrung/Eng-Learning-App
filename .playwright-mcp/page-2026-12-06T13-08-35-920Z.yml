@@ -1,0 +1,102 @@
+- generic [ref=e3]:
+  - navigation [ref=e4]:
+    - generic [ref=e5]:
+      - link "The IELTS Dictionary Logo The IELTS Dictionary" [ref=e6] [cursor=pointer]:
+        - /url: /
+        - img "The IELTS Dictionary Logo" [ref=e8]
+        - generic [ref=e9]: The IELTS Dictionary
+      - generic [ref=e10]:
+        - button "Thông báo" [ref=e12] [cursor=pointer]
+        - button "Tài khoản khách" [ref=e17] [cursor=pointer]:
+          - generic [ref=e22]: Khách
+  - generic [ref=e25]:
+    - main [ref=e26]:
+      - generic [ref=e28]:
+        - heading "Nền tảng" [level=2] [ref=e29]
+        - heading "Luyện thi IELTS trực tuyến" [level=1] [ref=e30]:
+          - generic [ref=e31]:
+            - text: Luyện thi IELTS
+            - generic [ref=e32]: trực tuyến
+        - paragraph [ref=e34]: The IELTS Dictionary quy tụ đội ngũ giáo viên IELTS 8.5, sở hữu nền tảng học thuật quốc tế và nhiều năm kinh nghiệm giảng dạy.
+    - img [ref=e38]:
+      - generic [ref=e42] [cursor=pointer]
+  - generic [ref=e50]:
+    - 'button "Listening: Luyện nghe mỗi ngày với 100+ đoạn hội thoại thực tế. 100+ ĐỀ" [ref=e51] [cursor=pointer]':
+      - img [aria-hidden] [ref=e52]:
+        - generic [ref=e53]:
+          - generic [ref=e65]: Listening
+          - paragraph [ref=e67]: Luyện nghe mỗi ngày với 100+ đoạn hội thoại thực tế.
+          - generic [ref=e68]: 100+ ĐỀ
+    - 'button "Reading: Luyện đọc với hệ thống bài đọc IELTS đa dạng. 100+ BÀI" [ref=e71] [cursor=pointer]':
+      - img [aria-hidden] [ref=e72]:
+        - generic [ref=e73]:
+          - generic [ref=e90]: Reading
+          - paragraph [ref=e92]: Luyện đọc với hệ thống bài đọc IELTS đa dạng.
+          - generic [ref=e93]: 100+ BÀI
+    - 'button "Writing: Luyện viết và cải thiện khả năng diễn đạt. 100+ BÀI" [ref=e96] [cursor=pointer]':
+      - img [aria-hidden] [ref=e97]:
+        - generic [ref=e98]:
+          - generic [ref=e111]: Writing
+          - paragraph [ref=e113]: Luyện viết và cải thiện khả năng diễn đạt.
+          - generic [ref=e114]: 100+ BÀI
+    - 'button "Speaking: Luyện nói và cải thiện khả năng giao tiếp. 100+ ĐỀ" [ref=e117] [cursor=pointer]':
+      - img [aria-hidden] [ref=e118]:
+        - generic [ref=e119]:
+          - generic: Hello!
+          - generic [ref=e132]: Speaking
+          - paragraph [ref=e134]: Luyện nói và cải thiện khả năng giao tiếp.
+          - generic [ref=e135]: 100+ ĐỀ
+    - 'button "Vocabulary: Xây dựng vốn từ vựng IELTS hiệu quả. FREE" [ref=e138] [cursor=pointer]':
+      - img [aria-hidden] [ref=e139]:
+        - generic [ref=e140]:
+          - generic:
+            - generic: Aa
+            - generic: V
+          - generic [ref=e155]: Vocabulary
+          - paragraph [ref=e157]: Xây dựng vốn từ vựng IELTS hiệu quả.
+          - generic [ref=e158]: FREE
+    - 'button "Grammar: Nắm vững ngữ pháp tiếng Anh. FREE" [ref=e161] [cursor=pointer]':
+      - img [aria-hidden] [ref=e162]:
+        - generic [ref=e163]:
+          - generic [ref=e181]: Grammar
+          - paragraph [ref=e183]: Nắm vững ngữ pháp tiếng Anh.
+          - generic [ref=e184]: FREE
+  - contentinfo [ref=e187]:
+    - generic [ref=e189]:
+      - generic [ref=e190]:
+        - heading "The IELTS Dictionary" [level=3] [ref=e191]
+        - paragraph [ref=e192]: Nền tảng học và luyện thi IELTS trực tuyến.
+      - generic [ref=e193]:
+        - heading "Tài nguyên" [level=3] [ref=e194]
+        - list [ref=e195]:
+          - listitem [ref=e196]:
+            - link "Sổ từ vựng" [ref=e197] [cursor=pointer]:
+              - /url: /vocabulary/dashboard?tab=notebook
+          - listitem [ref=e198]:
+            - link "Ngữ pháp" [ref=e199] [cursor=pointer]:
+              - /url: /grammar
+          - listitem [ref=e200]:
+            - link "Shadowing" [ref=e201] [cursor=pointer]:
+              - /url: /shadowing
+          - listitem [ref=e202]:
+            - link "Kinh Nghiệm Sĩ Tử" [ref=e203] [cursor=pointer]:
+              - /url: /blog
+      - generic [ref=e204]:
+        - heading "IELTS" [level=3] [ref=e205]
+        - list [ref=e206]:
+          - listitem [ref=e207]:
+            - link "IELTS Listening" [ref=e208] [cursor=pointer]:
+              - /url: /listening
+          - listitem [ref=e209]:
+            - link "IELTS Reading" [ref=e210] [cursor=pointer]:
+              - /url: /reading
+          - listitem [ref=e211]:
+            - link "IELTS Writing" [ref=e212] [cursor=pointer]:
+              - /url: /writing
+          - listitem [ref=e213]:
+            - link "IELTS Speaking" [ref=e214] [cursor=pointer]:
+              - /url: /speaking
+      - generic [ref=e215]:
+        - heading "Đăng Ký Nhận Tin" [level=3] [ref=e216]
+        - paragraph [ref=e217]: Nhận tài liệu độc quyền và thông tin các khóa học ưu đãi hàng tuần.
+        - textbox "Email của bạn" [ref=e218]

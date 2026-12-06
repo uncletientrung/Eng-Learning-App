@@ -62,7 +62,8 @@ body:has(.admin-layout) {
   color: #a1a7b3;
 }
 
-.admin-layout.is-dark [class~="border-[#e4e7ed]"] {
+.admin-layout.is-dark [class~="border-[#e4e7ed]"],
+.admin-layout.is-dark [class~="border-[#d2d7e0]"] {
   border-color: #2a2f39;
 }
 

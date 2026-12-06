@@ -91,7 +91,7 @@ export default function AdminSpeakingExercisesPage() {
   const pageSize = data?.pageSize || 10;
   const pageCount = Math.max(1, Math.ceil((data?.totalCount || 0) / pageSize));
   const controlClass = [
-    "min-h-10 rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2 text-xs text-[#1b1d22]",
+    "h-10 min-w-0 rounded-[10px] border border-[#d2d7e0] bg-white px-[11px] text-xs! text-[#1b1d22] placeholder:text-[#9aa0ad]",
     "focus-visible:outline-2 focus-visible:outline-offset-2",
     "focus-visible:outline-[#4f7cf7]",
   ].join(" ");
@@ -116,18 +116,18 @@ export default function AdminSpeakingExercisesPage() {
         px-3 py-2 font-bold
       " onClick={() => setRefreshVersion((version) => version + 1)}><RefreshCw size={14} />Thử lại</button></div>}
       <div className="mb-4 flex flex-wrap gap-2">
-        <label className="relative min-w-[220px] flex-1"><Search className="absolute left-3 top-3 text-[#6b7080]" size={15} /><input className={`${controlClass} w-full pl-9`} aria-label="Tìm đề hoặc chủ đề" placeholder="Tìm đề hoặc chủ đề..." value={search} onChange={(event) => { setLoading(true); setError(""); setPage(1); setSearch(event.target.value); }} /></label>
+        <label className="relative min-w-[220px] flex-1 [&_input]:pl-[37px]"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6b7080]" size={16} /><input className={`${controlClass} w-full`} aria-label="Tìm đề hoặc chủ đề" placeholder="Tìm đề hoặc chủ đề..." value={search} onChange={(event) => { setLoading(true); setError(""); setPage(1); setSearch(event.target.value); }} /></label>
         <select className={controlClass} aria-label="Lọc chủ đề" value={topicId} onChange={(event) => { setLoading(true); setError(""); setPage(1); setTopicId(event.target.value); }}><option value="">Tất cả chủ đề</option>{topics.map((topic) => <option key={topic.id} value={topic.id}>{topic.name}</option>)}</select>
         <select className={controlClass} aria-label="Lọc Part" value={speakingType} onChange={(event) => { setLoading(true); setError(""); setPage(1); setSpeakingType(event.target.value); }}><option value="">Tất cả Part</option>{Object.entries(typeNames).map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select>
         <select className={controlClass} aria-label="Lọc trạng thái" value={isActive} onChange={(event) => { setLoading(true); setError(""); setPage(1); setIsActive(event.target.value); }}><option value="">Mọi trạng thái</option><option value="true">Đang hoạt động</option><option value="false">Đã ẩn</option></select>
       </div>
       <section className="
-        min-w-0 rounded-2xl border border-[#e4e7ed] bg-white
+        min-w-0 overflow-hidden rounded-2xl border border-[#d2d7e0] bg-white
         shadow-[0_7px_22px_#17203308]
       ">
         {loading ? (
           <div className="
-            rounded-xl border border-[#e4e7ed] bg-white px-[15px] py-[35px] text-center
+            rounded-xl border border-[#d2d7e0] bg-white px-[15px] py-[35px] text-center
             text-xs text-[#6b7080]
           " role="status">Đang tải đề Speaking...</div>
         ) : data?.items?.length ? (
@@ -151,13 +151,13 @@ export default function AdminSpeakingExercisesPage() {
                     <td>#{exercise.id}</td>
                     <td><Link className="
                       block max-w-[320px] overflow-hidden text-ellipsis whitespace-nowrap
-                      text-[11px] font-extrabold text-[#355fc8] no-underline hover:underline
+                      text-xs! font-extrabold text-[#355fc8] no-underline hover:underline
                     " to={`/admin/speaking/${exercise.id}`}>{exercise.title}</Link><span className="mt-0.5 block text-[10px] text-[#6b7080]">{exercise.submissionCount} bài nộp</span></td>
                     <td>{exercise.topicName}</td>
                     <td>{typeNames[exercise.speakingType] || exercise.speakingType}</td>
                     <td>{exercise.questionCount}</td>
                     <td><span className={`
-                      rounded-full px-2.5 py-1 text-[10px] font-bold ${exercise.isActive ? "bg-[#e7f7ee] text-[#188452]" : "bg-[#fce9eb] text-[#b63a48]"}
+                      inline-flex min-h-[23px] items-center whitespace-nowrap rounded-full px-2 py-[3px] text-[9px] font-black ${exercise.isActive ? "bg-[#e7f7ee] text-[#188452]" : "bg-[#fce9eb] text-[#b63a48]"}
                     `}>{exercise.isActive ? "Hoạt động" : "Đã ẩn"}</span></td>
                     <td>
                     <div className="flex items-center gap-1">
@@ -214,7 +214,7 @@ export default function AdminSpeakingExercisesPage() {
           </>
         ) : (
           <div className="
-            rounded-xl border border-[#e4e7ed] bg-white px-[15px] py-[35px] text-center
+            rounded-xl border border-[#d2d7e0] bg-white px-[15px] py-[35px] text-center
             text-xs text-[#6b7080]
           "><strong className="mb-1 block text-[#1b1d22]">Không tìm thấy đề Speaking</strong>Thử đổi bộ lọc hoặc tạo đề mới.</div>
         )}

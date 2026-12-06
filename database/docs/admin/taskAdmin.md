@@ -291,11 +291,13 @@ Trạng thái	Trạng thái chấm
 Thời gian nộp	Thời gian hoàn thành
 Thao tác	Xem chi tiết
 Bộ lọc
-Tìm theo tên học viên.
+Tìm theo tên, username hoặc email học viên.
 Tìm theo tên đề bài.
 Lọc theo trạng thái.
+Lọc theo Task 1/Task 2 và chủ đề.
 Lọc theo khoảng thời gian.
 Lọc theo điểm.
+Các bộ lọc được lưu trong URL; tìm kiếm áp dụng sau 300 ms. Trên màn hình nhỏ, các bộ lọc ngoài ô tìm kiếm nằm trong bảng lọc. API danh sách nhận thêm `writingTask` (`TASK_1` hoặc `TASK_2`) và `topicId`; với đề cũ chưa có loại bài, Task được xác định từ chủ đề khi có thể.
 Xem chi tiết bài làm
 
 Khi Admin nhấn vào một bài nộp, hiển thị:

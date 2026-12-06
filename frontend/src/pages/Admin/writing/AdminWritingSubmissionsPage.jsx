@@ -1,14 +1,35 @@
-import { useEffect, useState } from "react";
-import { ArrowUpRight, Pencil, RefreshCw, Search, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ArrowUpRight, Pencil, RefreshCw, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   deleteAdminWritingSubmission,
   getAdminWritingSubmissions,
 } from "../../../services/adminApi";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
-import { getWritingTaskLabel } from "../../../constant/writingConstant";
+import { SearchFilter, ScoreDateFilters } from "../../../components/admin/AdminSubmissionFilters";
+import { submissionControlClass } from "../../../components/admin/adminSubmissionStyles";
+import { getTopicByModule } from "../../../services/topicAPI";
+import { getWritingTaskLabel, writingTaskOptions } from "../../../constant/writingConstant";
 
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" });
+const statusNames = { COMPLETED: "Đã hoàn thành", PENDING: "Đang làm dở" };
+const filterKeys = ["search", "status", "writingTask", "topicId", "minimumScore", "maximumScore", "from", "to", "exerciseId", "userId"];
+const mobileQuery = "(max-width: 999px)";
+function subscribeMobile(callback) {
+  const media = window.matchMedia(mobileQuery);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+function isMobileScreen() {
+  return window.matchMedia(mobileQuery).matches;
+}
+
+function FilterSelects({ filters, changeFilters }) {
+  return <>
+    <select className={submissionControlClass} aria-label="Lọc trạng thái" value={filters.status} onChange={(event) => changeFilters({ status: event.target.value })}><option value="">Mọi trạng thái</option>{Object.entries(statusNames).map(([value, name]) => <option value={value} key={value}>{name}</option>)}</select>
+    <select className={submissionControlClass} aria-label="Lọc Task" value={filters.writingTask} onChange={(event) => changeFilters({ writingTask: event.target.value })}><option value="">Tất cả Task</option>{writingTaskOptions.map((task) => <option value={task.id} key={task.id}>{task.label}</option>)}</select>
+  </>;
+}
 
 function StatusBadge({ status }) {
   return <span className={`
@@ -18,61 +39,93 @@ function StatusBadge({ status }) {
 }
 
 export default function AdminWritingSubmissionsPage() {
-  const [searchParams] = useSearchParams();
-  const exerciseId = searchParams.get("exerciseId") || "";
-  const userId = searchParams.get("userId") || "";
-  const requestedStatus = searchParams.get("status");
-  const initialStatus = ["COMPLETED", "PENDING"].includes(requestedStatus)
-    ? requestedStatus
-    : "";
-  const [pageData, setPageData] = useState(null);
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [status, setStatus] = useState(initialStatus);
-  const [minimumScore, setMinimumScore] = useState("");
-  const [maximumScore, setMaximumScore] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const query = searchParams.toString();
+  const filters = Object.fromEntries(filterKeys.map((key) => [key, searchParams.get(key) || ""]));
+  const { exerciseId, userId } = filters;
+  const requestedPage = Number(searchParams.get("page"));
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const [result, setResult] = useState(null);
+  const [topics, setTopics] = useState([]);
+  const [topicError, setTopicError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [deletingId, setDeletingId] = useState(null);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSearchTerm(search.trim()), 250);
-    return () => window.clearTimeout(timer);
-  }, [search]);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchReset, setSearchReset] = useState(0);
+  const isMobile = useSyncExternalStore(subscribeMobile, isMobileScreen, () => false);
+  const panel = useRef(null);
+  const requestKey = `${query}|${refreshVersion}`;
+  const loading = result?.key !== requestKey;
+  const pageData = loading ? null : result.data;
+  const error = actionError || topicError || (!loading && result.error);
 
   useEffect(() => {
     let active = true;
-    getAdminWritingSubmissions({
-        page,
-        pageSize: 10,
-        search: searchTerm,
-        status,
-        minimumScore,
-        maximumScore,
-        from,
-        to,
-        exerciseId,
-        userId,
-      })
-      .then((data) => { if (active) setPageData(data); })
-      .catch((requestError) => { if (active) setError(requestError.message); })
-      .finally(() => { if (active) setLoading(false); });
+    const params = new URLSearchParams(query);
+    const requestFilters = Object.fromEntries(filterKeys.map((key) => [key, params.get(key) || ""]));
+    getAdminWritingSubmissions({ ...requestFilters, page, pageSize: 10 })
+      .then((data) => { if (active) setResult({ key: requestKey, data, error: "" }); })
+      .catch((requestError) => { if (active) setResult({ key: requestKey, data: null, error: requestError.message }); });
     return () => { active = false; };
-  }, [page, searchTerm, status, minimumScore, maximumScore, from, to, exerciseId, userId, refreshVersion]);
+  }, [query, page, requestKey]);
 
-  const changeFilter = (setter, value) => {
-    setLoading(true);
-    setError("");
-    setter(value);
-    setPage(1);
+  useEffect(() => {
+    let active = true;
+    getTopicByModule("WRITING")
+      .then((data) => { if (active) { setTopics(Array.isArray(data) ? data : []); setTopicError(""); } })
+      .catch((requestError) => { if (active) setTopicError(requestError.message); });
+    return () => { active = false; };
+  }, [refreshVersion]);
+
+  useEffect(() => {
+    if (!filtersOpen || !isMobile) return undefined;
+    const previousFocus = document.activeElement;
+    const container = panel.current;
+    container?.querySelector("select, input, button")?.focus();
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setFiltersOpen(false);
+      } else if (event.key === "Tab") {
+        const focusable = [...container.querySelectorAll("button:not(:disabled), select:not(:disabled), input:not(:disabled)")];
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      previousFocus?.focus();
+    };
+  }, [filtersOpen, isMobile]);
+
+  const changeFilters = (changes) => {
+    setActionError("");
+    const next = new URLSearchParams(window.location.search);
+    Object.entries(changes).forEach(([key, value]) => {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    });
+    next.delete("page");
+    setSearchParams(next, { replace: true });
+  };
+  const changePage = (nextPage) => {
+    const next = new URLSearchParams(window.location.search);
+    if (nextPage > 1) next.set("page", String(nextPage));
+    else next.delete("page");
+    setSearchParams(next);
   };
   const refresh = () => {
-    setLoading(true);
-    setError("");
+    setActionError("");
+    setTopicError("");
     setRefreshVersion((version) => version + 1);
   };
   const deleteSubmission = async (item) => {
@@ -80,20 +133,31 @@ export default function AdminWritingSubmissionsPage() {
       return;
 
     setDeletingId(item.attemptId);
-    setError("");
+    setActionError("");
     try {
       await deleteAdminWritingSubmission(item.attemptId);
-      setLoading(true);
       if (pageData?.items.length === 1 && page > 1)
-        setPage((currentPage) => currentPage - 1);
+        changePage(page - 1);
       setRefreshVersion((version) => version + 1);
     } catch (requestError) {
-      setError(requestError.message);
+      setActionError(requestError.message);
     } finally {
       setDeletingId(null);
     }
   };
   const pageCount = Math.max(1, Math.ceil((pageData?.totalCount || 0) / (pageData?.pageSize || 10)));
+  const hiddenCount = Number(!!filters.topicId) + Number(!!(filters.minimumScore || filters.maximumScore)) +
+    Number(!!(filters.from || filters.to)) + (isMobile ? Number(!!filters.status) + Number(!!filters.writingTask) : 0);
+  const chips = [
+    filters.search && { label: `Tìm: ${filters.search}`, clear: { search: "" } },
+    filters.status && { label: `Trạng thái: ${statusNames[filters.status] || filters.status}`, clear: { status: "" } },
+    filters.writingTask && { label: writingTaskOptions.find((task) => task.id === filters.writingTask)?.label || filters.writingTask, clear: { writingTask: "" } },
+    exerciseId && { label: `Đề #${exerciseId}`, clear: { exerciseId: "" } },
+    userId && { label: `Học viên #${userId}`, clear: { userId: "" } },
+    filters.topicId && { label: `Chủ đề: ${topics.find((topic) => String(topic.id) === filters.topicId)?.name || `#${filters.topicId}`}`, clear: { topicId: "" } },
+    (filters.minimumScore || filters.maximumScore) && { label: `Điểm: ${filters.minimumScore || "0"}–${filters.maximumScore || "9"}`, clear: { minimumScore: "", maximumScore: "" } },
+    (filters.from || filters.to) && { label: `Ngày: ${filters.from || "…"} – ${filters.to || "…"}`, clear: { from: "", to: "" } },
+  ].filter(Boolean);
 
   return (
     <div className="mx-auto w-full max-w-[1440px]">
@@ -131,59 +195,39 @@ export default function AdminWritingSubmissionsPage() {
         focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed
         disabled:opacity-55
       " onClick={refresh}><RefreshCw size={14} /> Thử lại</button></div>}
-      <div className="
-        mb-[14px] grid
-        grid-cols-[minmax(170px,1.8fr)_minmax(125px,1.2fr)_minmax(82px,.7fr)_minmax(82px,.7fr)_minmax(125px,1fr)_minmax(125px,1fr)]
-        items-center gap-2 max-[1100px]:grid-cols-4 max-[760px]:grid-cols-2
-      ">
-        <label className="
-          relative min-w-0 [&_svg]:absolute [&_svg]:left-3 [&_svg]:top-1/2
-          [&_svg]:-translate-y-1/2 [&_svg]:text-[#6b7080] [&_input]:pl-[37px]
-          max-[1100px]:col-span-2 max-[760px]:col-span-2
-        "><Search size={16} /><input className="
-          min-h-10 w-full rounded-[10px] border border-[#e4e7ed] bg-white px-[11px]
-          py-[9px] text-xs text-[#1b1d22] placeholder:text-[#9aa0ad]
-          focus-visible:outline-2 focus-visible:outline-offset-2
-          focus-visible:outline-[#4f7cf7]
-        " value={search} onChange={(event) => changeFilter(setSearch, event.target.value)} placeholder="Tên học viên hoặc đề bài..." aria-label="Tìm học viên hoặc đề bài" /></label>
-        <select className="
-          min-h-10 min-w-0 w-full rounded-[10px] border border-[#e4e7ed] bg-white
-          px-[11px] py-[9px] text-xs text-[#1b1d22] focus-visible:outline-2
-          focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]
-        " value={status} onChange={(event) => changeFilter(setStatus, event.target.value)} aria-label="Lọc trạng thái">
-          <option value="">Mọi trạng thái</option><option value="COMPLETED">Đã hoàn thành</option><option value="PENDING">Đang xử lý</option>
-        </select>
-        <input className="
-          min-h-10 min-w-0 w-full rounded-[10px] border border-[#e4e7ed] bg-white
-          px-[11px] py-[9px] text-xs text-[#1b1d22] placeholder:text-[#9aa0ad]
-          focus-visible:outline-2 focus-visible:outline-offset-2
-          focus-visible:outline-[#4f7cf7]
-        " type="number" min="0" max="9" step="0.5" value={minimumScore} onChange={(event) => changeFilter(setMinimumScore, event.target.value)} placeholder="Điểm từ" aria-label="Điểm từ" />
-        <input className="
-          min-h-10 min-w-0 w-full rounded-[10px] border border-[#e4e7ed] bg-white
-          px-[11px] py-[9px] text-xs text-[#1b1d22] placeholder:text-[#9aa0ad]
-          focus-visible:outline-2 focus-visible:outline-offset-2
-          focus-visible:outline-[#4f7cf7]
-        " type="number" min="0" max="9" step="0.5" value={maximumScore} onChange={(event) => changeFilter(setMaximumScore, event.target.value)} placeholder="Điểm đến" aria-label="Điểm đến" />
-        <input className="
-          min-h-10 min-w-0 w-full rounded-[10px] border border-[#e4e7ed] bg-white
-          px-[11px] py-[9px] text-xs text-[#1b1d22] placeholder:text-[#9aa0ad]
-          focus-visible:outline-2 focus-visible:outline-offset-2
-          focus-visible:outline-[#4f7cf7]
-        " type="date" value={from} onChange={(event) => changeFilter(setFrom, event.target.value)} aria-label="Từ ngày" />
-        <input className="
-          min-h-10 min-w-0 w-full rounded-[10px] border border-[#e4e7ed] bg-white
-          px-[11px] py-[9px] text-xs text-[#1b1d22] placeholder:text-[#9aa0ad]
-          focus-visible:outline-2 focus-visible:outline-offset-2
-          focus-visible:outline-[#4f7cf7]
-        " type="date" value={to} onChange={(event) => changeFilter(setTo, event.target.value)} aria-label="Đến ngày" />
+      <div className="mb-[14px]">
+        <div className="flex items-center gap-2">
+          <SearchFilter key={searchReset} value={filters.search} onSearch={(search) => changeFilters({ search })} />
+          <div className="hidden w-[290px] shrink-0 grid-cols-2 gap-2 min-[1000px]:grid"><FilterSelects filters={filters} changeFilters={changeFilters} /></div>
+          <button type="button" className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#d2d7e0] bg-white px-3 text-xs! font-bold text-[#1b1d22]" aria-expanded={filtersOpen} aria-controls="writing-filters" onClick={() => setFiltersOpen((open) => !open)}>
+            <SlidersHorizontal size={15} /><span className="hidden min-[1000px]:inline">Bộ lọc nâng cao</span><span className="min-[1000px]:hidden">Bộ lọc</span>{hiddenCount > 0 && <span>({hiddenCount})</span>}
+          </button>
+        </div>
+        {filtersOpen && <>
+          <button type="button" className="fixed inset-0 z-[100] bg-black/50 min-[1000px]:hidden" aria-label="Đóng bộ lọc" tabIndex={-1} onClick={() => setFiltersOpen(false)} />
+          <div ref={panel} id="writing-filters" role={isMobile ? "dialog" : "region"} aria-modal={isMobile ? true : undefined} aria-label="Bộ lọc bài nộp Writing" className="fixed inset-x-0 bottom-0 z-[101] max-h-[85dvh] overflow-y-auto rounded-t-2xl border border-[#d2d7e0] bg-white p-4 shadow-xl min-[1000px]:static min-[1000px]:mt-3 min-[1000px]:max-h-none min-[1000px]:rounded-xl min-[1000px]:shadow-none">
+            <div className="mb-3 flex items-center justify-between min-[1000px]:hidden"><h2 className="m-0 text-base font-bold">Bộ lọc</h2><button type="button" className="rounded-lg p-2" aria-label="Đóng bộ lọc" onClick={() => setFiltersOpen(false)}><X size={18} /></button></div>
+            <div className="mb-3 grid grid-cols-2 gap-2 min-[1000px]:hidden"><FilterSelects filters={filters} changeFilters={changeFilters} /></div>
+            <div className="grid gap-3 min-[1101px]:grid-cols-[minmax(150px,1fr)_minmax(170px,1fr)_minmax(300px,1.5fr)]">
+              <label className="grid gap-1 text-xs! font-bold text-[#6b7080]">Chủ đề
+                <select className={submissionControlClass} value={filters.topicId} onChange={(event) => changeFilters({ topicId: event.target.value })}><option value="">Tất cả chủ đề</option>{topics.map((topic) => <option value={topic.id} key={topic.id}>{topic.name}</option>)}</select>
+              </label>
+              <ScoreDateFilters filters={filters} changeFilters={changeFilters} />
+            </div>
+            <button type="button" className="mt-4 h-10 w-full rounded-[10px] bg-[#4f7cf7] text-xs! font-bold text-white min-[1000px]:hidden" onClick={() => setFiltersOpen(false)}>Xong</button>
+          </div>
+        </>}
+        {chips.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2">
+          {chips.map((chip) => <button key={chip.label} type="button" className="inline-flex items-center gap-1 rounded-full bg-[#edf0f5] px-3 py-1 text-xs! text-[#1b1d22]" aria-label={`Xóa lọc ${chip.label}`} onClick={() => { if ("search" in chip.clear) setSearchReset((value) => value + 1); changeFilters(chip.clear); }}>{chip.label}<X size={13} /></button>)}
+          <button type="button" className="text-xs! font-bold text-[#315fc5]" onClick={() => { setSearchReset((value) => value + 1); changeFilters(Object.fromEntries(filterKeys.map((key) => [key, ""]))); }}>Xóa tất cả</button>
+        </div>}
       </div>
       <section className="
-        min-w-0 rounded-2xl border border-[#e4e7ed] bg-white
+        min-w-0 overflow-hidden rounded-2xl border border-[#d2d7e0] bg-white
         shadow-[0_7px_22px_#17203308]
       ">
         {loading ? <div className="
-          rounded-xl border border-[#e4e7ed] bg-white px-[15px] py-[35px] text-center
+          rounded-xl border border-[#d2d7e0] bg-white px-[15px] py-[35px] text-center
           text-xs text-[#6b7080] [&_strong]:mb-1 [&_strong]:block
           [&_strong]:text-[#1b1d22]
         " role="status">Đang tải bài nộp...</div> : pageData?.items?.length ? (
@@ -270,7 +314,7 @@ export default function AdminWritingSubmissionsPage() {
                   focus-visible:outline-2 focus-visible:outline-offset-2
                   focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed
                   disabled:opacity-55 min-h-[30px] px-2 py-[5px] text-[10px]
-                " disabled={page <= 1 || loading} onClick={() => { setLoading(true); setPage((value) => value - 1); }}>Trước</button>
+                " disabled={page <= 1 || loading} onClick={() => changePage(page - 1)}>Trước</button>
                 <span>Trang {page} / {pageCount}</span>
                 <button type="button" className="
                   inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
@@ -279,12 +323,12 @@ export default function AdminWritingSubmissionsPage() {
                   focus-visible:outline-2 focus-visible:outline-offset-2
                   focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed
                   disabled:opacity-55 min-h-[30px] px-2 py-[5px] text-[10px]
-                " disabled={page >= pageCount || loading} onClick={() => { setLoading(true); setPage((value) => value + 1); }}>Sau</button>
+                " disabled={page >= pageCount || loading} onClick={() => changePage(page + 1)}>Sau</button>
               </div>
             </div>
           </>
         ) : <div className="
-          rounded-xl border border-[#e4e7ed] bg-white px-[15px] py-[35px] text-center
+          rounded-xl border border-[#d2d7e0] bg-white px-[15px] py-[35px] text-center
           text-xs text-[#6b7080] [&_strong]:mb-1 [&_strong]:block
           [&_strong]:text-[#1b1d22]
         "><strong>Chưa có bài nộp phù hợp</strong>Hãy thử thay đổi điều kiện tìm kiếm hoặc bộ lọc.</div>}

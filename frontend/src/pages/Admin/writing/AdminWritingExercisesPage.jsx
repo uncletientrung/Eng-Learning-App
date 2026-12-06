@@ -220,8 +220,8 @@ export default function AdminWritingExercisesPage() {
           <Search size={16} />
           <input
             className="
-              min-h-10 w-full rounded-[10px] border border-[#e4e7ed]
-              bg-white px-2.75 py-2.25 text-xs text-[#1b1d22]
+              h-10 w-full rounded-[10px] border border-[#d2d7e0]
+              bg-white px-2.75 text-xs! text-[#1b1d22]
               placeholder:text-[#9aa0ad] focus-visible:outline-2
               focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]
             "
@@ -237,9 +237,9 @@ export default function AdminWritingExercisesPage() {
 
         <select
           className="
-            min-h-10 w-auto min-w-31.25 rounded-[10px]
-            border border-[#e4e7ed] bg-white px-2.75 py-2.25
-            text-xs text-[#1b1d22] focus-visible:outline-2
+            h-10 w-auto min-w-31.25 rounded-[10px]
+            border border-[#d2d7e0] bg-white px-2.75
+            text-xs! text-[#1b1d22] focus-visible:outline-2
             focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]
           "
           value={topicId}
@@ -259,9 +259,9 @@ export default function AdminWritingExercisesPage() {
 
         <select
           className="
-            min-h-10 w-auto min-w-31.25 rounded-[10px]
-            border border-[#e4e7ed] bg-white px-2.75 py-2.25
-            text-xs text-[#1b1d22] focus-visible:outline-2
+            h-10 w-auto min-w-31.25 rounded-[10px]
+            border border-[#d2d7e0] bg-white px-2.75
+            text-xs! text-[#1b1d22] focus-visible:outline-2
             focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]
           "
           value={status}
@@ -280,14 +280,14 @@ export default function AdminWritingExercisesPage() {
 
       <section
         className="
-          min-w-0 rounded-2xl border border-[#e4e7ed]
+          min-w-0 overflow-hidden rounded-2xl border border-[#d2d7e0]
           bg-white shadow-[0_7px_22px_#17203308]
         "
       >
         {loading ? (
           <div
             className="
-              rounded-xl border border-[#e4e7ed] bg-white
+              rounded-xl border border-[#d2d7e0] bg-white
               px-3.75 py-8.75 text-center text-xs text-[#6b7080]
               [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[#1b1d22]
             "
@@ -335,7 +335,7 @@ export default function AdminWritingExercisesPage() {
                         <Link
                           className="
                             block max-w-[320px] truncate
-                            text-[11px] font-extrabold text-[#355fc8]
+                            text-xs! font-extrabold text-[#355fc8]
                             no-underline hover:underline
                           "
                           to={`/admin/writing/${exercise.id}`}
@@ -484,7 +484,7 @@ export default function AdminWritingExercisesPage() {
         ) : (
           <div
             className="
-              rounded-xl border border-[#e4e7ed] bg-white
+              rounded-xl border border-[#d2d7e0] bg-white
               px-3.75 py-8.75 text-center text-xs text-[#6b7080]
               [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[#1b1d22]
             "

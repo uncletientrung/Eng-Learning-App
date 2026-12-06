@@ -286,6 +286,7 @@ public sealed class AdminRepository : IAdminRepository
             submissions = submissions.Where(attempt =>
                 attempt.User.Name.Contains(search) ||
                 attempt.User.Username.Contains(search) ||
+                attempt.User.Email.Contains(search) ||
                 attempt.Exercise.Title.Contains(search));
         }
 
@@ -300,6 +301,34 @@ public sealed class AdminRepository : IAdminRepository
         if (query.UserId.HasValue)
             submissions = submissions.Where(attempt =>
                 attempt.UserId == query.UserId.Value);
+        if (query.TopicId.HasValue)
+            submissions = submissions.Where(attempt =>
+                attempt.Exercise.TopicId == query.TopicId.Value);
+        if (!string.IsNullOrWhiteSpace(query.WritingTask))
+        {
+            var writingTypes = await _context.WritingExercises
+                .Select(exercise => exercise.WritingType)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            var matchingTypes = writingTypes
+                .Where(type => WritingTaskClassifier.HasType(type) &&
+                    WritingTaskClassifier.GetTask(type, null) == query.WritingTask)
+                .ToArray();
+            var fallbackTypes = writingTypes
+                .Where(type => type != null && !WritingTaskClassifier.HasType(type))
+                .ToArray();
+            var topics = await _context.Topics
+                .Select(topic => new { topic.Id, topic.Name })
+                .ToListAsync(cancellationToken);
+            var matchingTopicIds = topics
+                .Where(topic => WritingTaskClassifier.GetTask(null, topic.Name) == query.WritingTask)
+                .Select(topic => topic.Id)
+                .ToArray();
+            submissions = submissions.Where(attempt =>
+                matchingTypes.Contains(attempt.Exercise.WritingType) ||
+                ((attempt.Exercise.WritingType == null || fallbackTypes.Contains(attempt.Exercise.WritingType)) &&
+                    matchingTopicIds.Contains(attempt.Exercise.TopicId)));
+        }
 
         if (query.MinimumScore.HasValue)
             submissions = submissions.Where(attempt => attempt.OverallScore >= query.MinimumScore.Value);

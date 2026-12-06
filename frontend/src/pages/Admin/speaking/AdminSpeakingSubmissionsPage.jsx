@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ArrowUpRight, Pencil, RefreshCw, Search, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ArrowUpRight, Pencil, RefreshCw, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   deleteAdminSpeakingSubmission,
@@ -7,9 +7,36 @@ import {
 } from "../../../services/adminApi";
 import { getTopicByModule } from "../../../services/topicAPI";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import { SearchFilter, ScoreDateFilters } from "../../../components/admin/AdminSubmissionFilters";
+import { submissionControlClass as controlClass } from "../../../components/admin/adminSubmissionStyles";
 
 const typeNames = { INTRODUCTION_INTERVIEW: "Part 1", TOPIC: "Part 2", TOPIC_DISCUSS: "Part 3" };
 const statusNames = { IN_PROGRESS: "Đang làm dở", SUBMITTED: "Đã nộp", GRADING: "Đang chấm", GRADING_FAILED: "Chấm lỗi", GRADED: "Đã hoàn thành" };
+const filterKeys = ["search", "status", "speakingType", "topicId", "minimumScore", "maximumScore", "from", "to", "exerciseId"];
+const mobileQuery = "(max-width: 999px)";
+function subscribeMobile(callback) {
+  const media = window.matchMedia(mobileQuery);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+function isMobileScreen() {
+  return window.matchMedia(mobileQuery).matches;
+}
+function FilterSelects({ filters, changeFilters }) {
+  return <>
+    <select className={controlClass} aria-label="Lọc trạng thái" value={filters.status} onChange={(event) => changeFilters({ status: event.target.value })}><option value="">Mọi trạng thái</option>{Object.entries(statusNames).map(([value, name]) => <option value={value} key={value}>{name}</option>)}</select>
+    <select className={controlClass} aria-label="Lọc Part" value={filters.speakingType} onChange={(event) => changeFilters({ speakingType: event.target.value })}><option value="">Tất cả Part</option>{Object.entries(typeNames).map(([value, name]) => <option value={value} key={value}>{name}</option>)}</select>
+  </>;
+}
+
+function AdvancedFilters({ filters, topics, changeFilters }) {
+  return <div className="grid gap-3 min-[1101px]:grid-cols-[minmax(150px,1fr)_minmax(170px,1fr)_minmax(300px,1.5fr)]">
+    <label className="grid gap-1 text-xs! font-bold text-[#6b7080]">Chủ đề
+      <select className={controlClass} value={filters.topicId} onChange={(event) => changeFilters({ topicId: event.target.value })}><option value="">Tất cả chủ đề</option>{topics.map((topic) => <option value={topic.id} key={topic.id}>{topic.name}</option>)}</select>
+    </label>
+    <ScoreDateFilters filters={filters} changeFilters={changeFilters} />
+  </div>;
+}
 
 function StatusBadge({ status }) {
   const colors = status === "GRADED"
@@ -23,47 +50,91 @@ function StatusBadge({ status }) {
 
 export default function AdminSpeakingSubmissionsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const exerciseId = searchParams.get("exerciseId") || "";
-  const [data, setData] = useState(null);
+  const query = searchParams.toString();
+  const filters = Object.fromEntries(filterKeys.map((key) => [key, searchParams.get(key) || ""]));
+  const requestedPage = Number(searchParams.get("page"));
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const [result, setResult] = useState(null);
   const [topics, setTopics] = useState([]);
-  const [filters, setFilters] = useState({
-    search: "",
-    status: "",
-    topicId: "",
-    speakingType: "",
-    minimumScore: "",
-    maximumScore: "",
-    from: "",
-    to: "",
-  });
-  const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [topicError, setTopicError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [deletingId, setDeletingId] = useState(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchReset, setSearchReset] = useState(0);
+  const isMobile = useSyncExternalStore(subscribeMobile, isMobileScreen, () => false);
+  const panel = useRef(null);
+  const requestKey = `${query}|${refresh}`;
+  const loading = result?.key !== requestKey;
+  const data = loading ? null : result.data;
+  const error = actionError || topicError || (!loading && result.error);
 
   useEffect(() => {
     let active = true;
     getTopicByModule("SPEAKING")
-      .then((result) => { if (active) setTopics(Array.isArray(result) ? result : []); })
-      .catch((requestError) => { if (active) setError(requestError.message); });
+      .then((result) => { if (active) { setTopics(Array.isArray(result) ? result : []); setTopicError(""); } })
+      .catch((requestError) => { if (active) setTopicError(requestError.message); });
     return () => { active = false; };
-  }, []);
+  }, [refresh]);
 
   useEffect(() => {
     let active = true;
-    getAdminSpeakingSubmissions({ ...filters, exerciseId, page, pageSize: 10 })
-      .then((result) => { if (active) setData(result); })
-      .catch((requestError) => { if (active) setError(requestError.message); })
-      .finally(() => { if (active) setLoading(false); });
+    const params = new URLSearchParams(query);
+    const requestFilters = Object.fromEntries(filterKeys.map((key) => [key, params.get(key) || ""]));
+    getAdminSpeakingSubmissions({ ...requestFilters, page, pageSize: 10 })
+      .then((data) => { if (active) setResult({ key: requestKey, data, error: "" }); })
+      .catch((requestError) => { if (active) setResult({ key: requestKey, data: null, error: requestError.message }); });
     return () => { active = false; };
-  }, [filters, exerciseId, page, refresh]);
+  }, [query, page, requestKey]);
 
-  function changeFilter(field, value) {
-    setLoading(true);
-    setError("");
-    setPage(1);
-    setFilters((current) => ({ ...current, [field]: value }));
+  useEffect(() => {
+    if (!filtersOpen || !isMobile) return undefined;
+    const previousFocus = document.activeElement;
+    const container = panel.current;
+    container?.querySelector("select, input, button")?.focus();
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setFiltersOpen(false);
+      } else if (event.key === "Tab") {
+        const focusable = [...container.querySelectorAll("button:not(:disabled), select:not(:disabled), input:not(:disabled)")];
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      previousFocus?.focus();
+    };
+  }, [filtersOpen, isMobile]);
+
+  function changeFilters(changes) {
+    setActionError("");
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      Object.entries(changes).forEach(([key, value]) => {
+        if (value) next.set(key, value);
+        else next.delete(key);
+      });
+      next.delete("page");
+      return next;
+    }, { replace: true });
+  }
+  function changePage(nextPage) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      if (nextPage > 1) next.set("page", String(nextPage));
+      else next.delete("page");
+      return next;
+    });
   }
   async function deleteSubmission(item) {
     if (!window.confirm(
@@ -71,60 +142,69 @@ export default function AdminSpeakingSubmissionsPage() {
     )) return;
 
     setDeletingId(item.attemptId);
-    setError("");
+    setActionError("");
     try {
       await deleteAdminSpeakingSubmission(item.attemptId);
-      setLoading(true);
       if (data?.items.length === 1 && page > 1)
-        setPage((currentPage) => currentPage - 1);
+        changePage(page - 1);
       setRefresh((value) => value + 1);
     } catch (requestError) {
-      setError(requestError.message);
+      setActionError(requestError.message);
     } finally {
       setDeletingId(null);
     }
   }
-  const controlClass = [
-    "min-h-10 min-w-0 w-full rounded-[10px] border border-[#e4e7ed] bg-white px-[11px] py-[9px] text-xs text-[#1b1d22] placeholder:text-[#9aa0ad]",
-    "focus-visible:outline-2 focus-visible:outline-offset-2",
-    "focus-visible:outline-[#4f7cf7]",
-  ].join(" ");
   const pageCount = Math.max(1, Math.ceil((data?.totalCount || 0) / (data?.pageSize || 10)));
+  const advancedCount = Number(!!filters.topicId) + Number(!!(filters.minimumScore || filters.maximumScore)) + Number(!!(filters.from || filters.to));
+  const hiddenCount = advancedCount + (isMobile ? Number(!!filters.status) + Number(!!filters.speakingType) : 0);
+  const chips = [
+    filters.search && { label: `Tìm: ${filters.search}`, clear: { search: "" } },
+    filters.status && { label: `Trạng thái: ${statusNames[filters.status] || filters.status}`, clear: { status: "" } },
+    filters.speakingType && { label: typeNames[filters.speakingType] || filters.speakingType, clear: { speakingType: "" } },
+    filters.exerciseId && { label: `Đề #${filters.exerciseId}`, clear: { exerciseId: "" } },
+    filters.topicId && { label: `Chủ đề: ${topics.find((topic) => String(topic.id) === filters.topicId)?.name || `#${filters.topicId}`}`, clear: { topicId: "" } },
+    (filters.minimumScore || filters.maximumScore) && { label: `Điểm: ${filters.minimumScore || "0"}–${filters.maximumScore || "9"}`, clear: { minimumScore: "", maximumScore: "" } },
+    (filters.from || filters.to) && { label: `Ngày: ${filters.from || "…"} – ${filters.to || "…"}`, clear: { from: "", to: "" } },
+  ].filter(Boolean);
 
   return (
     <div className="mx-auto w-full max-w-[1440px]">
       <header className="mb-5">
         <AdminPageTitle title="Bài nộp Speaking" />
-        {exerciseId && <button type="button" className="mt-2 rounded-lg border bg-white px-3 py-2 text-xs font-bold" onClick={() => {
-          const next = new URLSearchParams(searchParams);
-          next.delete("exerciseId");
-          setLoading(true);
-          setError("");
-          setPage(1);
-          setSearchParams(next, { replace: true });
-        }}>Hiển thị tất cả bài nộp (đang lọc đề #{exerciseId})</button>}
       </header>
-      {error && <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert"><p>{error}</p><button className="rounded-lg border bg-white px-3 py-2 text-xs font-bold" type="button" onClick={() => setRefresh((value) => value + 1)}><RefreshCw size={14} /> Thử lại</button></div>}
-      <div className="
-        mb-[14px] grid grid-cols-2 items-end gap-2 min-[761px]:grid-cols-4
-        min-[1101px]:grid-cols-[minmax(170px,1.8fr)_repeat(3,minmax(125px,1fr))]
-      ">
-        <label className="relative min-w-0 [&_input]:pl-[37px]"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6b7080]" size={16} /><input className={controlClass} aria-label="Tìm học viên hoặc đề" placeholder="Tên, email học viên hoặc tên đề..." value={filters.search} onChange={(event) => changeFilter("search", event.target.value)} /></label>
-        <select className={controlClass} aria-label="Lọc chủ đề" value={filters.topicId} onChange={(event) => changeFilter("topicId", event.target.value)}><option value="">Tất cả chủ đề</option>{topics.map((topic) => <option value={topic.id} key={topic.id}>{topic.name}</option>)}</select>
-        <select className={controlClass} aria-label="Lọc trạng thái" value={filters.status} onChange={(event) => changeFilter("status", event.target.value)}><option value="">Mọi trạng thái</option>{Object.entries(statusNames).map(([value, name]) => <option value={value} key={value}>{name}</option>)}</select>
-        <select className={controlClass} aria-label="Lọc Part" value={filters.speakingType} onChange={(event) => changeFilter("speakingType", event.target.value)}><option value="">Tất cả Part</option>{Object.entries(typeNames).map(([value, name]) => <option value={value} key={value}>{name}</option>)}</select>
-        <input className={controlClass} aria-label="Điểm tối thiểu" type="number" min="0" max="9" step="0.5" placeholder="Điểm từ" value={filters.minimumScore} onChange={(event) => changeFilter("minimumScore", event.target.value)} />
-        <input className={controlClass} aria-label="Điểm tối đa" type="number" min="0" max="9" step="0.5" placeholder="Điểm đến" value={filters.maximumScore} onChange={(event) => changeFilter("maximumScore", event.target.value)} />
-        <label className="grid gap-1 text-[10px] font-bold text-slate-500">Từ ngày<input className={controlClass} type="date" value={filters.from} onChange={(event) => changeFilter("from", event.target.value)} /></label>
-        <label className="grid gap-1 text-[10px] font-bold text-slate-500">Đến ngày<input className={controlClass} type="date" value={filters.to} onChange={(event) => changeFilter("to", event.target.value)} /></label>
+      {error && <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert"><p>{error}</p><button className="rounded-lg border bg-white px-3 py-2 text-xs font-bold" type="button" onClick={() => { setActionError(""); setTopicError(""); setRefresh((value) => value + 1); }}><RefreshCw size={14} /> Thử lại</button></div>}
+      <div className="mb-[14px]">
+        <div className="flex items-center gap-2">
+          <SearchFilter key={searchReset} value={filters.search} onSearch={(search) => changeFilters({ search })} />
+          <div className="hidden w-[290px] shrink-0 grid-cols-2 gap-2 min-[1000px]:grid"><FilterSelects filters={filters} changeFilters={changeFilters} /></div>
+          <button type="button" className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#d2d7e0] bg-white px-3 text-xs! font-bold text-[#1b1d22]" aria-expanded={filtersOpen} aria-controls="speaking-filters" onClick={() => setFiltersOpen((open) => !open)}>
+            <SlidersHorizontal size={15} /><span className="hidden min-[1000px]:inline">Bộ lọc nâng cao</span><span className="min-[1000px]:hidden">Bộ lọc</span>{hiddenCount > 0 && <span>({hiddenCount})</span>}
+          </button>
+        </div>
+        {filtersOpen && <>
+          <button type="button" className="fixed inset-0 z-[100] bg-black/50 min-[1000px]:hidden" aria-label="Đóng bộ lọc" tabIndex={-1} onClick={() => setFiltersOpen(false)} />
+          <div ref={panel} id="speaking-filters" role={isMobile ? "dialog" : "region"} aria-modal={isMobile ? true : undefined} aria-label="Bộ lọc bài nộp Speaking" className="fixed inset-x-0 bottom-0 z-[101] max-h-[85dvh] overflow-y-auto rounded-t-2xl border border-[#d2d7e0] bg-white p-4 shadow-xl min-[1000px]:static min-[1000px]:mt-3 min-[1000px]:max-h-none min-[1000px]:rounded-xl min-[1000px]:shadow-none">
+            <div className="mb-3 flex items-center justify-between min-[1000px]:hidden">
+              <h2 className="m-0 text-base font-bold">Bộ lọc</h2>
+              <button type="button" className="rounded-lg p-2" aria-label="Đóng bộ lọc" onClick={() => setFiltersOpen(false)}><X size={18} /></button>
+            </div>
+            <div className="mb-3 grid grid-cols-2 gap-2 min-[1000px]:hidden"><FilterSelects filters={filters} changeFilters={changeFilters} /></div>
+            <AdvancedFilters filters={filters} topics={topics} changeFilters={changeFilters} />
+            <button type="button" className="mt-4 h-10 w-full rounded-[10px] bg-[#4f7cf7] text-xs! font-bold text-white min-[1000px]:hidden" onClick={() => setFiltersOpen(false)}>Xong</button>
+          </div>
+        </>}
+        {chips.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2">
+          {chips.map((chip) => <button key={chip.label} type="button" className="inline-flex items-center gap-1 rounded-full bg-[#edf0f5] px-3 py-1 text-xs! text-[#1b1d22]" aria-label={`Xóa lọc ${chip.label}`} onClick={() => { if ("search" in chip.clear) setSearchReset((value) => value + 1); changeFilters(chip.clear); }}>{chip.label}<X size={13} /></button>)}
+          <button type="button" className="text-xs! font-bold text-[#315fc5]" onClick={() => { setSearchReset((value) => value + 1); changeFilters(Object.fromEntries(filterKeys.map((key) => [key, ""]))); }}>Xóa tất cả</button>
+        </div>}
       </div>
       <section className="
-        min-w-0 rounded-2xl border border-[#e4e7ed] bg-white
+        min-w-0 overflow-hidden rounded-2xl border border-[#d2d7e0] bg-white
         shadow-[0_7px_22px_#17203308]
       ">
         {loading ? (
           <div className="
-            rounded-xl border border-[#e4e7ed] bg-white px-[15px] py-[35px] text-center
+            rounded-xl border border-[#d2d7e0] bg-white px-[15px] py-[35px] text-center
             text-xs text-[#6b7080]
           " role="status">Đang tải bài nộp...</div>
         ) : data?.items?.length ? (
@@ -174,15 +254,15 @@ export default function AdminSpeakingSubmissionsPage() {
             ">
               <span>{data.totalCount} lượt làm</span>
               <div className="flex items-center gap-2">
-                <button type="button" className="rounded-lg border bg-white px-3 py-2 disabled:opacity-40" disabled={page <= 1} onClick={() => { setLoading(true); setPage((value) => value - 1); }}>Trước</button>
+                <button type="button" className="rounded-lg border bg-white px-3 py-2 disabled:opacity-40" disabled={page <= 1} onClick={() => changePage(page - 1)}>Trước</button>
                 <span>Trang {page} / {pageCount}</span>
-                <button type="button" className="rounded-lg border bg-white px-3 py-2 disabled:opacity-40" disabled={page >= pageCount} onClick={() => { setLoading(true); setPage((value) => value + 1); }}>Sau</button>
+                <button type="button" className="rounded-lg border bg-white px-3 py-2 disabled:opacity-40" disabled={page >= pageCount} onClick={() => changePage(page + 1)}>Sau</button>
               </div>
             </div>
           </>
         ) : (
           <div className="
-            rounded-xl border border-[#e4e7ed] bg-white px-[15px] py-[35px] text-center
+            rounded-xl border border-[#d2d7e0] bg-white px-[15px] py-[35px] text-center
             text-xs text-[#6b7080]
           "><strong className="mb-1 block text-[#1b1d22]">Chưa có bài nộp phù hợp</strong>Hãy thử thay đổi điều kiện tìm kiếm hoặc bộ lọc.</div>
         )}
