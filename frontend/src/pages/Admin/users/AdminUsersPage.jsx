@@ -26,6 +26,21 @@ function formatDate(value) {
     : new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" }).format(date);
 }
 
+function premiumSummary(user) {
+  if (user.role?.toUpperCase() === "ADMIN") return { name: "Toàn quyền (Admin)", expiry: "" };
+  if (!user.premiumPlanCode) return { name: "Chưa mua gói", expiry: "" };
+
+  const expiry = user.premiumExpiresAtUtc ? new Date(user.premiumExpiresAtUtc) : null;
+  const active = expiry && !Number.isNaN(expiry.getTime()) && expiry > new Date();
+  return {
+    name: user.premiumPlanName || user.premiumPlanCode.replaceAll("_", " "),
+    expiry: expiry && !Number.isNaN(expiry.getTime())
+      ? `${active ? "Đến hạn" : "Hết hạn"} ${new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" }).format(expiry)}`
+      : "Chưa có hạn",
+    active,
+  };
+}
+
 export default function AdminUsersPage() {
   const location = useLocation();
   const currentUserId = Number(getCurrentUser()?.id);
@@ -201,10 +216,11 @@ export default function AdminUsersPage() {
                 [&_td]:border-[#e4e7ed] [&_td]:px-[14px] [&_td]:py-3 [&_td]:align-middle
                 [&_tbody_tr:last-child_td]:border-b-0 [&_tbody_tr:hover]:bg-[#f7f8fb]
               ">
-                <thead><tr><th>STT</th><th>ID</th><th>Người dùng</th><th>Email</th><th>Điện thoại</th><th>Vai trò</th><th>Trạng thái</th><th>Hoạt động</th><th>Thao tác</th></tr></thead>
+                <thead><tr><th>STT</th><th>ID</th><th>Người dùng</th><th>Email</th><th>Điện thoại</th><th>Vai trò</th><th>Gói Premium</th><th>Trạng thái</th><th>Hoạt động</th><th>Thao tác</th></tr></thead>
                 <tbody>
                   {pageData.items.map((user, index) => {
                     const activity = user.activity || {};
+                    const premium = premiumSummary(user);
                     const attemptCount = ["writingAttempts", "readingAttempts", "listeningAttempts", "speakingAttempts", "translationAttempts"]
                       .reduce((sum, key) => sum + (activity[key] || 0), 0);
                     const progressCount = (activity.vocabularyProgressItems || 0) + (activity.translationProgressItems || 0);
@@ -222,6 +238,10 @@ export default function AdminUsersPage() {
                         <td className="whitespace-nowrap">{user.email}</td>
                         <td className="whitespace-nowrap">{user.phone}</td>
                         <td><span className="rounded-full bg-[#f1f3f7] px-2 py-1 text-[9px] font-black text-[#525b6b]">{user.role}</span></td>
+                        <td>
+                          <span className={`block whitespace-nowrap font-extrabold ${premium.active ? "text-[#188452]" : "text-[#525b6b]"}`}>{premium.name}</span>
+                          {premium.expiry && <span className="mt-0.5 block whitespace-nowrap text-[10px] text-[#6b7080]">{premium.expiry}</span>}
+                        </td>
                         <td><StatusBadge isActive={user.isActive} /></td>
                         <td><span className="block font-extrabold text-[#1b1d22]">{attemptCount} lượt làm</span><span className="mt-0.5 block text-[10px] text-[#6b7080]">{progressCount} mục tiến độ · {user.currentStreak} ngày streak</span><span className="mt-0.5 block text-[10px] text-[#6b7080]">Học gần nhất: {formatDate(user.lastStudyDate)}</span></td>
                         <td>

@@ -1,0 +1,48 @@
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace EnglishLearning.DAL.Entities;
+
+[Table("payment_orders")]
+public sealed class PaymentOrder
+{
+    public const string PendingStatus = "PENDING";
+    public const string PaidStatus = "PAID";
+    public const string RejectedStatus = "REJECTED";
+
+    [Key]
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    public int Id { get; set; }
+
+    public int UserId { get; set; }
+
+    [Required, StringLength(64)]
+    public string PlanCode { get; set; } = "";
+
+    [Required, StringLength(255)]
+    public string PlanName { get; set; } = "";
+
+    public int DurationDays { get; set; }
+
+    [Column(TypeName = "decimal(18,0)")]
+    public decimal Amount { get; set; }
+
+    [Required, StringLength(32)]
+    public string TransferContent { get; set; } = "";
+
+    [Required, StringLength(20)]
+    public string Status { get; set; } = PendingStatus;
+
+    public DateTime CreatedAtUtc { get; set; }
+
+    public DateTime? PaidAtUtc { get; set; }
+
+    public int? ReviewedByUserId { get; set; }
+
+    [StringLength(500)]
+    public string? ReviewNote { get; set; }
+
+    public User User { get; set; } = null!;
+
+    public User? ReviewedByUser { get; set; }
+}

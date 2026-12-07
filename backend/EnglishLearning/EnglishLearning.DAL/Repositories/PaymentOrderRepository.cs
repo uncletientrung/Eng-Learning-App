@@ -1,0 +1,191 @@
+using System.Data;
+using EnglishLearning.DAL.Data;
+using EnglishLearning.DAL.Entities;
+using EnglishLearning.DAL.Interfaces;
+using EnglishLearning.DAL.ReadModels;
+using Microsoft.EntityFrameworkCore;
+
+namespace EnglishLearning.DAL.Repositories;
+
+public sealed class PaymentOrderRepository : IPaymentOrderRepository
+{
+    private readonly AppDbContext _context;
+
+    public PaymentOrderRepository(AppDbContext context)
+    {
+        _context = context;
+    }
+
+    public Task<string?> GetUserRoleAsync(int userId, CancellationToken cancellationToken) =>
+        _context.Users
+            .AsNoTracking()
+            .Where(user => user.Id == userId)
+            .Select(user => user.Role)
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<PaymentOrder> CreateOrderAsync(
+        PaymentOrder order,
+        CancellationToken cancellationToken)
+    {
+        await _context.PaymentOrders.AddAsync(order, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
+        return order;
+    }
+
+    public async Task<UserPaymentOverviewDto?> GetUserOverviewAsync(
+        int userId,
+        CancellationToken cancellationToken)
+    {
+        var user = await _context.Users
+            .AsNoTracking()
+            .Where(candidate => candidate.Id == userId)
+            .Select(candidate => new
+            {
+                candidate.Role,
+                candidate.PremiumPlanCode,
+                candidate.PremiumExpiresAtUtc,
+                PremiumPlanName = _context.PaymentOrders
+                    .Where(order =>
+                        order.UserId == candidate.Id &&
+                        order.Status == PaymentOrder.PaidStatus &&
+                        order.PlanCode == candidate.PremiumPlanCode)
+                    .OrderByDescending(order => order.PaidAtUtc)
+                    .Select(order => order.PlanName)
+                    .FirstOrDefault()
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (user is null)
+            return null;
+
+        var isAdmin = string.Equals(user.Role, "ADMIN", StringComparison.OrdinalIgnoreCase);
+        var now = DateTime.UtcNow;
+        return new UserPaymentOverviewDto
+        {
+            IsAdmin = isAdmin,
+            IsPremium = isAdmin || user.PremiumExpiresAtUtc > now,
+            PremiumPlanCode = user.PremiumPlanCode,
+            PremiumPlanName = user.PremiumPlanName,
+            PremiumExpiresAtUtc = user.PremiumExpiresAtUtc,
+            Orders = await GetUserOrdersAsync(userId, cancellationToken)
+        };
+    }
+
+    public Task<List<PaymentOrderDto>> GetUserOrdersAsync(
+        int userId,
+        CancellationToken cancellationToken) =>
+        _context.PaymentOrders
+            .AsNoTracking()
+            .Where(order => order.UserId == userId)
+            .OrderByDescending(order => order.CreatedAtUtc)
+            .Take(100)
+            .Select(order => new PaymentOrderDto
+            {
+                Id = order.Id,
+                PlanCode = order.PlanCode,
+                PlanName = order.PlanName,
+                Amount = order.Amount,
+                DurationDays = order.DurationDays,
+                TransferContent = order.TransferContent,
+                Status = order.Status,
+                CreatedAtUtc = order.CreatedAtUtc,
+                PaidAtUtc = order.PaidAtUtc,
+                ReviewNote = order.ReviewNote
+            })
+            .ToListAsync(cancellationToken);
+
+    public Task<List<AdminPaymentOrderDto>> GetAdminOrdersAsync(
+        string? status,
+        CancellationToken cancellationToken) =>
+        ProjectAdminOrders(_context.PaymentOrders.AsNoTracking(), status)
+            .OrderByDescending(order => order.CreatedAtUtc)
+            .Take(200)
+            .ToListAsync(cancellationToken);
+
+    public Task<List<AdminPaymentOrderDto>> GetUserOrdersForAdminAsync(
+        int userId,
+        CancellationToken cancellationToken) =>
+        ProjectAdminOrders(
+                _context.PaymentOrders.AsNoTracking().Where(order => order.UserId == userId),
+                null)
+            .OrderByDescending(order => order.CreatedAtUtc)
+            .Take(200)
+            .ToListAsync(cancellationToken);
+
+    public async Task<PaymentOrderReviewResult> ReviewOrderAsync(
+        int orderId,
+        string status,
+        int reviewerUserId,
+        string? note,
+        DateTime reviewedAtUtc,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            IsolationLevel.ReadCommitted,
+            cancellationToken);
+
+        var order = await _context.PaymentOrders
+            .FromSqlInterpolated(
+                $"SELECT * FROM `payment_orders` WHERE `Id` = {orderId} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (order is null)
+            return PaymentOrderReviewResult.NotFound;
+        if (order.Status != PaymentOrder.PendingStatus)
+            return PaymentOrderReviewResult.AlreadyReviewed;
+
+        User? user = null;
+        if (status == PaymentOrder.PaidStatus)
+        {
+            user = await _context.Users
+                .FromSqlInterpolated(
+                    $"SELECT * FROM `user` WHERE `Id` = {order.UserId} FOR UPDATE")
+                .SingleOrDefaultAsync(cancellationToken);
+            if (user is null)
+                return PaymentOrderReviewResult.UserNotFound;
+
+            var startAtUtc = user.PremiumExpiresAtUtc is { } expiresAtUtc &&
+                expiresAtUtc > reviewedAtUtc
+                    ? expiresAtUtc
+                    : reviewedAtUtc;
+            user.PremiumPlanCode = order.PlanCode;
+            user.PremiumExpiresAtUtc = startAtUtc.AddDays(order.DurationDays);
+        }
+
+        order.Status = status;
+        order.ReviewedByUserId = reviewerUserId;
+        order.ReviewNote = note;
+        if (status == PaymentOrder.PaidStatus)
+            order.PaidAtUtc = reviewedAtUtc;
+
+        await _context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return PaymentOrderReviewResult.Updated;
+    }
+
+    private static IQueryable<AdminPaymentOrderDto> ProjectAdminOrders(
+        IQueryable<PaymentOrder> orders,
+        string? status)
+    {
+        if (status is not null)
+            orders = orders.Where(order => order.Status == status);
+
+        return orders.Select(order => new AdminPaymentOrderDto
+        {
+            Id = order.Id,
+            UserId = order.UserId,
+            UserName = order.User.Name,
+            Username = order.User.Username,
+            Email = order.User.Email,
+            PlanCode = order.PlanCode,
+            PlanName = order.PlanName,
+            Amount = order.Amount,
+            DurationDays = order.DurationDays,
+            TransferContent = order.TransferContent,
+            Status = order.Status,
+            CreatedAtUtc = order.CreatedAtUtc,
+            PaidAtUtc = order.PaidAtUtc,
+            ReviewNote = order.ReviewNote
+        });
+    }
+}

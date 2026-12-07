@@ -1,11 +1,14 @@
 using EnglishLearning.BLL.DTOs;
+using EnglishLearning.API.Services;
 using EnglishLearning.BLL.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EnglishLearning.API.Controllers;
 
 [ApiController]
 [Route("/api/users/{userid}/reading-attempts")]
+[Authorize(Policy = PremiumAccessPolicies.Reading)]
 public class UserReadingAttemptController : ControllerBase
 {
     private readonly IUserReadingAttemptService _userReadingAttemptService;

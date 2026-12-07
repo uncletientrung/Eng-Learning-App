@@ -1,5 +1,6 @@
 using EnglishLearning.DAL.Data;
 using EnglishLearning.DAL.Entities;
+using EnglishLearning.API.Services;
 using EnglishLearning.BLL.DTOs.TranslationGrading;
 using EnglishLearning.BLL.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -13,6 +14,7 @@ namespace EnglishLearning.API.Controllers;
 
 [ApiController]
 [Route("api/translation-exercises")]
+[Authorize(Policy = PremiumAccessPolicies.Writing)]
 public sealed class TranslationExercisesController(
     AppDbContext db,
     ITranslationGradingService gradingService) : ControllerBase

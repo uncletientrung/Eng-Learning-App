@@ -7,6 +7,7 @@ using EnglishLearning.DAL.Interfaces;
 using EnglishLearning.DAL.Repositories;
 using EnglishLearning.API.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
@@ -83,7 +84,20 @@ builder.Services.AddAuthorization(options =>
         .RequireAuthenticatedUser()
         .RequireAssertion(context => int.TryParse(
             context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) && id > 0));
+    options.AddPolicy(PremiumAccessPolicies.Speaking, policy => policy
+        .RequireAuthenticatedUser()
+        .AddRequirements(new PremiumSkillRequirement(PremiumSkillCodes.Speaking)));
+    options.AddPolicy(PremiumAccessPolicies.Writing, policy => policy
+        .RequireAuthenticatedUser()
+        .AddRequirements(new PremiumSkillRequirement(PremiumSkillCodes.Writing)));
+    options.AddPolicy(PremiumAccessPolicies.Reading, policy => policy
+        .RequireAuthenticatedUser()
+        .AddRequirements(new PremiumSkillRequirement(PremiumSkillCodes.Reading)));
+    options.AddPolicy(PremiumAccessPolicies.Listening, policy => policy
+        .RequireAuthenticatedUser()
+        .AddRequirements(new PremiumSkillRequirement(PremiumSkillCodes.Listening)));
 }); // Login ms cho dùng vocab (trang dashboard mà)
+builder.Services.AddScoped<IAuthorizationHandler, PremiumSkillAuthorizationHandler>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -95,6 +109,7 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
 builder.Services.AddScoped<IAdminTranslationRepository, AdminTranslationRepository>();
 builder.Services.AddScoped<IAdminUserRepository, AdminUserRepository>();
+builder.Services.AddScoped<IPaymentOrderRepository, PaymentOrderRepository>();
 builder.Services.AddScoped<IAdminTopicRepository, AdminTopicRepository>();
 builder.Services.AddScoped<ITopicRepository, TopicRepository>();
 builder.Services.AddScoped<IVocabularyRepository, VocabularyRepository>();
@@ -116,6 +131,7 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IAdminTranslationService, AdminTranslationService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
+builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IAdminTopicService, AdminTopicService>();
 builder.Services.AddSingleton<TopicImageStorage>();
 builder.Services.AddSingleton<WritingImageStorage>();

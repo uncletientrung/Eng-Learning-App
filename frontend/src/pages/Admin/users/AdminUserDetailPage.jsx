@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarDays, Flame, Mail, Pencil, Phone, RefreshCw, ShieldC
 import { Link, useLocation, useParams } from "react-router-dom";
 import { getCurrentUser } from "../../../services/authApi";
 import { getAdminUser, updateAdminUserStatus } from "../../../services/adminApi";
+import { getAdminUserPaymentOrders, reviewAdminPaymentOrder } from "../../../services/paymentApi";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 
 function formatDate(value) {
@@ -11,6 +12,24 @@ function formatDate(value) {
   return Number.isNaN(date.getTime())
     ? "Chưa ghi nhận"
     : new Intl.DateTimeFormat("vi-VN", { dateStyle: "long" }).format(date);
+}
+
+function formatDateTime(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+function formatAmount(value) {
+  return `${new Intl.NumberFormat("vi-VN").format(value)}đ`;
+}
+
+function orderStatusLabel(status) {
+  if (status === "PAID") return "Đã thanh toán";
+  if (status === "REJECTED") return "Từ chối";
+  return "Chờ xác nhận";
 }
 
 const activityItems = [
@@ -33,6 +52,16 @@ export default function AdminUserDetailPage() {
   const [notice, setNotice] = useState(location.state?.notice || "");
   const [busy, setBusy] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const [ordersState, setOrdersState] = useState({
+    userId: null,
+    orders: [],
+    loading: true,
+    error: "",
+  });
+  const [busyOrderId, setBusyOrderId] = useState(null);
+  const ordersLoading = String(ordersState.userId) !== String(id) || ordersState.loading;
+  const orders = String(ordersState.userId) === String(id) ? ordersState.orders : [];
+  const ordersError = String(ordersState.userId) === String(id) ? ordersState.error : "";
 
   useEffect(() => {
     let active = true;
@@ -48,6 +77,15 @@ export default function AdminUserDetailPage() {
       })
       .finally(() => {
         if (active) setLoading(false);
+      });
+    getAdminUserPaymentOrders(id)
+      .then((data) => {
+        if (active) {
+          setOrdersState({ userId: id, orders: data || [], loading: false, error: "" });
+        }
+      })
+      .catch((requestError) => {
+        if (active) setOrdersState({ userId: id, orders: [], loading: false, error: requestError.message });
       });
     return () => { active = false; };
   }, [id, refreshVersion]);
@@ -76,6 +114,33 @@ export default function AdminUserDetailPage() {
     setError("");
     setLoading(true);
     setRefreshVersion((version) => version + 1);
+  }
+
+  async function reviewOrder(order, status) {
+    const isPaid = status === "PAID";
+    const action = isPaid ? "xác nhận đã nhận tiền và kích hoạt gói" : "từ chối đơn thanh toán";
+    if (!window.confirm(`Bạn đã đối soát giao dịch ${order.transferContent} và muốn ${action}?`)) return;
+
+    let note = "";
+    if (!isPaid) {
+      const enteredNote = window.prompt("Lý do từ chối (có thể để trống):");
+      if (enteredNote === null) return;
+      note = enteredNote.trim();
+    }
+
+    setBusyOrderId(order.id);
+    setError("");
+    setNotice("");
+    try {
+      await reviewAdminPaymentOrder(order.id, status, note);
+      setNotice(isPaid ? "Đã xác nhận thanh toán và kích hoạt gói." : "Đã từ chối đơn thanh toán.");
+      setLoading(true);
+      setRefreshVersion((version) => version + 1);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusyOrderId(null);
+    }
   }
 
   if (loading) {
@@ -143,6 +208,8 @@ export default function AdminUserDetailPage() {
                 <div className="flex items-start gap-2"><Mail size={15} className="mt-0.5 shrink-0 text-[#6b7080]" /><div><dt className="text-[10px] font-bold text-[#6b7080]">Email</dt><dd className="mt-0.5 break-all font-semibold">{user.email}</dd></div></div>
                 <div className="flex items-start gap-2"><Phone size={15} className="mt-0.5 shrink-0 text-[#6b7080]" /><div><dt className="text-[10px] font-bold text-[#6b7080]">Điện thoại</dt><dd className="mt-0.5 font-semibold">{user.phone}</dd></div></div>
                 <div className="flex items-start gap-2"><UserRound size={15} className="mt-0.5 shrink-0 text-[#6b7080]" /><div><dt className="text-[10px] font-bold text-[#6b7080]">Vai trò</dt><dd className="mt-0.5 font-semibold">{user.role}</dd></div></div>
+                <div><dt className="text-[10px] font-bold text-[#6b7080]">Gói Premium</dt><dd className="mt-0.5 font-semibold">{user.role?.toUpperCase() === "ADMIN" ? "Toàn quyền (Admin)" : user.premiumPlanName || user.premiumPlanCode?.replaceAll("_", " ") || "Chưa mua gói"}</dd></div>
+                {user.role?.toUpperCase() !== "ADMIN" && user.premiumPlanCode && <div><dt className="text-[10px] font-bold text-[#6b7080]">Hạn Premium</dt><dd className="mt-0.5 font-semibold">{formatDateTime(user.premiumExpiresAtUtc)}</dd></div>}
                 <div><dt className="text-[10px] font-bold text-[#6b7080]">Trạng thái</dt><dd className={`
                   mt-1 inline-flex rounded-full px-2 py-1 text-[10px] font-black ${user.isActive ? "bg-[#e7f7ee] text-[#188452]" : "bg-[#fce9eb] text-[#b63a48]"}
                 `}>{user.isActive ? "Đang hoạt động" : "Đã khóa"}</dd></div>
@@ -166,6 +233,44 @@ export default function AdminUserDetailPage() {
               </div>
             </section>
           </div>
+
+          <section className="mt-[14px] overflow-hidden rounded-2xl border border-[#e4e7ed] bg-white shadow-[0_7px_22px_#17203308]">
+            <div className="border-b border-[#e4e7ed] px-5 py-4">
+              <h3 className="m-0 text-sm font-black">Lịch sử mua gói</h3>
+              <p className="mb-0 mt-1 text-xs text-[#6b7080]">Đơn đã tạo, trạng thái thanh toán và mã để đối soát.</p>
+            </div>
+            {ordersError && <p role="alert" className="m-4 rounded-lg bg-[#fff4f5] p-3 text-xs text-[#a63240]">{ordersError}</p>}
+            {ordersLoading ? (
+              <p className="px-4 py-8 text-center text-xs text-[#6b7080]" role="status">Đang tải lịch sử...</p>
+            ) : orders.length === 0 ? (
+              <p className="px-4 py-8 text-center text-xs text-[#6b7080]">Chưa có đơn mua gói.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs [&_th]:whitespace-nowrap [&_th]:bg-[#f1f3f7] [&_th]:px-3 [&_th]:py-3 [&_th]:font-black [&_th]:text-[#6b7080] [&_td]:border-t [&_td]:border-[#e4e7ed] [&_td]:px-3 [&_td]:py-3 [&_td]:align-middle">
+                  <thead><tr><th>Mã chuyển khoản</th><th>Gói</th><th>Số tiền</th><th>Ngày tạo</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                  <tbody>
+                    {orders.map((order) => (
+                      <tr key={order.id}>
+                        <td className="font-mono font-extrabold">{order.transferContent}</td>
+                        <td>{order.planName}</td>
+                        <td className="whitespace-nowrap font-extrabold">{formatAmount(order.amount)}</td>
+                        <td className="whitespace-nowrap">{formatDateTime(order.createdAtUtc)}</td>
+                        <td>{orderStatusLabel(order.status)}{order.reviewNote && <span className="mt-1 block max-w-[220px] text-[10px] text-[#6b7080]">{order.reviewNote}</span>}</td>
+                        <td>
+                          {order.status === "PENDING" && (
+                            <div className="flex gap-1">
+                              <button type="button" disabled={busyOrderId === order.id} onClick={() => reviewOrder(order, "PAID")} className="rounded-lg border border-[#b9e8cc] bg-[#effaf3] px-2 py-1.5 text-[10px] font-extrabold text-[#187347] disabled:opacity-55">Xác nhận</button>
+                              <button type="button" disabled={busyOrderId === order.id} onClick={() => reviewOrder(order, "REJECTED")} className="rounded-lg border border-[#f1c1c5] bg-[#fff4f5] px-2 py-1.5 text-[10px] font-extrabold text-[#a63240] disabled:opacity-55">Từ chối</button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
         </>
       )}
     </div>

@@ -1,10 +1,13 @@
 ﻿using EnglishLearning.BLL.Interfaces;
+using EnglishLearning.API.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EnglishLearning.API.Controllers;
 
 [ApiController]
 [Route("api/writing-exercises")]
+[Authorize(Policy = PremiumAccessPolicies.Writing)]
 public class WritingExercisesController : ControllerBase
 {
     private readonly IWritingExerciseService _service;

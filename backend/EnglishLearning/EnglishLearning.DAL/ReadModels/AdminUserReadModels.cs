@@ -29,6 +29,9 @@ public sealed class AdminUserDto
     public bool IsActive { get; set; }
     public int CurrentStreak { get; set; }
     public DateOnly? LastStudyDate { get; set; }
+    public string? PremiumPlanCode { get; set; }
+    public string? PremiumPlanName { get; set; }
+    public DateTime? PremiumExpiresAtUtc { get; set; }
     public AdminUserActivityDto Activity { get; set; } = new();
 }
 

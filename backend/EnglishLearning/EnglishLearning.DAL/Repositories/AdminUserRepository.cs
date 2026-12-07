@@ -193,6 +193,16 @@ public sealed class AdminUserRepository : IAdminUserRepository
             IsActive = user.Status != 0,
             CurrentStreak = user.CurrentStreak,
             LastStudyDate = user.LastStudyDate,
+            PremiumPlanCode = user.PremiumPlanCode,
+            PremiumPlanName = _context.PaymentOrders
+                .Where(order =>
+                    order.UserId == user.Id &&
+                    order.Status == PaymentOrder.PaidStatus &&
+                    order.PlanCode == user.PremiumPlanCode)
+                .OrderByDescending(order => order.PaidAtUtc)
+                .Select(order => order.PlanName)
+                .FirstOrDefault(),
+            PremiumExpiresAtUtc = user.PremiumExpiresAtUtc,
             Activity = new AdminUserActivityDto
             {
                 WritingAttempts = _context.UserWritingAttempts.Count(

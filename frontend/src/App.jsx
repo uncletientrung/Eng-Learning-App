@@ -22,6 +22,7 @@ import ListeningLibrary from "./pages/Listening/ListeningLibrary.jsx";
 import {ReadingResultPage} from "./components/sections/reading/Result/index.js";
 import ReviewPage from "./pages/Reading/ReviewPage.jsx";
 import RequireAuth from './components/layout/RequireAuth';
+import RequireSubscription from './components/layout/RequireSubscription';
 import ListeningResultPage from "./components/sections/listening/Result/ListeningResultPage.jsx";
 import ListeningExamPage from "./pages/Listening/ListeningExamPage.jsx";
 import RequireAdmin from "./components/layout/RequireAdmin";
@@ -53,6 +54,7 @@ const AdminUsersPage = lazy(() => import("./pages/admin/users/AdminUsersPage"))
 const AdminUserDetailPage = lazy(() => import("./pages/admin/users/AdminUserDetailPage"))
 const AdminUserFormPage = lazy(() => import("./pages/admin/users/AdminUserFormPage"))
 const AdminUserCreatePage = lazy(() => import("./pages/admin/users/AdminUserCreatePage"))
+const AdminPaymentsPage = lazy(() => import("./pages/admin/payments/AdminPaymentsPage"))
 const AdminTopicsPage = lazy(() => import("./pages/admin/topics/AdminTopicsPage"))
 const AdminTopicFormPage = lazy(() => import("./pages/admin/topics/AdminTopicFormPage"))
 const AdminTopicDetailPage = lazy(() => import("./pages/admin/topics/AdminTopicDetailPage"))
@@ -69,7 +71,9 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
-      <Route path="/premium" element={<MainLayout><PremiumPage /><QuickNavigation /></MainLayout>} />
+      <Route element={<RequireAuth />}>
+        <Route path="/premium" element={<MainLayout><PremiumPage /><QuickNavigation /></MainLayout>} />
+      </Route>
       <Route path="/login" element={<LoginPage/>}/>
       <Route path="/auth/google/callback" element={<CallBackGooglePage/>}/>
       <Route path ="/link-account" element={<LinkAccountPage/>}/>
@@ -102,6 +106,7 @@ function App() {
             <Route path="vocabulary/:id/words/:wordId/edit" element={<AdminVocabularyWordFormPage />} />
             <Route path="idioms" element={<AdminIdiomsPage />} />
             <Route path="users" element={<AdminUsersPage />} />
+            <Route path="payments" element={<AdminPaymentsPage />} />
             <Route path="users/create" element={<AdminUserCreatePage />} />
             <Route path="users/:id/edit" element={<AdminUserFormPage />} />
             <Route path="users/:id" element={<AdminUserDetailPage />} />
@@ -123,23 +128,36 @@ function App() {
         </Route>
       </Route>
       <Route element={<><Outlet /><QuickNavigation /></>}>
-        <Route path="/writing" element={<WritingLibrary />} />
-        <Route path="/speaking" element={<SpeakingLibrary />} />
+        <Route element={<RequireSubscription skill="WRITING" />}>
+          <Route path="/writing" element={<WritingLibrary />} />
+          <Route path="/writing/:id" element={<WritingTest />} />
+        </Route>
+        <Route element={<RequireSubscription skill="SPEAKING" />}>
+          <Route path="/speaking" element={<SpeakingLibrary />} />
+          <Route path="/speaking/p1/:id" element={<SpeakingPart1 />} />
+          <Route path="/speaking/p2/:id" element={<SpeakingPart2 />} />
+          <Route path="/speaking/p3/:id" element={<SpeakingPart3 />} />
+        </Route>
         <Route path="/grammar" element={<GrammarLandingPage />} />
-        <Route path="/reading" element={<ReadingLibrary />} />
-        <Route path="/listening" element={<ListeningLibrary />} />
-        <Route path="/translation" element={<TranslationLandingPage />}/>
-        <Route element={<TranslationPageLayout />}>
-          <Route path="/translation/:parentId" element={<TranslationExerciseListPage />} />
+        <Route element={<RequireSubscription skill="READING" />}>
+          <Route path="/reading" element={<ReadingLibrary />} />
+          <Route path="/reading/exam/:examid" element={<ReadingExamPage />} />
+          <Route path="/reading/result/:submissionid" element={<ReadingResultPage />} />
+          <Route path="/reading/result/:submissionid/review" element={<ReviewPage />} />
+        </Route>
+        <Route element={<RequireSubscription skill="LISTENING" />}>
+          <Route path="/listening" element={<ListeningLibrary />} />
+          <Route path="/listening/exam/:examid" element={<ListeningExamPage />} />
+          <Route path="/listening/result/:submissionid" element={<ListeningResultPage />} />
+        </Route>
+        <Route element={<RequireSubscription skill="TRANSLATION" />}>
+          <Route path="/translation" element={<TranslationLandingPage />} />
+          <Route element={<TranslationPageLayout />}>
+            <Route path="/translation/:parentId" element={<TranslationExerciseListPage />} />
+          </Route>
+          <Route path="/translation/:parentId/exercises/:exerciseId" element={<TranslationPracticePage />} />
         </Route>
       </Route>
-      
-      <Route path="/writing/:id" element={<WritingTest />} />
-      
-      <Route path="/translation/:parentId/exercises/:exerciseId" element={<TranslationPracticePage />} />
-      <Route path="/speaking/p1/:id" element={<SpeakingPart1 />} />
-      <Route path="/speaking/p2/:id" element={<SpeakingPart2 />} />
-      <Route path="/speaking/p3/:id" element={<SpeakingPart3 />} />
 
       {/* Vocab */}
       <Route element={<RequireAuth />}>
@@ -149,15 +167,6 @@ function App() {
 
       <Route path="/grammar/theory" element={<Theory />} />
 
-        <Route path="/reading/exam/:examid" element={<ReadingExamPage />} />
-
-        <Route path="/reading/result/:submissionid" element={<ReadingResultPage />} />
-
-        <Route path="/reading/result/:submissionid/review" element={<ReviewPage />} />
-
-      <Route path="/listening/exam/:examid" element={<ListeningExamPage />} />
-
-      <Route path="/listening/result/:submissionid" element={<ListeningResultPage/>} />
     </Routes>
   )
 }

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using EnglishLearning.API.Services;
+using EnglishLearning.API.Services;
 using EnglishLearning.BLL.DTOs.SpeakingAssessment;
 using EnglishLearning.BLL.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -9,7 +10,7 @@ namespace EnglishLearning.API.Controllers;
 
 [ApiController]
 [Route("api/speaking-attempts")]
-[Authorize]
+[Authorize(Policy = PremiumAccessPolicies.Speaking)]
 public sealed class SpeakingAssessmentController : ControllerBase
 {
     private readonly ISpeakingAssessmentService _service;

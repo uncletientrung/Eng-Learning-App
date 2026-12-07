@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using EnglishLearning.BLL.DTOs.WritingGrading;
 using EnglishLearning.BLL.Interfaces;
+using EnglishLearning.API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
@@ -9,7 +10,7 @@ namespace EnglishLearning.API.Controllers;
 
 [ApiController]
 [Route("api/writing-grading")]
-[Authorize]
+[Authorize(Policy = PremiumAccessPolicies.Writing)]
 public class WritingGradingController : ControllerBase
 {
     private readonly IWritingGradingService _service;

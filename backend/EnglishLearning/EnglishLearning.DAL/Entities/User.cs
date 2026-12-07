@@ -39,5 +39,10 @@ namespace EnglishLearning.DAL.Entities
 
         [Column(TypeName = "date")]
         public DateOnly? LastStudyDate { get; set; }
+
+        [StringLength(64)]
+        public string? PremiumPlanCode { get; set; }
+
+        public DateTime? PremiumExpiresAtUtc { get; set; }
     }
 }

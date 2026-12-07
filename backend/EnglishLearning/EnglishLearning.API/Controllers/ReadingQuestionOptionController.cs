@@ -1,11 +1,14 @@
 using EnglishLearning.BLL.DTOs;
+using EnglishLearning.API.Services;
 using EnglishLearning.BLL.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EnglishLearning.API.Controllers;
 
 [ApiController]
 [Route("api/reading-questions/{questionId}/reading-question-options")]
+[Authorize(Policy = PremiumAccessPolicies.Reading)]
 public class ReadingQuestionOptionController: ControllerBase
 {
     private readonly IReadingQuestionOptionService _readingQuestionOptionService;

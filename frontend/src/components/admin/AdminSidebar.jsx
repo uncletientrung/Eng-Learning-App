@@ -1,6 +1,7 @@
 import {
   Book,
   BookOpen,
+  CreditCard,
   FileText,
   LayoutDashboard,
   Languages,
@@ -27,6 +28,7 @@ const navigation = [
   { label: "Quản lý Idioms", to: "/admin/idioms", icon: MessageSquareQuote },
   { label: "Quản lý Topics", to: "/admin/topics", icon: Tags },
   { label: "Quản lý Users", to: "/admin/users", icon: Users },
+  { label: "Thanh toán", to: "/admin/payments", icon: CreditCard },
 ];
 
 const comingSoon = [

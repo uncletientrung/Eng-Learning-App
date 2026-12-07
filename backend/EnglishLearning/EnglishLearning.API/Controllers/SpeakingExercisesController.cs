@@ -1,10 +1,13 @@
-﻿using EnglishLearning.BLL.Interfaces;
+﻿using EnglishLearning.API.Services;
+using EnglishLearning.BLL.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EnglishLearning.API.Controllers;
 
 [ApiController]
 [Route("api/speaking-exercises")]
+[Authorize(Policy = PremiumAccessPolicies.Speaking)]
 public class SpeakingExercisesController : ControllerBase
 {
     private readonly ISpeakingExerciseService _service;

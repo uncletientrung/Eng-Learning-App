@@ -1,5 +1,7 @@
 using EnglishLearning.BLL.DTOs;
+using EnglishLearning.API.Services;
 using EnglishLearning.BLL.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 
@@ -7,6 +9,7 @@ namespace EnglishLearning.API.Controllers;
 
 [ApiController]
 [Route("api/reading-questions/{questionId:int}/reading-fill-blank")]
+[Authorize(Policy = PremiumAccessPolicies.Reading)]
 public class ReadingFillBlankController : ControllerBase
 {
     private readonly IReadingFillBlankService _readingFillBlankService;

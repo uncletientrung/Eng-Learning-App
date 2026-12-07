@@ -1,10 +1,13 @@
+using EnglishLearning.API.Services;
 using EnglishLearning.BLL.DTOs;
 using EnglishLearning.BLL.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EnglishLearning.API.Controllers;
 [ApiController]
 [Route("/api/reading-exercises/{exerciseId}/reading-questions")]
+[Authorize(Policy = PremiumAccessPolicies.Reading)]
 public class ReadingQuestionController: ControllerBase
 {
     public readonly iReadingQuestionService readingQuestionService;

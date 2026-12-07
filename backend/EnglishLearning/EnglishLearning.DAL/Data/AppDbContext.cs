@@ -34,6 +34,7 @@ public class AppDbContext : DbContext
     public DbSet<TranslationExercise> TranslationExercises => Set<TranslationExercise>();
     public DbSet<TranslationExerciseContent> TranslationExerciseContents => Set<TranslationExerciseContent>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<PaymentOrder> PaymentOrders => Set<PaymentOrder>();
     public DbSet<UserListeningAnswer> UserListeningAnswers => Set<UserListeningAnswer>();
     public DbSet<UserListeningAttempt> UserListeningAttempts => Set<UserListeningAttempt>();
     public DbSet<UserReadingAnswer> UserReadingAnswers => Set<UserReadingAnswer>();
@@ -57,6 +58,29 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<User>()
             .Property(u => u.CurrentStreak)
             .HasDefaultValue(0);
+
+        modelBuilder.Entity<User>()
+            .Property(user => user.PremiumPlanCode)
+            .HasMaxLength(64);
+
+        modelBuilder.Entity<PaymentOrder>()
+            .HasIndex(order => order.TransferContent)
+            .IsUnique();
+
+        modelBuilder.Entity<PaymentOrder>()
+            .HasIndex(order => new { order.Status, order.CreatedAtUtc });
+
+        modelBuilder.Entity<PaymentOrder>()
+            .HasOne(order => order.User)
+            .WithMany()
+            .HasForeignKey(order => order.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<PaymentOrder>()
+            .HasOne(order => order.ReviewedByUser)
+            .WithMany()
+            .HasForeignKey(order => order.ReviewedByUserId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         modelBuilder.Entity<Topic>()
             .Property(t => t.IsActive)
