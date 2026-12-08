@@ -6,6 +6,9 @@ namespace EnglishLearning.DAL.Entities;
 [Table("payment_orders")]
 public sealed class PaymentOrder
 {
+    public const int PaymentWindowMinutes = 10;
+    public static readonly TimeSpan PaymentWindow = TimeSpan.FromMinutes(PaymentWindowMinutes);
+
     public const string PendingStatus = "PENDING";
     public const string PaidStatus = "PAID";
     public const string RejectedStatus = "REJECTED";

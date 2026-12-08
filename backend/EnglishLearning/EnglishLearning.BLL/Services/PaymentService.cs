@@ -130,6 +130,7 @@ public sealed class PaymentService : IPaymentService
         TransferContent = order.TransferContent,
         Status = order.Status,
         CreatedAtUtc = order.CreatedAtUtc,
+        ExpiresAtUtc = order.CreatedAtUtc.AddMinutes(PaymentOrder.PaymentWindowMinutes),
         PaidAtUtc = order.PaidAtUtc,
         ReviewNote = order.ReviewNote
     };

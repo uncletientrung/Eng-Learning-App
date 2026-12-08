@@ -161,6 +161,12 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
   const dialogRef = useRef(null)
   const [copiedLabel, setCopiedLabel] = useState('')
   const [copyError, setCopyError] = useState('')
+  const [now, setNow] = useState(0)
+  const orderId = order?.id
+  const expiresAt = order?.expiresAtUtc ? new Date(order.expiresAtUtc).getTime() : null
+  const remainingSeconds = expiresAt === null || now === 0
+    ? null
+    : Math.max(0, Math.ceil((expiresAt - now) / 1000))
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -171,6 +177,18 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
       if (dialog.open) dialog.close()
     }
   }, [])
+
+  useEffect(() => {
+    if (!orderId) return undefined
+
+    const updateClock = () => setNow(Date.now())
+    const startTimer = window.setTimeout(updateClock, 0)
+    const timer = window.setInterval(updateClock, 1000)
+    return () => {
+      window.clearTimeout(startTimer)
+      window.clearInterval(timer)
+    }
+  }, [orderId])
 
   const copyValue = async (label, value) => {
     try {
@@ -232,8 +250,13 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
             </button>
           </div>
         )}
-        {order && (
+        {order && remainingSeconds !== 0 && (
           <>
+            {remainingSeconds !== null && (
+              <p className="mt-4 rounded-xl bg-[#fff7e6] px-3 py-2 text-center text-[13px] font-extrabold text-[#795b19]">
+                Hoàn tất thanh toán trong {Math.floor(remainingSeconds / 60)}:{String(remainingSeconds % 60).padStart(2, '0')}
+              </p>
+            )}
             <div className="mx-auto mt-4 w-full max-w-[276px] overflow-hidden rounded-[20px] border-2 border-[#222] bg-white p-2 shadow-[0_10px_28px_rgba(0,0,0,0.10)]">
               <img
                 src="/assets/qr-payment.jpg"
@@ -261,6 +284,11 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
               Đơn #{order.id} đang chờ thanh toán. Sau khi chuyển khoản, admin sẽ đối chiếu sao kê và xác nhận thủ công.
             </p>
           </>
+        )}
+        {order && remainingSeconds === 0 && (
+          <p role="status" className="mt-5 rounded-2xl bg-[#fff4f5] p-5 text-center text-sm font-bold text-[#a63240]">
+            Đơn thanh toán đã hết hạn sau 10 phút. Đơn đã được xóa khỏi lịch sử; vui lòng chọn gói để tạo đơn mới.
+          </p>
         )}
 
         {copyError && (

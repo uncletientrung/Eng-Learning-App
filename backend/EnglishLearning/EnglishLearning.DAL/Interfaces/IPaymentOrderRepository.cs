@@ -5,6 +5,9 @@ namespace EnglishLearning.DAL.Interfaces;
 
 public interface IPaymentOrderRepository
 {
+    Task<int> DeleteExpiredPendingOrdersAsync(
+        DateTime nowUtc,
+        CancellationToken cancellationToken);
     Task<string?> GetUserRoleAsync(int userId, CancellationToken cancellationToken);
     Task<PaymentOrder> CreateOrderAsync(PaymentOrder order, CancellationToken cancellationToken);
     Task<UserPaymentOverviewDto?> GetUserOverviewAsync(
@@ -32,6 +35,7 @@ public enum PaymentOrderReviewResult
 {
     Updated,
     NotFound,
+    Expired,
     AlreadyReviewed,
     UserNotFound
 }

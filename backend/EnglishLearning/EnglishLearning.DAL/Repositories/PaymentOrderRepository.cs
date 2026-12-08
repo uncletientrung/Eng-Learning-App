@@ -16,6 +16,18 @@ public sealed class PaymentOrderRepository : IPaymentOrderRepository
         _context = context;
     }
 
+    public Task<int> DeleteExpiredPendingOrdersAsync(
+        DateTime nowUtc,
+        CancellationToken cancellationToken)
+    {
+        var expiresBeforeUtc = nowUtc.AddMinutes(-PaymentOrder.PaymentWindowMinutes);
+        return _context.PaymentOrders
+            .Where(order =>
+                order.Status == PaymentOrder.PendingStatus &&
+                order.CreatedAtUtc <= expiresBeforeUtc)
+            .ExecuteDeleteAsync(cancellationToken);
+    }
+
     public Task<string?> GetUserRoleAsync(int userId, CancellationToken cancellationToken) =>
         _context.Users
             .AsNoTracking()
@@ -27,6 +39,7 @@ public sealed class PaymentOrderRepository : IPaymentOrderRepository
         PaymentOrder order,
         CancellationToken cancellationToken)
     {
+        await DeleteExpiredPendingOrdersAsync(DateTime.UtcNow, cancellationToken);
         await _context.PaymentOrders.AddAsync(order, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
         return order;
@@ -36,6 +49,8 @@ public sealed class PaymentOrderRepository : IPaymentOrderRepository
         int userId,
         CancellationToken cancellationToken)
     {
+        await DeleteExpiredPendingOrdersAsync(DateTime.UtcNow, cancellationToken);
+
         var user = await _context.Users
             .AsNoTracking()
             .Where(candidate => candidate.Id == userId)
@@ -71,10 +86,12 @@ public sealed class PaymentOrderRepository : IPaymentOrderRepository
         };
     }
 
-    public Task<List<PaymentOrderDto>> GetUserOrdersAsync(
+    public async Task<List<PaymentOrderDto>> GetUserOrdersAsync(
         int userId,
-        CancellationToken cancellationToken) =>
-        _context.PaymentOrders
+        CancellationToken cancellationToken)
+    {
+        await DeleteExpiredPendingOrdersAsync(DateTime.UtcNow, cancellationToken);
+        return await _context.PaymentOrders
             .AsNoTracking()
             .Where(order => order.UserId == userId)
             .OrderByDescending(order => order.CreatedAtUtc)
@@ -89,28 +106,36 @@ public sealed class PaymentOrderRepository : IPaymentOrderRepository
                 TransferContent = order.TransferContent,
                 Status = order.Status,
                 CreatedAtUtc = order.CreatedAtUtc,
+                ExpiresAtUtc = order.CreatedAtUtc.AddMinutes(PaymentOrder.PaymentWindowMinutes),
                 PaidAtUtc = order.PaidAtUtc,
                 ReviewNote = order.ReviewNote
             })
             .ToListAsync(cancellationToken);
+    }
 
-    public Task<List<AdminPaymentOrderDto>> GetAdminOrdersAsync(
+    public async Task<List<AdminPaymentOrderDto>> GetAdminOrdersAsync(
         string? status,
-        CancellationToken cancellationToken) =>
-        ProjectAdminOrders(_context.PaymentOrders.AsNoTracking(), status)
+        CancellationToken cancellationToken)
+    {
+        await DeleteExpiredPendingOrdersAsync(DateTime.UtcNow, cancellationToken);
+        return await ProjectAdminOrders(_context.PaymentOrders.AsNoTracking(), status)
             .OrderByDescending(order => order.CreatedAtUtc)
             .Take(200)
             .ToListAsync(cancellationToken);
+    }
 
-    public Task<List<AdminPaymentOrderDto>> GetUserOrdersForAdminAsync(
+    public async Task<List<AdminPaymentOrderDto>> GetUserOrdersForAdminAsync(
         int userId,
-        CancellationToken cancellationToken) =>
-        ProjectAdminOrders(
+        CancellationToken cancellationToken)
+    {
+        await DeleteExpiredPendingOrdersAsync(DateTime.UtcNow, cancellationToken);
+        return await ProjectAdminOrders(
                 _context.PaymentOrders.AsNoTracking().Where(order => order.UserId == userId),
                 null)
             .OrderByDescending(order => order.CreatedAtUtc)
             .Take(200)
             .ToListAsync(cancellationToken);
+    }
 
     public async Task<PaymentOrderReviewResult> ReviewOrderAsync(
         int orderId,
@@ -133,6 +158,13 @@ public sealed class PaymentOrderRepository : IPaymentOrderRepository
             return PaymentOrderReviewResult.NotFound;
         if (order.Status != PaymentOrder.PendingStatus)
             return PaymentOrderReviewResult.AlreadyReviewed;
+        if (order.CreatedAtUtc <= reviewedAtUtc.AddMinutes(-PaymentOrder.PaymentWindowMinutes))
+        {
+            _context.PaymentOrders.Remove(order);
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return PaymentOrderReviewResult.Expired;
+        }
 
         User? user = null;
         if (status == PaymentOrder.PaidStatus)
@@ -184,6 +216,7 @@ public sealed class PaymentOrderRepository : IPaymentOrderRepository
             TransferContent = order.TransferContent,
             Status = order.Status,
             CreatedAtUtc = order.CreatedAtUtc,
+            ExpiresAtUtc = order.CreatedAtUtc.AddMinutes(PaymentOrder.PaymentWindowMinutes),
             PaidAtUtc = order.PaidAtUtc,
             ReviewNote = order.ReviewNote
         });

@@ -44,6 +44,9 @@ public sealed class PaymentServiceTests
         Assert.Equal(PaymentOrder.PendingStatus, createdOrder.Status);
         Assert.StartsWith("EL", createdOrder.TransferContent);
         Assert.Equal(18, createdOrder.TransferContent.Length);
+        Assert.Equal(
+            TimeSpan.FromMinutes(10),
+            result.ExpiresAtUtc - result.CreatedAtUtc);
     }
 
     [Fact]

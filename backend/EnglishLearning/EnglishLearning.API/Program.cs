@@ -176,6 +176,7 @@ builder.Services.AddHttpClient<ITranslationGradingService, GeminiTranslationGrad
     client => client.Timeout = TimeSpan.FromSeconds(geminiTimeoutSeconds));
 builder.Services.AddSingleton<SpeakingGradingQueue>();
 builder.Services.AddHostedService<SpeakingGradingWorker>();
+builder.Services.AddHostedService<PaymentOrderExpiryWorker>();
 
 
 

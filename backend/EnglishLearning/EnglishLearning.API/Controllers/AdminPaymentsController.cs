@@ -72,6 +72,7 @@ public sealed class AdminPaymentsController : ControllerBase
             {
                 PaymentOrderReviewResult.Updated => NoContent(),
                 PaymentOrderReviewResult.NotFound => NotFound(new { message = "Không tìm thấy đơn thanh toán." }),
+                PaymentOrderReviewResult.Expired => StatusCode(StatusCodes.Status410Gone, new { message = "Đơn thanh toán đã hết hạn sau 10 phút và đã bị xóa." }),
                 PaymentOrderReviewResult.UserNotFound => NotFound(new { message = "Không tìm thấy người dùng của đơn thanh toán." }),
                 PaymentOrderReviewResult.AlreadyReviewed => Conflict(new { message = "Đơn thanh toán đã được xử lý." }),
                 _ => StatusCode(StatusCodes.Status500InternalServerError)

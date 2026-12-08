@@ -10,6 +10,7 @@ import {
 export const skills = [
   {
     id: 'listening',
+    premiumSkill: 'LISTENING',
     artwork: {
       background: ['#4e70c9', '#3453ad'],
       badge: '#3759b4',
@@ -26,6 +27,7 @@ export const skills = [
   },
   {
     id: 'reading',
+    premiumSkill: 'READING',
     artwork: {
       background: ['#32895c', '#27734b'],
       badge: '#608b42',
@@ -42,6 +44,7 @@ export const skills = [
   },
   {
     id: 'writing',
+    premiumSkill: 'WRITING',
     artwork: {
       background: ['#ce6675', '#b44d60'],
       badge: '#ad4357',
@@ -58,6 +61,7 @@ export const skills = [
   },
   {
     id: 'speaking',
+    premiumSkill: 'SPEAKING',
     artwork: {
       background: ['#cf6c32', '#b55828'],
       badge: '#c4692d',

@@ -1,14 +1,91 @@
 import SkillCard from './SkillCard'
 import { skills } from '../../data/skills'
 import { useNavigate } from 'react-router-dom'
-import { getAuthenticatedToken } from '../../services/authApi'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Crown, X } from 'lucide-react'
+import { getAuthenticatedToken, subscribeAuth } from '../../services/authApi'
+import { getMyPaymentOverview } from '../../services/paymentApi'
 import './HeroClouds.css'
+
+function UpgradeDialog({ skill, onClose, onUpgrade }) {
+  const dialogRef = useRef(null)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    dialog.showModal()
+    return () => {
+      if (dialog.open) dialog.close()
+    }
+  }, [])
+
+  return (
+    <dialog
+      ref={dialogRef}
+      onClose={(event) => {
+        if (!event.currentTarget.open) onClose()
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close()
+      }}
+      aria-labelledby="skill-upgrade-title"
+      aria-describedby="skill-upgrade-description"
+      className="fixed inset-0 m-auto w-[min(100%-32px,440px)] rounded-[16px] border-4 border-black bg-white p-6 text-center text-[#111] shadow-[8px_8px_0_#000] backdrop:bg-black/60 sm:p-8"
+    >
+      <button type="button" onClick={() => dialogRef.current?.close()} aria-label="Đóng" className="absolute right-4 top-4 rounded-full p-1 hover:bg-slate-100">
+        <X size={22} />
+      </button>
+      <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-xl border-[3px] border-black bg-[#ffc83d]">
+        <Crown size={30} aria-hidden="true" />
+      </div>
+      <h2 id="skill-upgrade-title" className="text-2xl font-black">Mở khóa {skill.title}</h2>
+      <p id="skill-upgrade-description" className="mt-3 text-sm font-semibold leading-relaxed text-slate-600">
+        Gói hiện tại chưa bao gồm kỹ năng này hoặc đã hết hạn. Chọn gói Premium phù hợp để tiếp tục học.
+      </p>
+      <button type="button" onClick={onUpgrade} className="mt-6 w-full rounded-lg border-[3px] border-black bg-[#ffc83d] px-5 py-3 font-black shadow-[3px_3px_0_#000] transition-transform hover:-translate-y-0.5">
+        Xem các gói Premium
+      </button>
+    </dialog>
+  )
+}
 
 function SkillCards({ onOpenReadingModal, onMascotSmile }) {
   const navigate = useNavigate()
+  const token = useSyncExternalStore(subscribeAuth, getAuthenticatedToken, () => null)
+  const [attempt, setAttempt] = useState(0)
+  const [access, setAccess] = useState(null)
+  const [upgradeSkill, setUpgradeSkill] = useState(null)
+
+  useEffect(() => {
+    if (!token) return undefined
+
+    const controller = new AbortController()
+    getMyPaymentOverview({ signal: controller.signal })
+      .then((overview) => {
+        setAccess({ token, attempt, status: 'ready', overview })
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setAccess({ token, attempt, status: 'error', message: error.message })
+        }
+      })
+    return () => controller.abort()
+  }, [token, attempt])
+
+  const currentAccess = access?.token === token && access?.attempt === attempt ? access : null
+  const isLocked = (skill) => Boolean(skill.premiumSkill && (
+    !token || (currentAccess?.status === 'ready' &&
+      !currentAccess.overview.isAdmin && !currentAccess.overview.allowedSkills?.includes(skill.premiumSkill))
+  ))
 
   const handleSkillClick = (skill) => {
-    if (!getAuthenticatedToken()) {
+    if (isLocked(skill)) {
+      setUpgradeSkill(skill)
+      return
+    }
+
+    if (skill.premiumSkill && token && currentAccess?.status !== 'ready') return
+
+    if (!token) {
       navigate('/login', { state: { from: skill.path } })
       return
     }
@@ -38,17 +115,38 @@ function SkillCards({ onOpenReadingModal, onMascotSmile }) {
         ))}
       </div>
       <div className="relative z-10 mx-auto max-w-[1300px] px-4 md:px-8">
+        {token && !currentAccess && (
+          <p role="status" className="mb-4 text-center text-sm font-bold text-white">Đang kiểm tra gói học...</p>
+        )}
+        {token && currentAccess?.status === 'error' && (
+          <div role="alert" className="mb-4 text-center text-sm font-bold text-white">
+            Không thể kiểm tra gói học: {currentAccess.message}{' '}
+            <button type="button" onClick={() => setAttempt((value) => value + 1)} className="underline">Thử lại</button>
+          </div>
+        )}
         <div className=" grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6 lg:gap-5">
           {skills.map((skill) => (
             <SkillCard
               key={skill.title}
               skill={skill}
+              locked={isLocked(skill)}
               EventOnClick={handleSkillClick}
               onMouseEnter={() => onMascotSmile(true)}
               onMouseLeave={() => onMascotSmile(false)}
             />
           ))}
         </div>
+        {upgradeSkill && (
+          <UpgradeDialog
+            skill={upgradeSkill}
+            onClose={() => setUpgradeSkill(null)}
+            onUpgrade={() => {
+              setUpgradeSkill(null)
+              if (token) navigate('/premium')
+              else navigate('/login', { state: { from: '/premium' } })
+            }}
+          />
+        )}
       </div>
     </section>
   )
