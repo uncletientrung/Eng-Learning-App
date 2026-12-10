@@ -1,16 +1,19 @@
-import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import {useEffect, useMemo, useState} from "react";
+import {ArrowLeft, ArrowUpRight, Pencil, Plus, RefreshCw, Search, Trash2, X} from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { getReadingTests } from "../../../services/readingAdminApi";
 import * as readingAdminApi from "../../../services/readingAdminApi";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 
 const PAGE_SIZE = 5;
+const LEVELS = ["EASY", "MEDIUM", "HARD"];
 
 export default function AdminReadingTestDetailPage() {
   const { testId } = useParams();
   const location = useLocation();
   const [test, setTest] = useState(null);
+  const [search, setSearch] = useState("");
+  const [levelFilter, setLevelFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice || "");
@@ -38,11 +41,23 @@ export default function AdminReadingTestDetailPage() {
   }, [testId, refreshVersion]);
 
   const exercises = [...(test?.readingExercises ?? [])].sort((a, b) => Number(a.passage) - Number(b.passage));
+  const filtered = useMemo(() => {
+    return exercises.filter((exercise) => {
+      const matchSearch = String(exercise.title ?? "")
+          .toLocaleLowerCase("vi")
+          .includes(search.trim().toLocaleLowerCase("vi"));
 
+      const matchLevel =
+          !levelFilter ||
+          exercise.level?.toUpperCase() === levelFilter;
+
+      return matchSearch && matchLevel;
+    });
+  }, [exercises, search, levelFilter]);
   // --- LOGIC PHÂN TRANG ---
-  const totalPages = Math.max(1, Math.ceil(exercises.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
-  const paginatedExercises = exercises.slice(
+  const paginatedExercises = filtered.slice(
       (currentPage - 1) * PAGE_SIZE,
       currentPage * PAGE_SIZE
   );
@@ -87,13 +102,13 @@ export default function AdminReadingTestDetailPage() {
                     className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold hover:bg-slate-50">
               <RefreshCw size={14} /> Làm mới
             </button>
-            <Link
+            {test && exercises.length < 3 && <Link
                 to={`/admin/reading/${testId}/exercises/create`}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#4f7cf7] px-4 py-2 text-xs font-bold text-white no-underline hover:bg-[#3d68d8]"
             >
               <Plus size={16} />
               Thêm Passage
-            </Link>
+            </Link>}
           </div>
         </div>
 
@@ -105,10 +120,38 @@ export default function AdminReadingTestDetailPage() {
             <h2 className="text-sm font-black">Danh sách Reading Exercise</h2>
             <p className="mt-1 text-xs text-slate-500">Sau khi tạo Passage, chọn “Quản lý câu hỏi” để thêm câu hỏi và đáp án.</p>
           </div>
+          <div className="m-4 flex flex-wrap items-center gap-3">
+            <label className="relative max-w-lg min-w-[230px] flex-1">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                  value={search}
+                  onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+                  placeholder="Tìm kiếm tên passage Reading..."
+                  className="min-h-10 w-full rounded-xl border border-[#e4e7ed] bg-white py-2 pl-10 pr-3 text-xs outline-none focus:border-[#4f7cf7]"
+              />
+            </label>
+            <select
+                value={levelFilter}
+                onChange={(e) => {
+                  setLevelFilter(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="Lọc theo độ khó"
+                className="min-h-10 min-w-[150px] cursor-pointer rounded-xl border border-[#e4e7ed] bg-white px-3 text-xs font-semibold text-[#1b1d22] outline-none focus:border-[#4f7cf7]"
+            >
+              <option value="">Tất cả độ khó</option>
 
+              {LEVELS.map((level) => (
+                  <option key={level} value={level}>
+                    {level}
+                  </option>
+              ))}
+            </select>
+
+          </div>
           {loading ? <div className="p-10 text-center text-xs text-slate-500">Đang tải Passage...</div>
               : !test ? <div className="p-10 text-center text-xs text-slate-500">Không tìm thấy Reading Test #{testId}.</div>
-                  : !exercises.length ? <div className="p-10 text-center text-xs text-slate-500">Chưa có Passage. Bấm “Thêm Passage” để bắt đầu.</div>
+                  : !filtered.length ? <div className="p-10 text-center text-xs text-slate-500">Chưa có Passage. Bấm “Thêm Passage” để bắt đầu.</div>
                       : (
                           <>
                             <div className="overflow-x-auto">

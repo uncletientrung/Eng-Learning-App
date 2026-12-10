@@ -4,12 +4,14 @@ import { ArrowLeft, BookOpen, Save } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { createReadingTest } from "../../../services/readingAdminApi";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
-
+import { uploadTestImage } from "../../../services/testImageUpload.js";
 export default function AdminReadingTestFormPage() {
   const navigate = useNavigate();
 
   const [title, setTitle] = useState("");
   const [level, setLevel] = useState("");
+  const [imageFile, setImageFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -22,9 +24,14 @@ export default function AdminReadingTestFormPage() {
     setError("");
 
     try {
+      const imageUrl = await uploadTestImage(
+          imageFile,
+          "reading"
+      );
       const createdTest = await createReadingTest({
         title: title.trim(),
         level: level,
+        image_url: imageUrl
       });
 
       if (!createdTest?.id) {
@@ -117,7 +124,47 @@ export default function AdminReadingTestFormPage() {
                 </select>
               </div>
             </div>
+            {/* IMAGE */}
+            <div className="mb-5">
+              <label className="mb-2 block text-[11px] font-extrabold text-[#1b1d22]">
+                Hình ảnh đề thi
+              </label>
 
+              <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={saving}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+
+                    if (!file) return;
+
+                    if (file.size > 5 * 1024 * 1024) {
+                      setError("Hình ảnh không được vượt quá 5MB");
+                      e.target.value = "";
+                      return;
+                    }
+
+                    setImageFile(file);
+                    setError("");
+                  }}
+                  className="w-full rounded-[10px] border border-[#e4e7ed] p-3 text-xs"
+              />
+
+              {previewUrl && (
+                  <div className="mt-3">
+                    <img
+                        src={previewUrl}
+                        alt="Hình ảnh đề thi"
+                        className="h-[180px] w-[280px] rounded-xl border border-[#e4e7ed] object-cover"
+                    />
+                  </div>
+              )}
+
+              <p className="mt-2 text-[11px] text-[#6b7080]">
+                Hỗ trợ JPG, PNG, WEBP. Tối đa 5MB.
+              </p>
+            </div>
 
             {/* ERROR */}
             {error && (

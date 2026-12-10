@@ -29,8 +29,11 @@ export default function AdminReadingExercisePage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice ?? "");
   const [search, setSearch] = useState("");
+  const [levelFilter, setLevelFilter] = useState("");
   const [page, setPage] = useState(1);
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const [imageFile, setImageFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
 
   // Chỉnh sửa Reading Test
   const [editingTest, setEditingTest] = useState(null);
@@ -42,12 +45,21 @@ export default function AdminReadingExercisePage() {
   const [deletingTest, setDeletingTest] = useState(null);
   const [deleteError, setDeleteError] = useState("");
   const [deleting, setDeleting] = useState(false);
+  useEffect(() => {
+    if (!imageFile) {
+      setPreviewUrl("");
+      return;
+    }
 
+    const url = URL.createObjectURL(imageFile);
+    setPreviewUrl(url);
+
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError("");
-
     getReadingTests(controller.signal)
         .then((data) => {
           if (!controller.signal.aborted) {
@@ -66,14 +78,19 @@ export default function AdminReadingExercisePage() {
     return () => controller.abort();
   }, [refreshVersion]);
 
-  const filtered = useMemo(
-      () => tests.filter((test) =>
-          String(test.title ?? "")
-              .toLocaleLowerCase("vi")
-              .includes(search.trim().toLocaleLowerCase("vi"))
-      ),
-      [tests, search]
-  );
+  const filtered = useMemo(() => {
+    return tests.filter((test) => {
+      const matchSearch = String(test.title ?? "")
+          .toLocaleLowerCase("vi")
+          .includes(search.trim().toLocaleLowerCase("vi"));
+
+      const matchLevel =
+          !levelFilter ||
+          test.level?.toUpperCase() === levelFilter;
+
+      return matchSearch && matchLevel;
+    });
+  }, [tests, search, levelFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -189,13 +206,23 @@ export default function AdminReadingExercisePage() {
                 className="min-h-10 w-full rounded-xl border border-[#e4e7ed] bg-white py-2 pl-10 pr-3 text-xs outline-none focus:border-[#4f7cf7]"
             />
           </label>
-          <button
-              type="button"
-              onClick={() => setRefreshVersion((v) => v + 1)}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e4e7ed] bg-white px-4 text-xs font-bold hover:bg-slate-50"
+          <select
+              value={levelFilter}
+              onChange={(e) => {
+                setLevelFilter(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Lọc theo độ khó"
+              className="min-h-10 min-w-[150px] cursor-pointer rounded-xl border border-[#e4e7ed] bg-white px-3 text-xs font-semibold text-[#1b1d22] outline-none focus:border-[#4f7cf7]"
           >
-            <RefreshCw size={15} /> Làm mới
-          </button>
+            <option value="">Tất cả độ khó</option>
+
+            {LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  {level}
+                </option>
+            ))}
+          </select>
         </div>
 
         <section className="overflow-hidden rounded-2xl border border-[#e4e7ed] bg-white shadow-[0_7px_22px_#17203308]">

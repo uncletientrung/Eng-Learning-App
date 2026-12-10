@@ -1,49 +1,120 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Navbar from '../../components/layout/Navbar.jsx'; // Đảm bảo đường dẫn này đúng với project của bạn
-import QuestionTestCard from '../../components/sections/listening/QuestionTestCard.jsx';
-import LibraryArchive from '../../components/sections/listening/LibraryArchive.jsx';
-import { CAMBRIDGE_10_TESTS, LIBRARY_ARCHIVES } from '../../data/listeningTests';
-import Pagination from "../../components/layout/Pagination.jsx";
-import ListeningTestList from "../../components/sections/listening/ListeningTestList.jsx";
+import { ArrowLeft, Headphones, Search } from 'lucide-react';
+import Navbar from '../../components/layout/Navbar.jsx';
+import Pagination from '../../components/layout/Pagination.jsx';
+import ListeningQuestionTypeFilter from '../../components/sections/listening/ListeningQuestionTypeFilter.jsx';
+import ListeningTestCard from '../../components/sections/listening/ListeningTestCard.jsx';
 
-const ListeningPage = () => {
+const BASE = (import.meta.env.VITE_BACKEND_ENDPOINT || 'http://localhost:5167').replace(/\/+$/, '');
+const normalizeType = type => {
+    const key = String(type ?? '').trim().toLowerCase().replace(/[\s_-]+/g, '-');
+    if (key === 'multiple-choice') return 'Multiple-Choice';
+    if (key === 'note-completion' || key === 'fill-in-blank') return 'Note-Completion';
+    if (key === 'note-completion-part-4' || key === 'note-completion-part4') return 'Note-Completion-Part-4';
+    return key;
+};
+
+const getTypes = test => [...new Set((test.listeningExercises ?? []).flatMap(
+    exercise => (exercise.listeningQuestions ?? []).map(q => normalizeType(q.questionType))
+).filter(Boolean))];
+
+export default function ListeningLibrary() {
+    const [listeningTests, setListeningTests] = useState([]);
+    const [selectedTypes, setSelectedTypes] = useState([]);
+    const [search, setSearch] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const pageSize = 6;
+
+    useEffect(() => {
+        const controller = new AbortController();
+        async function fetchData() {
+            try {
+                const response = await fetch(`${BASE}/api/listening-tests`, { signal: controller.signal });
+                if (!response.ok) throw new Error('Không thể lấy danh sách Listening Test.');
+                const data = await response.json();
+                if (!controller.signal.aborted) setListeningTests(Array.isArray(data) ? data : data?.items ?? []);
+            } catch (err) {
+                if (!controller.signal.aborted) setError(err.message);
+            } finally {
+                if (!controller.signal.aborted) setLoading(false);
+            }
+        }
+        fetchData();
+        return () => controller.abort();
+    }, []);
+
+    const changeSelectedTypes = updater => {
+        setSelectedTypes(updater);
+        setCurrentPage(1);
+    };
+
+    const filteredTests = listeningTests.filter(test => (
+        (selectedTypes.length === 0 || getTypes(test).some(type => selectedTypes.includes(type))) &&
+        (!search.trim() || String(test.title ?? '').toLowerCase().includes(search.trim().toLowerCase()))
+    ));
+    const paginatedTests = filteredTests.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
     return (
-        <div className="min-h-screen bg-white font-sans w-full overflow-x-clip relative">
+        <div className="min-h-screen bg-[#fafbfc] relative flex flex-col font-sans overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-[500px] bg-gradient-to-b from-[#6a8042]/5 to-transparent pointer-events-none" />
+            <div className="absolute top-[-200px] right-[-200px] w-[600px] h-[600px] bg-[#fffadd]/40 rounded-full blur-[120px] pointer-events-none" />
             <Navbar />
-
-            {/* Background blurs */}
-            <div className="absolute top-0 inset-x-0 h-96 bg-[#f5eed0]/30 pointer-events-none fade-out-bottom -z-10"></div>
-            <div className="absolute top-[20%] right-[-10%] w-[400px] h-[400px] bg-[#e8dfb0]/20 rounded-full blur-[100px] -z-10"></div>
-
-            {/* MAIN CONTENT */}
-            <main className="max-w-6xl mx-auto px-6 py-28 relative z-10 w-full">
-
-                {/* HEADER TITLE SECTION */}
-                <div className="mb-10 text-center md:text-left">
-                    <div className="inline-flex items-center justify-center space-x-2 bg-[#fffadd] text-[#4a592e] px-4 py-2 rounded-full mb-4 border border-[#f5eed0]">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-book-headphones w-5 h-5" aria-hidden="true">
-                            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"></path>
-                            <path d="M8 12v-2a4 4 0 0 1 8 0v2"></path>
-                            <circle cx="15" cy="12" r="1"></circle>
-                            <circle cx="9" cy="12" r="1"></circle>
-                        </svg>
-                        <span className="font-black text-[10px] uppercase tracking-[2px]">Listening Practice Hub</span>
-                    </div>
-                    <h1 className="text-4xl md:text-5xl font-black text-[#1e3006] mb-4 tracking-tight leading-tight">IELTS <span className="text-[#5a6d38]">Listening</span></h1>
-                    <p className="text-slate-500 text-lg max-w-2xl font-medium">Luyện nghe chép chính tả IELTS Listening với dữ liệu đề thi Cambridge mới nhất. Rèn luyện kỹ năng bắt âm và tránh sai sót.</p>
-
-
+            <main className="flex-grow pt-36 pb-20 px-4 md:px-8 max-w-7xl mx-auto w-full z-10 relative">
+                <div className="mb-6">
+                    <Link to="/" className="inline-flex items-center text-sm font-bold text-slate-400 hover:text-[#5a6d38] transition-colors group">
+                        <ArrowLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
+                        Quay lại chọn kỹ năng
+                    </Link>
                 </div>
-
-                {/* CAMBRIDGE FULL TESTS */}
-               <ListeningTestList/>
-
-
-            
-
+                <header className="mb-10">
+                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                        <div>
+                            <div className="inline-flex items-center gap-2 bg-[#fffadd] text-[#4a592e] px-3 py-1.5 rounded-xl mb-4 border border-[#fffadd]">
+                                <Headphones className="w-3.5 h-3.5" />
+                                <span className="font-black text-[9px] uppercase tracking-[0.2em]">IELTS Listening Practice</span>
+                            </div>
+                            <h1 className="text-4xl md:text-5xl font-black text-slate-900 mb-3 tracking-tight leading-tight">Luyện Listening</h1>
+                            <p className="text-slate-400 font-medium text-lg max-w-lg">Luyện tập kĩ năng Listening thông qua các bộ đề bám sát thực tế</p>
+                        </div>
+                    </div>
+                </header>
+                <ListeningQuestionTypeFilter
+                    selectedTypes={selectedTypes}
+                    setSelectedTypes={changeSelectedTypes}
+                />
+                <div className="flex flex-col md:flex-row gap-4 mb-8">
+                    <div className="relative w-full md:w-72 shrink-0">
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300" />
+                        <input type="text" aria-label="Tìm bài listening" placeholder="Tìm bài listening..." value={search} onChange={e => { setSearch(e.target.value); setCurrentPage(1); }} className="w-full pl-11 pr-4 py-2.5 bg-white border border-slate-100 rounded-xl text-sm font-medium text-slate-700 placeholder:text-slate-300 focus:outline-none focus:border-[#d1d590] focus:ring-2 focus:ring-[#fffadd] transition-all" />
+                    </div>
+                </div>
+                {loading ? (
+                    <p role="status" className="py-12 text-center text-sm text-slate-400">Đang tải đề Listening...</p>
+                ) : error ? (
+                    <p role="alert" className="py-12 text-center text-sm text-red-600">{error}</p>
+                ) : filteredTests.length === 0 ? (
+                    <p className="py-12 text-center text-sm text-slate-400">Không tìm thấy đề Listening phù hợp.</p>
+                ) : (
+                    <>
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                            {paginatedTests.map(test => (
+                                <ListeningTestCard
+                                    key={test.id}
+                                    testId={test.id}
+                                    title={test.title}
+                                    level={test.level}
+                                    image_url={test.image_url}
+                                    listeningExercise={test.listeningExercises}
+                                />
+                            ))}
+                        </div>
+                        <Pagination currentPage={currentPage} totalItems={filteredTests.length} pageSize={pageSize} onPageChange={setCurrentPage} />
+                    </>
+                )}
             </main>
         </div>
     );
-};
-
-export default ListeningPage;
+}

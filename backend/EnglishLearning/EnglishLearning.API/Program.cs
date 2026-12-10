@@ -124,6 +124,12 @@ builder.Services.AddScoped<IReadingQuestionOptionRepository, ReadingQuestionOpti
 builder.Services.AddScoped<IReadingFillBlankRepository, ReadingFillBlankRepository>();
 builder.Services.AddScoped<IUserReadingAttemptRepository, UserReadingAttemptRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IListeningTestRepository,ListeningTestRepository>();
+builder.Services.AddScoped<IListeningExerciseRepository,ListeningExerciseRepository>();
+builder.Services.AddScoped<IListeningQuestionRepository,ListeningQuestionRepository>();
+builder.Services.AddScoped<IListeningQuestionOptionRepository,ListeningQuestionOptionRepository>();
+builder.Services.AddScoped<IListeningFillBlankRepository,ListeningFillBlankRepository>();
+builder.Services.AddScoped<IUserListeningAttemptRepository,UserListeningAttemptRepository>();
 // Đăng ký Service
 builder.Services.AddScoped<
     IWritingExerciseService,
@@ -151,6 +157,13 @@ builder.Services.AddScoped<IReadingFillBlankService, ReadingFillBlankService>();
 builder.Services.AddScoped<IUserReadingAttemptService, UserReadingAttemptService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<IListeningTestService, ListeningTestService>();
+builder.Services.AddScoped<IListeningExerciseService, ListeningExerciseService>();
+builder.Services.AddScoped<IListeningQuestionService, ListeningQuestionService>();
+builder.Services.AddScoped<IListeningQuestionOptionService, ListeningQuestionOptionService>();
+builder.Services.AddScoped<IListeningFillBlankService, ListeningFillBlankService>();
+builder.Services.AddScoped<IUserListeningAttemptService, UserListeningAttemptService>();
+
 var geminiTimeoutSeconds = builder.Configuration.GetValue(
     "Gemini:TimeoutSeconds",
     60);

@@ -11,6 +11,9 @@ public class ReadingTest
     [Column("Reading_Test_title")]
     public string Title { get; set; }
     
+    [StringLength(255)]
+    [Column("image_url")]
+    public string? ImageUrl { get; set; }
     [Required, StringLength(255)]
     public string Level { get; set; } = string.Empty;
     

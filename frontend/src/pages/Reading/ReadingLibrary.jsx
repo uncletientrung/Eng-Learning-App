@@ -15,7 +15,13 @@ const ReadingLibrary = () => {
     const pageSize = 6; // Mỗi trang 6 bài Reading
     useEffect(() => {
        const fetchdata = async () =>{
-           const response = await fetch("http://localhost:5167/api/reading-tests");
+           const token = sessionStorage.getItem("accessToken");
+           const response = await fetch("http://localhost:5167/api/reading-tests",
+               {
+                   headers:{
+                       Authorization: `Bearer ${token}`
+                   }
+               });
            const data = await response.json();
            setReadingtests(data);
        }

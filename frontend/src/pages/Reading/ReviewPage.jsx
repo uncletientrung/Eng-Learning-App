@@ -16,7 +16,12 @@ const ReviewPage = ({
     const [attempts, setAttempts] = useState(null);
     useEffect(() => {
         const fetchData = async () => {
-            const response = await fetch(`http://localhost:5167/api/users/1/reading-attempts/${submissionid}`)
+            const token = sessionStorage.getItem("accessToken");
+            const response = await fetch(`http://localhost:5167/api/users/1/reading-attempts/${submissionid}`,{
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            })
             const data = await response.json();
             setAttempts(data)
         }

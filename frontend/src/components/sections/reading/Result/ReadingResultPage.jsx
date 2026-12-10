@@ -1,8 +1,8 @@
 import ResultLayout from "./ResultLayout";
-import ResultHeader from "./ResultHeader";
+import ResultHeader from "../../ResultHeader.jsx";
 import ResultHero from "./ResultHero";
 import ScoreCard from "../../../ui/ScoreCard.jsx";
-import QuestionTypeTable from "./QuestionTypeTable";
+import QuestionTypeTable from "../../QuestionTypeTable.jsx";
 import {useNavigate, useParams} from "react-router-dom";
 import {useEffect, useState} from "react";
 
@@ -53,8 +53,14 @@ const ReadingResultPage = ({
     };
 
     useEffect(() => {
+        const token = sessionStorage.getItem("accessToken");
         const fetchdata = async () => {
-            const response = await fetch(`http://localhost:5167/api/users/1/reading-attempts/${submissionid}`)
+            const response = await fetch(`http://localhost:5167/api/users/1/reading-attempts/${submissionid}`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                })
             const data = await response.json();
             setAttempt(data)
         }

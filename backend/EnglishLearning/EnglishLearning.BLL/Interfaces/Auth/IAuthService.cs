@@ -7,7 +7,5 @@ public interface IAuthService
     Task<UserResponseDTO> RegisterAsync(RegisterRequestDTO request);
     Task<LoginResponseDTO> LoginAsync(LoginRequestDTO request,CancellationToken cancellationToken);
     Task<LoginResponseDTO> GoogleLoginAsync(GoogleLoginRequestDTO request, CancellationToken cancellationToken);
-    /*
-    Task<LoginResponseDTO> LinkAccount(LinkAccountRequestDTO request, CancellationToken cancellationToken);
-*/
+    Task<LoginResponseDTO> LinkAccount(LinkAccountRequestDTO request, string GoogleId,CancellationToken cancellationToken);
 }

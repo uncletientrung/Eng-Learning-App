@@ -52,6 +52,7 @@ public class ListeningTestRepository : IListeningTestRepository
 
         test.Title = listeningTest.Title;
         test.Level = listeningTest.Level;
+        test.ImageUrl = listeningTest.ImageUrl;
 
         _context.ListeningTests.Update(test);
         await _context.SaveChangesAsync();

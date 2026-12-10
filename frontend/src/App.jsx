@@ -30,6 +30,16 @@ import QuickNavigation from "./components/layout/QuickNavigation";
 import ReadingExamPage from "./pages/Reading/ReadingExamPage.jsx";
 import CallBackGooglePage from "./pages/Login/CallBackGooglePage.jsx";
 import LinkAccountPage from "./pages/Login/LinkAccountPage.jsx";
+import AdminListeningExercisePage from "./pages/Admin/listening/AdminListeningExercisePage.jsx";
+import AdminReadingExerciseEditPage from "./pages/Admin/reading/AdminReadingExerciseEditPage.jsx";
+import AdminListeningTestFormPage from "./pages/Admin/listening/AdminListeningTestFormPage.jsx";
+import AdminListeningTestDetailPage from "./pages/Admin/listening/AdminListeningTestDetailPage.jsx";
+import AdminListeningExerciseFormPage from "./pages/Admin/listening/AdminListeningExerciseFormPage.jsx";
+import AdminListeningExerciseEditPage from "./pages/Admin/listening/AdminListeningExerciseEditPage.jsx";
+import AdminListeningQuestionFormPage from "./pages/Admin/listening/AdminListeningQuestionFormPage.jsx";
+import AdminListeningExerciseDetailPage from "./pages/Admin/listening/AdminListeningExerciseDetailPage.jsx";
+import AdminListeningQuestionEditPage from "./pages/Admin/listening/AdminListeningQuestionEditPage.jsx";
+import AdminReadingSubmissionsPage from "./pages/Admin/reading/AdminReadingSubmissionsPage.jsx";
 
 const VocabularyDashboard = lazy(() => import('./pages/Vocabulary/VocabularyDashboard'))
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout"))
@@ -115,6 +125,7 @@ function App() {
             <Route path="topics/:id/edit" element={<AdminTopicFormPage />} />
             <Route path="topics/:id" element={<AdminTopicDetailPage />} />
             <Route path="reading" element={<AdminReadingPage />} />
+            <Route path="reading/submissions" element={<AdminReadingSubmissionsPage/>}/>
             <Route path="grammar" element={<AdminGrammarPage />} />
             <Route path="grammar/lessons/new" element={<AdminGrammarLessonPage />} />
             <Route path="grammar/lessons/:id" element={<AdminGrammarLessonPage />} />
@@ -122,8 +133,17 @@ function App() {
             <Route path="reading/create" element={<AdminReadingTestFormPage />} />
             <Route path="reading/:testId/exercises/create" element={<AdminReadingExerciseFormPage />} />
             <Route path="reading/:testId/exercises/:exerciseId" element={<AdminReadingExerciseDetailPage />} />
+            <Route path="reading/:testId/exercises/:exerciseId/edit" element={<AdminReadingExerciseEditPage />} />
             <Route path="reading/:testId/exercises/:exerciseId/questions/create" element={<AdminReadingQuestionFormPage />} />
             <Route path="reading/:testId/exercises/:exerciseId/questions/:questionId/edit" element={<AdminReadingQuestionEditPage/>} />
+            <Route path="listening" element={<AdminListeningExercisePage />} />
+            <Route path="listening/create" element={<AdminListeningTestFormPage/>}/>
+            <Route path="listening/:testId" element={<AdminListeningTestDetailPage/>}/>
+            <Route path="listening/:testId/exercises/create" element={<AdminListeningExerciseFormPage/>}/>
+            <Route path="listening/:testId/exercises/:exerciseId/edit" element={<AdminListeningExerciseEditPage/>}/>
+            <Route path="listening/:testId/exercises/:exerciseId" element={<AdminListeningExerciseDetailPage/>}/>
+            <Route path="listening/:testId/exercises/:exerciseId/questions/create" element={<AdminListeningQuestionFormPage/>}/>
+            <Route path="listening/:testId/exercises/:exerciseId/questions/:questionId/edit" element={<AdminListeningQuestionEditPage/>}/>
           </Route>
         </Route>
       </Route>

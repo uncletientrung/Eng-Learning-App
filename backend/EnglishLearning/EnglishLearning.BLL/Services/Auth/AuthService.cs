@@ -155,7 +155,7 @@ public class AuthService : IAuthService
         return GenerateLoginResponse(user);
     }
 
-    /*public async Task<LoginResponseDTO> LinkAccount(LinkAccountRequestDTO request,CancellationToken cancellationToken)
+    public async Task<LoginResponseDTO> LinkAccount(LinkAccountRequestDTO request,string GoogleId,CancellationToken cancellationToken)
     {
         var user = await _userRepository.GetByEmailAsync(request.email);
         if (user == null)
@@ -169,14 +169,16 @@ public class AuthService : IAuthService
         }
         Console.WriteLine("email: " + request.email);
         Console.WriteLine("password:" + request.password);
+        user.googleId = GoogleId;
+        await _userRepository.UpdateAsync(user);
         return GenerateLoginResponse(user);
-    }*/
+    }
         
     
     private LoginResponseDTO GenerateLoginResponse(User user)
     {
         var expiresAt = DateTime.UtcNow.AddMinutes(
-            _configuration.GetValue<int>("Jwt:ExpirationMinutes", 60));
+            _configuration.GetValue<int>("Jwt:ExpirationMinutes", 300));
 
         var claims = new[]
         {

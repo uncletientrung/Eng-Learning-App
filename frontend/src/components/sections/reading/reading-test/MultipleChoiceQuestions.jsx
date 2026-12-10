@@ -83,27 +83,28 @@ const MultipleChoiceQuestions = ({
                     const multiple = /\b(?:choose|select)\s+two\b/i.test(
                         q.questionText || ''
                     );
-                    const option = q.readingQuestionOptions ?? [];
-
                     const getOptionText = (key) =>
-                        option.find(opt => opt.optionKey === key)?.optionText ?? key;
+                        options.find(opt => opt.optionKey === key)?.optionText ?? key;
+
                     const selected = answers[q.id];
 
-                    const selectedKeys = Array.isArray(selected)
+                    const selectedValues = Array.isArray(selected)
                         ? selected
                         : selected ? [selected] : [];
 
                     const selectOption = (key) => {
+                        const value = getOptionText(key);
+
                         if (!multiple) {
-                            onAnswerChange(q.id, getOptionText(key));
+                            onAnswerChange(q.id, value);
                             return;
                         }
 
-                        const next = selectedKeys.includes(key)
-                            ? selectedKeys.filter((x) => x !== key)
-                            : selectedKeys.length < 2
-                                ? [...selectedKeys, key]
-                                : selectedKeys;
+                        const next = selectedValues.includes(value)
+                            ? selectedValues.filter(x => x !== value)
+                            : selectedValues.length < 2
+                                ? [...selectedValues, value]
+                                : selectedValues;
 
                         onAnswerChange(q.id, next);
                     };
@@ -141,7 +142,7 @@ const MultipleChoiceQuestions = ({
                             <ul className="ml-0 md:ml-9 flex flex-col list-none gap-1">
                                 {options.map((opt) => {
                                     const key = opt.optionKey;
-                                    const checked = selectedKeys.includes(key);
+                                    const checked = selectedValues.includes(opt.optionText);
 
                                     return (
                                         <li key={key}>

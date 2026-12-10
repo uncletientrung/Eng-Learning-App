@@ -1,0 +1,66 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using EnglishLearning.BLL.DTOs;
+using EnglishLearning.BLL.Interfaces;
+using Microsoft.AspNetCore.Mvc;
+
+namespace EnglishLearning.API.Controllers;
+
+[ApiController]
+[Route("api/listening-tests/{testId:int}/listening-exercises")]
+public class ListeningExerciseController : ControllerBase
+{
+    private readonly IListeningExerciseService _service;
+
+    public ListeningExerciseController(IListeningExerciseService service)
+    {
+        _service = service;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll(int testId)
+    {
+        var result = await _service.GetAllAsync(testId);
+        return Ok(result);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetById(int testId, int id)
+    {
+        var result = await _service.GetByIdAsync(id);
+        if (result == null || result.ListeningTestId != testId) return NotFound();
+        return Ok(result);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> AddAsync(int testId, [FromBody] ListeningExerciseDTO request)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        request.ListeningTestId = testId;
+        var result = await _service.AddAsync(request);
+        return CreatedAtAction(nameof(GetById), new { testId, id = result.Id }, result);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> UpdateAsync(int testId, int id, [FromBody] ListeningExerciseDTO request)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var existing = await _service.GetByIdAsync(id);
+        if (existing == null || existing.ListeningTestId != testId) return NotFound();
+        request.ListeningTestId = testId;
+        var result = await _service.UpdateAsync(id, request);
+        if (result == null) return NotFound();
+        return Ok(result);
+    }
+
+    [HttpDelete("{exerciseId:int}")]
+    public async Task<IActionResult> DeleteAsync(int testId, int exerciseId)
+    {
+        var existing = await _service.GetByIdAsync(exerciseId);
+        if (existing == null || existing.ListeningTestId != testId) return NotFound();
+        var result = await _service.DeleteAsync(exerciseId);
+        if (result == null) return NotFound();
+        return Ok(result);
+    }
+}

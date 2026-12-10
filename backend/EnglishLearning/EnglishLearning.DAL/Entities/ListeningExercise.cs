@@ -13,11 +13,11 @@ namespace EnglishLearning.DAL.Entities
         public int Id { get; set; }
 
         [Column("topic_id")]
-        public int TopicId { get; set; }
+        public int? TopicId { get; set; }
         
         [Column("ListeningTest_id")]
         public int ListeningTestId{ get; set; }
-        [Required, StringLength(2)]
+        [Required, StringLength(255)]
         public string Level { get; set; } = string.Empty;
 
         [Required, StringLength(255)]

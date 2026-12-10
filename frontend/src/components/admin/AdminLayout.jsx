@@ -20,7 +20,14 @@ const speakingNavigation = [
   { label: "Quản lý đề Speaking", to: "/admin/speaking", icon: Mic },
   { label: "Bài nộp Speaking", to: "/admin/speaking/submissions", icon: ClipboardList },
 ];
-
+const readingNavigation = [
+  { label: "Quản lý đề Reading", to: "/admin/reading", icon: Mic },
+  { label: "Bài nộp Reading", to: "/admin/reading/submissions", icon: ClipboardList },
+];
+const listeningNavigation = [
+  { label: "Quản lý đề Listening", to: "/admin/listening", icon: Mic },
+  { label: "Bài nộp Listening", to: "/admin/listening/submissions", icon: ClipboardList },
+];
 const adminGridStyle = {
   backgroundImage: `
     linear-gradient(rgba(255,255,255,0.15) 1px, transparent 1px),
@@ -213,6 +220,46 @@ export default function AdminLayout() {
                 );
               })}
             </nav>
+          )}
+          {location.pathname.startsWith("/admin/reading") && (
+              <nav className="mx-auto mb-5 flex w-full max-w-[1440px] gap-1 overflow-x-auto rounded-2xl border-3 border-[#111] bg-white p-1.5" aria-label="Điều hướng quản lý Speaking">
+                {readingNavigation.map(({ label, to, icon: Icon }) => {
+                  const active = to.endsWith("/submissions")
+                      ? location.pathname.startsWith(to)
+                      : !location.pathname.startsWith("/admin/reading/submissions");
+                  return (
+                      <Link
+                          key={to}
+                          to={to}
+                          aria-current={active ? "page" : undefined}
+                          className={`inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[9px] px-4 py-2 text-xs font-extrabold no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7] ${active ? "bg-[#4f7cf7] text-white shadow-[0_3px_8px_#315fc52e]" : "text-[#6b7080] hover:bg-[#f1f3f7] hover:text-[#1b1d22]"}`}
+                      >
+                        <Icon size={16} />
+                        {label}
+                      </Link>
+                  );
+                })}
+              </nav>
+          )}
+          {location.pathname.startsWith("/admin/listening") && (
+              <nav className="mx-auto mb-5 flex w-full max-w-[1440px] gap-1 overflow-x-auto rounded-2xl border-3 border-[#111] bg-white p-1.5" aria-label="Điều hướng quản lý Speaking">
+                {listeningNavigation.map(({ label, to, icon: Icon }) => {
+                  const active = to.endsWith("/submissions")
+                      ? location.pathname.startsWith(to)
+                      : !location.pathname.startsWith("/admin/listening/submissions");
+                  return (
+                      <Link
+                          key={to}
+                          to={to}
+                          aria-current={active ? "page" : undefined}
+                          className={`inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[9px] px-4 py-2 text-xs font-extrabold no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7] ${active ? "bg-[#4f7cf7] text-white shadow-[0_3px_8px_#315fc52e]" : "text-[#6b7080] hover:bg-[#f1f3f7] hover:text-[#1b1d22]"}`}
+                      >
+                        <Icon size={16} />
+                        {label}
+                      </Link>
+                  );
+                })}
+              </nav>
           )}
           <div className="mx-auto w-full max-w-[1440px] rounded-2xl border-3 border-[#111] bg-white p-6 max-[760px]:p-4">
             <Suspense fallback={<div className="grid min-h-[50vh] place-items-center text-sm font-bold text-[#737987]" role="status">Đang mở bài học…</div>}>

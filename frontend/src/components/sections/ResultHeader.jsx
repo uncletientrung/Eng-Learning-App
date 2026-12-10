@@ -1,4 +1,4 @@
-import { IconArrowLeft } from "./icons";
+import { IconArrowLeft } from "./reading/Result/icons.jsx";
 
 const ResultHeader = ({ backHref, onBack }) => (
     <div className="flex items-center justify-between mb-[7vh]">

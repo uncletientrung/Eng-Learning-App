@@ -21,6 +21,7 @@ const navigation = [
   { label: "Dashboard", to: "/admin", icon: LayoutDashboard, end: true },
   { label: "Quản lý Vocabulary", to: "/admin/vocabulary", icon: BookOpen },
   { label: "Quản lý Reading", to: "/admin/reading", icon: Book },
+  { label: "Quản lý Listening", to: "/admin/listening", icon: Book },
   { label: "Quản lý Writing", to: "/admin/writing", icon: FileText },
   { label: "Quản lý Speaking", to: "/admin/speaking", icon: Mic },
   { label: "Quản lý Translation", to: "/admin/translation", icon: Languages },
@@ -32,7 +33,6 @@ const navigation = [
 ];
 
 const comingSoon = [
-  "Quản lý Listening",
 ];
 
 function AdminThemeButton({ dark, onToggle }) {

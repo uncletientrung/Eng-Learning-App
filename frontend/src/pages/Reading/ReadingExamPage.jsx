@@ -13,7 +13,10 @@ const ReadingExamPage = () =>{
 
     useEffect(() => {
         const fetchdata = async () => {
-            const response = await fetch(`http://localhost:5167/api/reading-tests/${examid}`);
+            const token = sessionStorage.getItem("accessToken");
+            const response = await fetch(`http://localhost:5167/api/reading-tests/${examid}`,{
+                headers:{Authorization: `Bearer ${token}`}
+            });
             const data = await response.json();
             setReadingTest(data);
         }

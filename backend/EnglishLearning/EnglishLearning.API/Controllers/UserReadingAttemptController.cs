@@ -60,4 +60,11 @@ public class UserReadingAttemptController : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("/api/reading-attempts/{attemptid:int}")]
+    public async Task<IActionResult> GetByIdAdmin(int attemptid)
+    {
+        var result = await _userReadingAttemptService.GetByIdAsync(attemptid);
+        return Ok(result);
+    }
+
 }

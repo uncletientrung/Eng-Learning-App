@@ -6,7 +6,7 @@ import {
   Eye,
   Pencil,
   Plus,
-  RefreshCw,
+  RefreshCw, Search,
   Trash2,
   X,
 } from "lucide-react";
@@ -24,6 +24,8 @@ const QUESTION_TYPES = [
   { value: "Multiple-Choice", label: "Multiple Choice" },
   { value: "Fill-in-Blank", label: "Fill in the Blank" },
 ];
+const TYPE = ["True-False", "Yes-No", "Multiple-Choice","Fill-in-Blank"];
+
 
 const PAGE_SIZE = 5; // Số câu hỏi trên 1 trang
 
@@ -46,7 +48,8 @@ export default function AdminReadingExerciseDetailPage() {
 
   // State cho Phân trang
   const [page, setPage] = useState(1);
-
+  const [search, setSearch] = useState("");
+  const [levelFilter, setLevelFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState("");
@@ -82,11 +85,31 @@ export default function AdminReadingExerciseDetailPage() {
       () => [...questions].sort((a, b) => Number(a.questionNumber) - Number(b.questionNumber)),
       [questions]
   );
+  const filtered = useMemo(() => {
+    const keyword = search.trim().toLocaleLowerCase("vi");
+
+    return orderedQuestions.filter((question) => {
+      const matchSearch =
+          String(question.questionNumber ?? "")
+              .toLocaleLowerCase("vi")
+              .includes(keyword) ||
+          String(question.questionText ?? "")
+              .toLocaleLowerCase("vi")
+              .includes(keyword);
+
+      const matchLevel =
+          !levelFilter ||
+          question.questionType === levelFilter;
+
+      return matchSearch && matchLevel;
+    });
+  }, [orderedQuestions, search, levelFilter]);
+
 
   // --- LOGIC PHÂN TRANG ---
-  const totalPages = Math.max(1, Math.ceil(orderedQuestions.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages); // Tự động lùi trang nếu xóa hết
-  const paginatedQuestions = orderedQuestions.slice(
+  const paginatedQuestions = filtered.slice(
       (currentPage - 1) * PAGE_SIZE,
       currentPage * PAGE_SIZE
   );
@@ -162,10 +185,38 @@ export default function AdminReadingExerciseDetailPage() {
             <h2 className="text-sm font-black">Danh sách Question ({orderedQuestions.length})</h2>
             <p className="mt-1 text-xs text-slate-500">Quản lý câu hỏi, xem chi tiết hoặc chỉnh sửa nội dung.</p>
           </div>
+          <div className="m-4 flex flex-wrap items-center gap-3">
+            <label className="relative max-w-lg min-w-[230px] flex-1">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                  value={search}
+                  onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+                  placeholder="Tìm kiếm câu hỏi Reading..."
+                  className="min-h-10 w-full rounded-xl border border-[#e4e7ed] bg-white py-2 pl-10 pr-3 text-xs outline-none focus:border-[#4f7cf7]"
+              />
+            </label>
+            <select
+                value={levelFilter}
+                onChange={(e) => {
+                  setLevelFilter(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="Lọc theo loại câu hỏi"
+                className="min-h-10 min-w-[150px] cursor-pointer rounded-xl border border-[#e4e7ed] bg-white px-3 text-xs font-semibold text-[#1b1d22] outline-none focus:border-[#4f7cf7]"
+            >
+              <option value="">Tất cả loại câu hỏi </option>
 
+              {TYPE.map((level) => (
+                  <option key={level} value={level}>
+                    {level}
+                  </option>
+              ))}
+            </select>
+
+          </div>
           {loading ? (
               <div className="p-10 text-center text-xs text-slate-500">Đang tải câu hỏi...</div>
-          ) : !orderedQuestions.length ? (
+          ) : !filtered.length ? (
               <div className="p-10 text-center text-xs text-slate-500">Chưa có câu hỏi trong Passage này.</div>
           ) : (
               <>

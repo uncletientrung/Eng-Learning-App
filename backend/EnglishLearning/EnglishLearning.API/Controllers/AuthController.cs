@@ -98,15 +98,25 @@ public class AuthController : ControllerBase
        return Ok(user);
     }
 
-    /*
     [HttpPost("oauth2/link-account")]
     public async Task<IActionResult> LinkAccount([FromBody] LinkAccountRequestDTO request,CancellationToken cancellationToken)
     {
-        var result = await _authService.LinkAccount(request,cancellationToken);
+        var temp = await HttpContext.AuthenticateAsync(
+            "ExternalCookie"
+        );
+        if (!temp.Succeeded || temp.Principal == null)
+        {
+            return Unauthorized();
+        }
+        var principal = temp.Principal;
+        var googleId = principal.FindFirstValue(
+            ClaimTypes.NameIdentifier
+        );
+        var result = await _authService.LinkAccount(request,googleId,cancellationToken);
         if (!ModelState.IsValid)
         {
             return BadRequest(ModelState);
         }
         return Ok(result);
-    }*/
+    }
 }

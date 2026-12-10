@@ -1,6 +1,6 @@
 import ResultMascot from "./ResultMascot";
 
-const ResultHero = ({ timeLabel, tip }) => (
+const ResultHero = ({ timeLabel, tip,type }) => (
     <div className="relative space-y-10">
         <div className="relative">
             <div className="max-w-xl relative z-20">
@@ -9,7 +9,7 @@ const ResultHero = ({ timeLabel, tip }) => (
                 </h1>
                 <h1 className="text-6xl md:text-8xl font-black text-white uppercase tracking-tighter leading-none mb-6">
           <span className="relative inline-block">
-            Reading
+            {type}
             <span className="absolute inset-x-0 bottom-2 h-1/2 bg-white/20 -z-10 rounded-lg transform -skew-x-12" />
           </span>
                 </h1>

@@ -193,8 +193,8 @@ namespace EnglishLearning.DAL.Data.Migrations
 
                     b.Property<string>("Level")
                         .IsRequired()
-                        .HasMaxLength(2)
-                        .HasColumnType("varchar(2)");
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<int>("ListeningTestId")
                         .HasColumnType("int")
@@ -209,7 +209,7 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)");
 
-                    b.Property<int>("TopicId")
+                    b.Property<int?>("TopicId")
                         .HasColumnType("int")
                         .HasColumnName("topic_id");
 
@@ -345,15 +345,20 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .HasColumnType("timestamp")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("image_url");
+
                     b.Property<string>("Level")
                         .IsRequired()
-                        .HasMaxLength(2)
-                        .HasColumnType("varchar(2)");
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("varchar(10)")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
                         .HasColumnName("Listening_Test_title");
 
                     b.HasKey("Id");
@@ -625,6 +630,11 @@ namespace EnglishLearning.DAL.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("image_url");
 
                     b.Property<string>("Level")
                         .IsRequired()
@@ -1594,9 +1604,7 @@ namespace EnglishLearning.DAL.Data.Migrations
 
                     b.HasOne("EnglishLearning.DAL.Entities.Topic", "Topic")
                         .WithMany()
-                        .HasForeignKey("TopicId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("TopicId");
 
                     b.Navigation("Topic");
                 });

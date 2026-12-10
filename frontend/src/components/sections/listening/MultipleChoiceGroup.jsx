@@ -2,16 +2,32 @@ const MultipleChoiceGroup = ({
                                  title,
                                  instructions,
                                  questions = [],
-                                 maxSelect = 1,
+                                 maxSelect,
                                  answers = {},
                                  onChange,
                              }) => {
-    const getAnswer = (qid) => answers[qid] || [];
+    // Hỗ trợ cả DTO từ API và dữ liệu đã map trong ListeningExam.
+    const normalizedQuestions = questions.map(q => ({
+        id: Number(q.questionNumber ?? q.id),
+        text: q.questionText ?? q.text ?? "",
+        qNumbers: q.qNumbers,
+        options: (q.listeningQuestionOptions ?? q.options ?? []).map(o => ({
+            label: o.optionKey ?? o.label,
+            text: o.optionText ?? o.text ?? ""
+        })),
+        limit: Math.max(1, Number(q.maxSelect ?? maxSelect ??
+            (q.listeningQuestionOptions ?? []).filter(o => o.isCorrect === true).length) || 1)
+    }));
 
-    const handleSelect = (qid, label) => {
+    const getAnswer = (qid) => {
+        const value = answers[qid];
+        return Array.isArray(value) ? value : value ? [value] : [];
+    };
+
+    const handleSelect = (qid, label, limit) => {
         const current = getAnswer(qid);
 
-        if (maxSelect === 1) {
+        if (limit === 1) {
             // Nếu bấm lại đúng đáp án đang chọn -> Bỏ chọn
             if (current[0] === label) {
                 onChange(qid, []);
@@ -22,7 +38,7 @@ const MultipleChoiceGroup = ({
             // Chọn nhiều: Toggle
             if (current.includes(label)) {
                 onChange(qid, current.filter((a) => a !== label));
-            } else if (current.length < maxSelect) {
+            } else if (current.length < limit) {
                 onChange(qid, [...current, label]);
             }
         }
@@ -43,7 +59,7 @@ const MultipleChoiceGroup = ({
             )}
 
             <div className="space-y-6">
-                {questions.map((q) => {
+                {normalizedQuestions.map((q) => {
                     const current = getAnswer(q.id);
 
                     return (
@@ -61,12 +77,15 @@ const MultipleChoiceGroup = ({
                                 {q.options.map((opt) => {
                                     const selected = current.includes(opt.label);
                                     const isDisabled =
-                                        maxSelect > 1 && !selected && current.length >= maxSelect;
+                                        q.limit > 1 && !selected && current.length >= q.limit;
 
                                     return (
                                         <button
                                             key={opt.label}
-                                            onClick={() => !isDisabled && handleSelect(q.id, opt.label)}
+                                            type="button"
+                                            disabled={isDisabled}
+                                            aria-pressed={selected}
+                                            onClick={() => handleSelect(q.id, opt.label, q.limit)}
                                             className={`flex items-center gap-[9px] w-full text-left py-[7px] px-[10px] rounded-[10px] text-[15px] text-[#1a1a12] transition-colors ${
                                                 isDisabled
                                                     ? "opacity-50 cursor-not-allowed"

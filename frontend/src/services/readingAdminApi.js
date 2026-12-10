@@ -3,7 +3,13 @@
 
 // Lấy tất cả Reading Test
 export const getReadingTests = async () => {
-    const response = await fetch("http://localhost:5167/api/reading-tests");
+    const token = sessionStorage.getItem("accessToken");
+    const response = await fetch("http://localhost:5167/api/reading-tests",
+        {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
 
     if (!response.ok) {
         throw new Error("Không thể lấy danh sách Reading Test");
@@ -15,7 +21,13 @@ export const getReadingTests = async () => {
 
 // Lấy Reading Test theo ID
 export const getReadingTest = async (testId) => {
-    const response = await fetch(`http://localhost:5167/api/reading-tests/${testId}`);
+    const token = sessionStorage.getItem("accessToken");
+    const response = await fetch(`http://localhost:5167/api/reading-tests/${testId}`,
+        {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
 
     if (!response.ok) {
         throw new Error("Không tìm thấy Reading Test");
@@ -27,10 +39,12 @@ export const getReadingTest = async (testId) => {
 
 // Thêm Reading Test
 export const createReadingTest = async (payload) => {
+    const token = sessionStorage.getItem("accessToken");
     const response = await fetch("http://localhost:5167/api/reading-tests", {
         method: "POST",
         headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
         },
         body: JSON.stringify(payload)
     });
@@ -45,10 +59,12 @@ export const createReadingTest = async (payload) => {
 
 // Cập nhật Reading Test
 export const updateReadingTest = async (testId, payload) => {
+    const token = sessionStorage.getItem("accessToken");
     const response = await fetch(`http://localhost:5167/api/reading-tests/${testId}`, {
         method: "PUT",
         headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
         },
         body: JSON.stringify(payload)
     });
@@ -65,8 +81,12 @@ export const updateReadingTest = async (testId, payload) => {
 
 // Xóa Reading Test
 export const deleteReadingTest = async (testId) => {
+    const token = sessionStorage.getItem("accessToken");
     const response = await fetch(`http://localhost:5167/api/reading-tests/${testId}`, {
-        method: "DELETE"
+        method: "DELETE",
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
     });
 
     if (!response.ok) {
@@ -79,9 +99,15 @@ export const deleteReadingTest = async (testId) => {
 
 // ================= READING EXERCISE =================
 export const getReadingExercises = async (testId) => {
+    const token = sessionStorage.getItem("accessToken");
     const response = await fetch(
         `http://localhost:5167/api/reading-tests/${testId}/reading-exercises`
-    );
+        ,
+        {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
 
     if (!response.ok) {
         throw new Error("Không thể lấy danh sách Reading Exercise");
@@ -91,8 +117,14 @@ export const getReadingExercises = async (testId) => {
     return data;
 };
 export const getReadingExercise = async (testId,exerciseId) => {
+    const token = sessionStorage.getItem("accessToken");
     const response = await fetch(
-        `http://localhost:5167/api/reading-tests/${testId}/reading-exercises/${exerciseId}`
+        `http://localhost:5167/api/reading-tests/${testId}/reading-exercises/${exerciseId}`,
+        {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        }
     );
 
     if (!response.ok) {
@@ -105,10 +137,12 @@ export const getReadingExercise = async (testId,exerciseId) => {
 
 // Thêm Reading Exercise
 export const createReadingExercise = async (testId, payload) => {
+    const token = sessionStorage.getItem("accessToken");
     const response = await fetch(`http://localhost:5167/api/reading-tests/${testId}/reading-exercises`, {
         method: "POST",
         headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
             ...payload,
@@ -123,14 +157,39 @@ export const createReadingExercise = async (testId, payload) => {
     const data = await response.json();
     return data;
 };
+export const updateReadingExercise = async (testid,exerciseid, payload) => {
+    const token = sessionStorage.getItem("accessToken");
+    const response = await fetch(
+        `http://localhost:5167/api/reading-tests/${testid}/reading-exercises/${exerciseid}`,
+        {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(payload)
+        }
+    );
 
+    if (!response.ok) {
+        throw new Error("Không thể cập nhật Reading Exercise");
+    }
+
+    if (response.status === 204) return null;
+
+    return await response.json();
+};
 
 // ================= READING QUESTION =================
 
 // Lấy danh sách Question thuộc Exercise
 export const getReadingQuestions = async (exerciseId, signal) => {
+    const token = sessionStorage.getItem("accessToken");
     const response = await fetch(`http://localhost:5167/api/reading-exercises/${exerciseId}/reading-questions`, {
-        signal: signal
+        signal: signal,
+        headers:{
+            Authorization: `Bearer ${token}`
+        }
     });
 
     if (!response.ok) {
@@ -143,10 +202,12 @@ export const getReadingQuestions = async (exerciseId, signal) => {
 
 // Thêm Reading Question
 export const createReadingQuestion = async (exerciseId, payload) => {
+    const token = sessionStorage.getItem("accessToken");
     const response = await fetch(`http://localhost:5167/api/reading-exercises/${exerciseId}/reading-questions`, {
         method: "POST",
         headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
             ...payload,
@@ -167,10 +228,12 @@ export const createReadingQuestion = async (exerciseId, payload) => {
 
 // Thêm Question Option
 export const createReadingOption = async (payload) => {
+    const token = sessionStorage.getItem("accessToken");
     const response = await fetch(`http://localhost:5167/api/reading-questions/${payload.questionId}/reading-question-options`, {
         method: "POST",
         headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
         },
         body: JSON.stringify(payload)
     });
@@ -183,10 +246,12 @@ export const createReadingOption = async (payload) => {
     return data;
 };
 export const updateReadingQuestion = async (optionid, payload) => {
+    const token = sessionStorage.getItem("accessToken");
     const response = await fetch(`http://localhost:5167/api/reading-questions/${optionid}`, {
         method: "PUT",
         headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
         },
         body: JSON.stringify(payload)
     })
@@ -199,10 +264,12 @@ export const updateReadingQuestion = async (optionid, payload) => {
 
 // Thêm Fill Blank Answer
 export const createFillBlankAnswer = async (payload) => {
+    const token = sessionStorage.getItem("accessToken");
     const response = await fetch(`http://localhost:5167/api/reading-questions/${payload.questionId}/reading-fill-blank`, {
         method: "POST",
         headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
         },
         body: JSON.stringify(payload)
     });

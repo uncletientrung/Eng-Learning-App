@@ -1,18 +1,30 @@
 import {useParams, useSearchParams} from "react-router-dom";
 import ListeningExam from "./ListeningExam.jsx";
-import PartSelectionPage from "../../components/sections/PartSelectionPage.jsx";
+import {useEffect, useState} from "react";
+import ListeningPartSelectionPage from "../../components/sections/listening/ListeningPartSelectionPage.jsx";
 
 const ListeningExamPage = () =>{
+    const [ListeningTest, setListeningTest] = useState(null);
+
     const {examid} = useParams();
     const [sp] = useSearchParams()
     const mode = sp.get("mode");
     const part = sp.get("part");
+    useEffect(() => {
+        const fetchdata = async () => {
+            const response = await fetch(`http://localhost:5167/api/listening-tests/${examid}`);
+            const data = await response.json();
+            setListeningTest(data);
+        }
+        fetchdata();
+    },[])
+
     if(mode==="full_test"){
-        return <ListeningExam mode="full_test" />
+        return <ListeningExam mode="full_test" ListeningTest={ListeningTest} />
     }
     else if(part!=null){
-        return <ListeningExam mode="practice" part={part}/>
+        return <ListeningExam mode="practice" part={part} ListeningTest={ListeningTest}/>
     }
-    else return <PartSelectionPage examid={examid}/>
+    else return <ListeningPartSelectionPage examid={examid} ListeningTest={ListeningTest}/>
 }
 export default ListeningExamPage;
