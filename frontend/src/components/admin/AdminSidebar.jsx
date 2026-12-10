@@ -96,7 +96,6 @@ export default function AdminSidebar({ expanded, onToggleExpanded, mobileOpen, o
         </div>
 
         <div className="admin-sidebar-separator" role="separator" />
-        <p className="admin-sidebar-section">QUẢN TRỊ</p>
         <nav className="admin-sidebar-nav" aria-label="Điều hướng quản trị">
           {navigation.map(({ label, to, icon: Icon, end }) => (
             <NavLink
