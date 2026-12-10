@@ -8,7 +8,7 @@ const items = [
   { label: "Bộ từ", icon: LibraryBig, view: "sets" },
   { label: "Flashcard", icon: Layers, view: "flashcard" },
   { label: "Thống kê", icon: TrendingUp, view: "statistics", disabled: true },
-  { label: "Lịch sử làm bài", icon: History, view: "history", disabled: true },
+  { label: "Lịch sử làm bài", icon: History, view: "history" },
 ];
 
 export function DashboardThemeButton({ dark, onToggle }) {

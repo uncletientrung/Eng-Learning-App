@@ -22,7 +22,6 @@ export default function FlashcardTab({ onChooseSet }) {
       {dueFolders.length > 0 && <section className="vd-review-page td-pop" aria-labelledby="vd-review-title">
         <header className="vd-review-header">
           <div>
-            <span className="vd-review-eyebrow"><Layers size={15} aria-hidden="true" /> FLASHCARD</span>
             <h1 id="vd-review-title">Ôn tập hôm nay</h1>
             <p>Giữ những từ đã học ở lại lâu hơn.</p>
           </div>

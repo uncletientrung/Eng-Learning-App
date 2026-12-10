@@ -3,6 +3,7 @@ using EnglishLearning.API.Services;
 using EnglishLearning.BLL.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace EnglishLearning.API.Controllers;
 
@@ -45,6 +46,9 @@ public class UserReadingAttemptController : ControllerBase
         {
             return BadRequest();
         }
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) || userId <= 0)
+            return Unauthorized();
+        userReadingAttemptDTO.UserId = userId;
         var result = await _userReadingAttemptService.AddAsync(userReadingAttemptDTO);
         return Ok(result);
     }

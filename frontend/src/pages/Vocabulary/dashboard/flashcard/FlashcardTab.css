@@ -6,7 +6,7 @@
 
 .vocabulary-dashboard .vd-flashcard-layout.has-due {
   align-items: start;
-  padding: 14px clamp(0px, 2vw, 24px) 32px;
+  padding: 28px clamp(0px, 2vw, 24px) 32px;
 }
 
 .vocabulary-dashboard .vd-review-page {
@@ -203,7 +203,7 @@
 }
 
 @media (max-width: 600px) {
-  .vocabulary-dashboard .vd-flashcard-layout.has-due { padding: 8px 0 24px; }
+  .vocabulary-dashboard .vd-flashcard-layout.has-due { padding: 24px 0; }
   .vocabulary-dashboard .vd-review-page { gap: 24px; }
   .vocabulary-dashboard .vd-review-header { flex-wrap: wrap; gap: 16px; }
   .vocabulary-dashboard .vd-review-browse { min-height: 38px; padding: 8px 12px; font-size: 12px; }

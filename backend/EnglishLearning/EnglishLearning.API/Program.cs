@@ -46,7 +46,7 @@ var jwtIssuer = builder.Configuration["Jwt:Issuer"]
 var jwtAudience = builder.Configuration["Jwt:Audience"]
     ?? throw new InvalidOperationException("Thiếu cấu hình Jwt:Audience.");
 
-builder.Services
+var authentication = builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -66,18 +66,23 @@ builder.Services
     {
         options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
         options.Cookie.HttpOnly = true;
-    })
-    .AddGoogle(options =>
+    });
+
+var googleClientId = builder.Configuration["Authentication:Google:ClientId"];
+var googleClientSecret = builder.Configuration["Authentication:Google:ClientSecret"];
+if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(googleClientSecret))
+{
+    authentication.AddGoogle(options =>
     {
-        options.ClientId = builder.Configuration["Authentication:Google:ClientId"]!;
-        options.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]!;
+        options.ClientId = googleClientId;
+        options.ClientSecret = googleClientSecret;
         options.SignInScheme = "ExternalCookie";
         options.CallbackPath = "/signin-google";
         options.ClaimActions.MapJsonKey("email_verified", "email_verified");
         options.ClaimActions.MapJsonKey("verified_email", "verified_email");
         
-    })
-    ;
+    });
+}
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("VocabularyUser", policy => policy

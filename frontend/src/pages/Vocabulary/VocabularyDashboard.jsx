@@ -6,6 +6,7 @@ import OverviewTab from "./dashboard/overview/OverviewTab";
 import WordSetsTab from "./dashboard/word-sets/WordSetsTab";
 import FlashcardTab from "./dashboard/flashcard/FlashcardTab";
 import NotebookTab from "./dashboard/notebook/NotebookTab";
+import HistoryTab from "./dashboard/history/HistoryTab";
 import NotebookFlashcards from "./dashboard/flashcard/NotebookFlashcards";
 import IdiomFlashcards from "./dashboard/flashcard/IdiomFlashcards";
 import ReviewNotifications from "./dashboard/ReviewNotifications";
@@ -45,7 +46,7 @@ export default function VocabularyDashboard({ flashcardPage = false }) {
   const folderId = searchParams.get("folder");
   const idiomTopicId = searchParams.get("idiomTopic");
   const setId = searchParams.get("set");
-  const view = flashcardPage ? "flashcard" : tab === "botu" ? "sets" : tab === "flashcard" ? "flashcard" : tab === "notebook" ? "notebook" : "overview";
+  const view = flashcardPage ? "flashcard" : tab === "history" ? "history" : tab === "botu" ? "sets" : tab === "flashcard" ? "flashcard" : tab === "notebook" ? "notebook" : "overview";
   const [notice, setNotice] = useState(null);
   const [today, setToday] = useState(bangkokDate);
   const contentRef = useRef(null);
@@ -72,7 +73,7 @@ export default function VocabularyDashboard({ flashcardPage = false }) {
   const showNotice = (title, description) => setNotice({ title, description });
   const changeView = (target) => {
     if (flashcardPage || target === "flashcard") {
-      navigate(target === "flashcard" ? "/vocabulary/flashcard" : `/vocabulary/dashboard${target === "overview" ? "" : `?tab=${target === "sets" ? "botu" : "notebook"}`}`);
+      navigate(target === "flashcard" ? "/vocabulary/flashcard" : `/vocabulary/dashboard${target === "overview" ? "" : `?tab=${target === "sets" ? "botu" : target}`}`);
       return;
     }
     setSearchParams((previous) => {
@@ -80,6 +81,7 @@ export default function VocabularyDashboard({ flashcardPage = false }) {
       next.delete("folder");
       next.delete("set");
       next.delete("review");
+      next.delete("skill");
       if (target === "overview") {
         next.delete("tab"); // Màn default -> khỏi cần url có tab
       } else if (target === "sets") {
@@ -88,13 +90,15 @@ export default function VocabularyDashboard({ flashcardPage = false }) {
         next.set("tab", "flashcard");
       } else if (target === "notebook") {
         next.set("tab", "notebook");
+      } else if (target === "history") {
+        next.set("tab", "history");
       }
       return next; // dùng
     });
   };
   const navigateView = (target, label) => {
     setMobileOpen(false);
-    if (["overview", "sets", "flashcard", "notebook"].includes(target)) {
+    if (["overview", "sets", "flashcard", "notebook", "history"].includes(target)) {
       changeView(target);
     } else {
       showNotice(label || "Thông tin", "Chưa có nội dung để hiển thị.");
@@ -119,15 +123,16 @@ export default function VocabularyDashboard({ flashcardPage = false }) {
   return (
     <div className="vocabulary-dashboard">
       <div className={`tid-dash vd-shell ${preferences.dark ? "dark" : ""}`}>
+        <div className="vd-sky" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <span key={index} />)}</div>
         <DashboardSidebar expanded={expanded} onToggleExpanded={toggleSidebar} mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} dark={preferences.dark} onToggleTheme={toggleTheme} view={view === "notebook" ? "sets" : view} onNavigate={navigateView} onLogout={() => { logout(); navigate("/login", { replace: true }); }} />
         <header className="vd-mobile-header">
           <button type="button" aria-label="Mở menu" aria-expanded={mobileOpen} className="vd-icon-button" onClick={() => setMobileOpen(true)}><Menu size={20} /></button>
-          <div className="min-w-0 flex-1"><p className="truncate text-[10px] font-extrabold tracking-widest text-d-mute">{view === "overview" ? "TỔNG QUAN · TIẾN ĐỘ LUYỆN ĐỀ" : view === "flashcard" ? "FLASHCARD · IELTS" : view === "notebook" ? "BỘ TỪ CỦA BẢN THÂN" : "BỘ TỪ VỰNG · IELTS"}</p><p className="truncate text-sm font-bold">{view === "overview" ? "Chào bạn, hôm nay luyện đề nhé!" : view === "flashcard" ? (folderId ? "Lật thẻ, nhớ từ lâu hơn" : "Chọn bộ từ để bắt đầu ôn tập") : view === "notebook" ? "Thư mục của bạn." : "Chọn bộ từ để bắt đầu học"}</p></div>
+          <div className="min-w-0 flex-1"><p className="truncate text-[10px] font-extrabold tracking-widest text-d-mute">{view === "history" ? "LỊCH SỬ LÀM BÀI · IELTS" : view === "overview" ? "TỔNG QUAN · TIẾN ĐỘ LUYỆN ĐỀ" : view === "flashcard" ? "FLASHCARD · IELTS" : view === "notebook" ? "BỘ TỪ CỦA BẢN THÂN" : "BỘ TỪ VỰNG · IELTS"}</p><p className="truncate text-sm font-bold">{view === "history" ? "Xem lại kết quả luyện tập của bạn" : view === "overview" ? "Chào bạn, hôm nay luyện đề nhé!" : view === "flashcard" ? (folderId ? "Lật thẻ, nhớ từ lâu hơn" : "Chọn bộ từ để bắt đầu ôn tập") : view === "notebook" ? "Thư mục của bạn." : "Chọn bộ từ để bắt đầu học"}</p></div>
           <ReviewNotifications />
           <DashboardThemeButton dark={preferences.dark} onToggle={toggleTheme} />
         </header>
         <main ref={contentRef} className={`vd-main${view === "flashcard" && (folderId || idiomTopicId) ? " vd-main-study" : ""}`} onClick={handleAction}>
-          {view === "overview"
+          {view === "history" ? <HistoryTab dark={preferences.dark} /> : view === "overview"
             ? <OverviewTab preferences={preferences} onBandChange={changeBand} onExamDateChange={(examDate) => setPreferences((previous) => ({ ...previous, examDate }))} today={today} />
             : view === "flashcard"
               ? idiomTopicId ? <IdiomFlashcards key={idiomTopicId} topicId={idiomTopicId} /> : folderId ? <NotebookFlashcards key={`${folderId}:${searchParams.get("review") || ""}`} folderId={folderId} /> : <FlashcardTab onChooseSet={() => navigateView("sets")} />
