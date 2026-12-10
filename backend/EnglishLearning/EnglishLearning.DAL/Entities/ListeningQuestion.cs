@@ -21,7 +21,10 @@ namespace EnglishLearning.DAL.Entities
         [Required, StringLength(30)]
         [Column("question_type")]
         public string QuestionType { get; set; } = string.Empty;
-
+        [Required, StringLength(30)]
+        [Column("script")]
+        public string Script { get; set; } = string.Empty;
+        
         [Required, Column("question_text", TypeName = "text")]
         public string QuestionText { get; set; } = string.Empty;
 

@@ -1,4 +1,3 @@
-import Toast from "../../../components/ui/Toast";
 
 import { useEffect, useState } from "react";
 import { ArrowLeft, Save } from "lucide-react";
@@ -17,26 +16,58 @@ export default function AdminReadingTestFormPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    return () => { if (previewUrl) URL.revokeObjectURL(previewUrl); };
-  }, [previewUrl]);
+    if (!imageFile) {
+      setPreviewUrl("");
+      return;
+    }
+
+    const url = URL.createObjectURL(imageFile);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
+
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0];
+    setImageFile(null);
+    setError("");
+
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Chỉ hỗ trợ ảnh JPG, PNG và WEBP.");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Hình ảnh không được vượt quá 5MB.");
+      e.target.value = "";
+      return;
+    }
+
+    setImageFile(file);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!title.trim() || saving) return;
+    if (!title.trim() || !level || saving) return;
 
     setSaving(true);
     setError("");
 
     try {
-      const imageUrl = await uploadTestImage(
-          imageFile,
-          "reading"
-      );
+      const imageUrl = imageFile
+          ? await uploadTestImage(imageFile, "reading")
+          : null;
+
+      if (imageFile && (typeof imageUrl !== "string" || !imageUrl.trim())) {
+        throw new Error("API upload chưa trả về URL hình ảnh hợp lệ.");
+      }
       const createdTest = await createReadingTest({
         title: title.trim(),
         level: level,
-        image_url: imageUrl
+        imageUrl: imageUrl
       });
 
       if (!createdTest?.id) {
@@ -101,6 +132,7 @@ export default function AdminReadingTestFormPage() {
                   type="text"
                   required
                   maxLength={255}
+                  disabled={saving}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Ví dụ: Cambridge 20 - Reading Test 1"
@@ -118,6 +150,7 @@ export default function AdminReadingTestFormPage() {
                 <select
                     id="reading-level"
                     required
+                    disabled={saving}
                     value={level}
                     onChange={(e) => setLevel(e.target.value)}
                     className="min-h-[40px] w-full rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-xs text-[#1b1d22] outline-none transition-colors focus:border-[#4f7cf7] focus:ring-1 focus:ring-[#4f7cf7]"
@@ -131,44 +164,38 @@ export default function AdminReadingTestFormPage() {
             </div>
             {/* IMAGE */}
             <div className="mb-5">
-              <label className="mb-2 block text-[11px] font-extrabold text-[#1b1d22]">
+              <label
+                  htmlFor="reading-test-image"
+                  className="mb-2 block text-[11px] font-extrabold text-[#1b1d22]"
+              >
                 Hình ảnh đề thi
               </label>
 
+              <div className="mb-3 flex items-center justify-center rounded-xl border border-[#e4e7ed] bg-slate-50 p-3">
+                {previewUrl ? (
+                    <img
+                        src={previewUrl}
+                        alt="Hình ảnh Reading Test"
+                        className="h-[160px] max-w-full rounded-lg object-contain"
+                    />
+                ) : (
+                    <span className="flex h-[100px] items-center text-xs text-slate-400">
+                      Chưa có hình ảnh
+                    </span>
+                )}
+              </div>
+
               <input
+                  id="reading-test-image"
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   disabled={saving}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-
-                    if (!file) return;
-
-                    if (file.size > 5 * 1024 * 1024) {
-                      setError("Hình ảnh không được vượt quá 5MB");
-                      e.target.value = "";
-                      return;
-                    }
-
-                    setImageFile(file);
-                    setPreviewUrl(URL.createObjectURL(file));
-                    setError("");
-                  }}
-                  className="w-full rounded-[10px] border border-[#e4e7ed] p-3 text-xs"
+                  onChange={handleImageChange}
+                  className="w-full cursor-pointer rounded-xl border border-[#e4e7ed] p-3 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-blue-600 disabled:opacity-50"
               />
 
-              {previewUrl && (
-                  <div className="mt-3">
-                    <img
-                        src={previewUrl}
-                        alt="Hình ảnh đề thi"
-                        className="h-[180px] w-[280px] rounded-xl border border-[#e4e7ed] object-cover"
-                    />
-                  </div>
-              )}
-
               <p className="mt-2 text-[11px] text-[#6b7080]">
-                Hỗ trợ JPG, PNG, WEBP. Tối đa 5MB.
+                Hỗ trợ JPG, PNG, WEBP. Tối đa 5MB. Không bắt buộc chọn ảnh.
               </p>
             </div>
 
@@ -177,7 +204,7 @@ export default function AdminReadingTestFormPage() {
                 <div
                     role="alert"
                     className="mb-4 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-4 py-3 text-xs text-[#a63240]"
-                ><Toast message={error} type="error" />
+                >
                   {error}
                 </div>
             )}
@@ -193,7 +220,7 @@ export default function AdminReadingTestFormPage() {
 
               <button
                   type="submit"
-                  disabled={saving || !title.trim()}
+                  disabled={saving || !title.trim() || !level}
                   className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#4f7cf7] px-5 text-xs font-extrabold text-white transition-colors hover:bg-[#3d68d8] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Save size={15} />

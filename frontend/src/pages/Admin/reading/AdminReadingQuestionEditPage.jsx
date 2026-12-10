@@ -96,16 +96,16 @@ export default function AdminReadingQuestionEditPage() {
 
                 // Fill Blanks (nếu là Fill-in-Blank)
                 if (existing.questionType === "Fill-in-Blank") {
-                    const exBlanks = existing.readingFillBlankAnswers ?? existing.fillinBlanksAnswers ?? existing.readingFillBlankAnswerDtos ?? [];
-                    if (exBlanks.length > 0) {
-                        const sortedBlanks = [...exBlanks].sort((a, b) => Number(a.blankNumber) - Number(b.blankNumber));
-                        setBlanks(sortedBlanks.map(b => ({
-                            blankNumber: b.blankNumber,
-                            correctAnswer: b.correctAnswer
-                        })));
-                    } else {
-                        setBlanks([{ blankNumber: 1, correctAnswer: "" }]);
-                    }
+                    const exBlanks =
+                        existing.readingFillBlankAnswers ??
+                        existing.fillinBlanksAnswers ??
+                        existing.readingFillBlankAnswerDtos ??
+                        [];
+
+                    setBlanks({
+                        blankNumber: 1,
+                        correctAnswer: exBlanks[0]?.correctAnswer ?? ""
+                    });
                 }
             } catch (err) {
                 if (active) setError(err.message || "Không thể tải dữ liệu câu hỏi.");
@@ -127,8 +127,7 @@ export default function AdminReadingQuestionEditPage() {
         const questionType = event.target.value;
         setQuestion((previous) => ({ ...previous, questionType }));
         setOptions(makeOptions(questionType));
-        setBlanks([{ blankNumber: 1, correctAnswer: "" }]);
-    };
+        setBlanks({blankNumber: 1, correctAnswer: ""});    };
 
     const updateOption = (index, text) => {
         setOptions((previous) => previous.map((item, i) =>
@@ -164,27 +163,11 @@ export default function AdminReadingQuestionEditPage() {
             .map((item, i) => ({ ...item, optionKey: String.fromCharCode(65 + i) }))
         );
     };
-
-    const addBlank = () => {
-        if (blanks.length >= 255) return;
-        setBlanks((previous) => [
+    const updateBlank = (value) => {
+        setBlanks(previous => ({
             ...previous,
-            { blankNumber: previous.length + 1, correctAnswer: "" },
-        ]);
-    };
-
-    const removeBlank = (index) => {
-        if (blanks.length <= 1) return;
-        setBlanks((previous) => previous
-            .filter((_, i) => i !== index)
-            .map((item, i) => ({ ...item, blankNumber: i + 1 }))
-        );
-    };
-
-    const updateBlank = (index, value) => {
-        setBlanks((previous) => previous.map((item, i) =>
-            i === index ? { ...item, correctAnswer: value } : item
-        ));
+            correctAnswer: value
+        }));
     };
 
     // --- SUBMIT UPDATE ---
@@ -199,7 +182,7 @@ export default function AdminReadingQuestionEditPage() {
         }
 
         if (isFillBlank) {
-            if (blanks.some((item) => !item.correctAnswer.trim())) {
+            if (!blanks.correctAnswer.trim()) {
                 setError("Vui lòng nhập đầy đủ đáp án Fill Blank.");
                 return;
             }
@@ -229,15 +212,15 @@ export default function AdminReadingQuestionEditPage() {
                         isCorrect: option.isCorrect
                     })),
                 fillinBlanksAnswers: isFillBlank
-                    ? blanks.map(blank => ({
-                        blankNumber: Number(blank.blankNumber),
-                        correctAnswer: blank.correctAnswer.trim()
-                    }))
+                    ? [{
+                        blankNumber: 1,
+                        correctAnswer: blanks.correctAnswer.trim()
+                    }]
                     : []
             };
 
             // Gọi API Update
-            await updateReadingQuestion(questionId, payload);
+            await updateReadingQuestion(exerciseId,questionId, payload);
 
             navigate(backUrl, {
                 replace: true,
@@ -318,12 +301,7 @@ export default function AdminReadingQuestionEditPage() {
                                 {isFillBlank ? "Nhập đáp án đúng cho từng ô trống." : "Nhập các lựa chọn và đánh dấu đáp án đúng."}
                             </p>
                         </div>
-                        {isFillBlank ? (
-                            <button type="button" disabled={blanks.length >= 255} onClick={addBlank}
-                                    className="inline-flex items-center gap-2 rounded-lg border border-[#4f7cf7] px-3 py-2 text-xs font-bold text-[#4f7cf7] disabled:opacity-50">
-                                <Plus size={15} /> Thêm Blank
-                            </button>
-                        ) : isMultipleChoice ? (
+                        { isMultipleChoice ? (
                             <button type="button" disabled={options.length >= 8} onClick={addOption}
                                     className="inline-flex items-center gap-2 rounded-lg border border-[#4f7cf7] px-3 py-2 text-xs font-bold text-[#4f7cf7] disabled:opacity-50">
                                 <Plus size={15} /> Thêm Option
@@ -333,20 +311,20 @@ export default function AdminReadingQuestionEditPage() {
 
                     {isFillBlank ? (
                         <div className="space-y-3">
-                            {blanks.map((blank, index) => (
-                                <div key={blank.blankNumber} className="flex items-end gap-3 rounded-xl border border-[#e4e7ed] p-3">
-                                    <label className={`${labelClass} flex-1`}>
-                                        Blank {blank.blankNumber} *
-                                        <input type="text" required value={blank.correctAnswer}
-                                               onChange={(e) => updateBlank(index, e.target.value)}
-                                               placeholder="Nhập đáp án đúng..." className={fieldClass} />
-                                    </label>
-                                    <button type="button" disabled={blanks.length <= 1} onClick={() => removeBlank(index)}
-                                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-red-200 text-red-500 disabled:opacity-40" aria-label={`Xóa Blank ${blank.blankNumber}`}>
-                                        <Trash2 size={15} />
-                                    </button>
-                                </div>
-                            ))}
+                            <div className="flex items-end gap-3 rounded-xl border border-[#e4e7ed] p-3">
+                                <label className={`${labelClass} flex-1`}>
+                                    Blank *
+
+                                    <input
+                                        type="text"
+                                        required
+                                        value={blanks.correctAnswer}
+                                        onChange={e => updateBlank(e.target.value)}
+                                        placeholder="Nhập đáp án đúng..."
+                                        className={fieldClass}
+                                    />
+                                </label>
+                            </div>
                         </div>
                     ) : (
                         <div className="space-y-3">

@@ -15,7 +15,8 @@ public class UserListeningAnswerReviewDTO
 
     public bool IsCorrect { get; set; }
     public string Explanation { get; set; } = "";
-
+    
+    public string Script { get; set; } = "";
     public List<ListeningFillBlankDTO> ListeningFillBlankAnswerDtos
     { get; set; } = new();
 }

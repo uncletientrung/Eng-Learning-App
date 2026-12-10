@@ -22,18 +22,19 @@ public class ReadingTestService : IReadingTestService
             Id = e.Id,
             Title = e.Title,
             level = e.Level,
+            ImageUrl = e.ImageUrl,
             CreatedAt = e.CreatedAt,
             readingExercises = e.ReadingExercises.Select(a => new ReadingExerciseDTO
             {
                 Id = a.Id,
                 Content = a.Content,
                 Imageurl = a.ImageUrl,
-                level = a.Level,
                 CreatedAt = a.CreatedAt,
                 Passage = a.Passage,
                 ReadingTestId = a.ReadingTestId,
                 title = a.Title,
                 TopicId = a.TopicId,
+                TopicName = a.Topic?.Name,
                 ReadingQuestions = a.ReadingQuestions.Select(q => new ReadingQuestionDTO
                 {
                     Id = q.Id,
@@ -56,17 +57,18 @@ public class ReadingTestService : IReadingTestService
             Title = test.Title,
             level = test.Level,
             CreatedAt = test.CreatedAt,
+            ImageUrl = test.ImageUrl,
             readingExercises = test.ReadingExercises.Select( a => new ReadingExerciseDTO
             {
                 Id=a.Id,
                 Content = a.Content,
                 Imageurl = a.ImageUrl,
-                level=a.Level,
                 CreatedAt = a.CreatedAt,
                 Passage = a.Passage,
                 ReadingTestId = a.ReadingTestId,
                 title = a.Title,
                 TopicId= a.TopicId,
+                TopicName = a.Topic?.Name,
                 ReadingQuestions = a.ReadingQuestions.Select(q => new ReadingQuestionDTO
                 {
                     Id = q.Id,
@@ -75,7 +77,7 @@ public class ReadingTestService : IReadingTestService
                     QuestionText = q.QuestionText,
                     Explanation = q.Explanation,
                     ExerciseId = q.ExerciseId,
-                }).ToList()
+                }).ToList() 
             }).ToList()
         };  
     }
@@ -86,6 +88,7 @@ public class ReadingTestService : IReadingTestService
         {
             Title = readingTest.Title,
             Level = readingTest.level,
+            ImageUrl = readingTest.ImageUrl,
             CreatedAt = DateTime.Now,
         };
         await _repository.AddAsync(test);
@@ -106,7 +109,7 @@ public class ReadingTestService : IReadingTestService
         {
             Title = readingTest.Title,
             Level = readingTest.level,
-
+            ImageUrl = readingTest.ImageUrl
         };
         var result = await _repository.UpdateAsync(id, test);
         if (result == null)
@@ -117,6 +120,7 @@ public class ReadingTestService : IReadingTestService
         {
             Id = result.Id,
             Title = result.Title,
+            ImageUrl = result.ImageUrl,
             level = result.Level,
             CreatedAt = result.CreatedAt,
         };

@@ -16,14 +16,19 @@ import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 const QUESTION_TYPES = [
   { value: "Multiple-Choice", label: "Multiple Choice" },
   { value: "Note-Completion", label: "Note Completion" },
+  { value: "Note-Completion-Part-4", label: "Note Completion Part 4" },
 ];
 const TYPE = ["Multiple-Choice", "Note-Completion", "Note-Completion-Part-4"];
 
 
+const isNoteType = type => ["Note-Completion", "Note-Completion-Part-4"].includes(type);
+const noteAnswers = q => [q?.listeningFillBlankAnswers, q?.listeningNoteCompletionAnswers, q?.noteCompletionAnswers, q?.listeningNoteCompletionAnswerDtos, q?.listeningFillBlankAnswerDtos, q?.fillinBlanksAnswers].find(items => Array.isArray(items) && items.length > 0) ?? [];
+const noteCount = q => Math.max(1, noteAnswers(q).length, new Set([...String(q?.questionText ?? "").matchAll(/\[(\d+)\]/g)].map(m => Number(m[1]))).size);
+
 function questionNumberLabel(q) {
-  const blanks = q.listeningNoteCompletionAnswers ?? q.noteCompletionAnswers ?? q.listeningNoteCompletionAnswerDtos ?? [];
-  return q.questionType === "Note-Completion" && blanks.length > 1
-    ? `${q.questionNumber}–${Number(q.questionNumber) + blanks.length - 1}` : q.questionNumber;
+  const count = isNoteType(q.questionType) ? noteCount(q) : 1;
+  return count > 1
+      ? `${q.questionNumber}–${Number(q.questionNumber) + count - 1}` : q.questionNumber;
 }
 
 function QuestionTypeName({ value }) {
@@ -123,14 +128,10 @@ export default function AdminListeningExerciseDetailPage() {
   );
 
   const selectedQuestion = questions.find((item) => String(item.id) === String(selectedId)) ?? null;
-  const isNoteCompletion = selectedQuestion?.questionType === "Note-Completion";
+  const isNoteCompletion = isNoteType(selectedQuestion?.questionType);
 
   const options = selectedQuestion?.listeningQuestionOptions ?? [];
-  const blankAnswers =
-      selectedQuestion?.listeningNoteCompletionAnswers ??
-      selectedQuestion?.noteCompletionAnswers ??
-      selectedQuestion?.listeningNoteCompletionAnswerDtos ??
-      [];
+  const blankAnswers = noteAnswers(selectedQuestion);
 
   const handleDelete = async () => {
     if (!deletingId || isDeleting) return;
@@ -142,7 +143,7 @@ export default function AdminListeningExerciseDetailPage() {
       if (typeof listeningAdminApi.deleteListeningQuestion !== "function") {
         throw new Error("Chưa có hàm deleteListeningQuestion trong listeningAdminApi.");
       }
-      await listeningAdminApi.deleteListeningQuestion(deletingId);
+      await listeningAdminApi.deleteListeningQuestion(exerciseId, deletingId);
       setNotice("Đã xóa câu hỏi thành công.");
       setDeletingId(null);
       reload();
@@ -185,11 +186,11 @@ export default function AdminListeningExerciseDetailPage() {
         )}
 
         {exercise && (
-          <section className="mb-4 rounded-2xl border border-[#e4e7ed] bg-white p-4">
-            <div className="mb-3 flex items-center gap-2 text-sm font-black"><Headphones size={17} /> Audio · Part {exercise.part}</div>
-            {exercise.audioUrl ? <audio key={exercise.audioUrl} controls preload="metadata" src={exercise.audioUrl} className="w-full max-w-xl" /> : <p className="text-xs text-slate-500">Chưa có audio.</p>}
-            {exercise.transcript && <details className="mt-3 text-xs text-slate-600"><summary className="cursor-pointer font-bold">Xem transcript</summary><p className="mt-2 whitespace-pre-wrap leading-6">{exercise.transcript}</p></details>}
-          </section>
+            <section className="mb-4 rounded-2xl border border-[#e4e7ed] bg-white p-4">
+              <div className="mb-3 flex items-center gap-2 text-sm font-black"><Headphones size={17} /> Audio · Part {exercise.part}</div>
+              {exercise.audioUrl ? <audio key={exercise.audioUrl} controls preload="metadata" src={exercise.audioUrl} className="w-full max-w-xl" /> : <p className="text-xs text-slate-500">Chưa có audio.</p>}
+              {exercise.transcript && <details className="mt-3 text-xs text-slate-600"><summary className="cursor-pointer font-bold">Xem transcript</summary><p className="mt-2 whitespace-pre-wrap leading-6">{exercise.transcript}</p></details>}
+            </section>
         )}
         <section className="overflow-hidden rounded-2xl border border-[#e4e7ed] bg-white shadow-[0_7px_22px_#17203308]">
           <div className="border-b border-slate-100 px-5 py-4">
@@ -234,21 +235,21 @@ export default function AdminListeningExerciseDetailPage() {
               <>
                 <div className="overflow-x-auto">
                   <table className="admin-data-table admin-table-listening-questions w-full min-w-[800px] text-left text-xs">
-                <colgroup>
-                  <col style={{ width: "10%" }} />
-                  <col style={{ width: "7%" }} />
-                  <col style={{ width: "39%" }} />
-                  <col style={{ width: "14%" }} />
-                  <col style={{ width: "30%" }} />
-                </colgroup>
+                    <colgroup>
+                      <col style={{ width: "10%" }} />
+                      <col style={{ width: "7%" }} />
+                      <col style={{ width: "39%" }} />
+                      <col style={{ width: "14%" }} />
+                      <col style={{ width: "30%" }} />
+                    </colgroup>
                     <thead>
-                      <tr>
-                        <AdminSortHeader column="id" {...sorting}>ID</AdminSortHeader>
-                        <AdminSortHeader column="questionNumber" {...sorting}>Câu</AdminSortHeader>
-                        <AdminSortHeader column="questionText" {...sorting}>Nội dung</AdminSortHeader>
-                        <th scope="col">Loại</th>
-                        <th scope="col">Thao tác</th>
-                      </tr>
+                    <tr>
+                      <AdminSortHeader column="id" {...sorting}>ID</AdminSortHeader>
+                      <AdminSortHeader column="questionNumber" {...sorting}>Câu</AdminSortHeader>
+                      <AdminSortHeader column="questionText" {...sorting}>Nội dung</AdminSortHeader>
+                      <th scope="col">Loại</th>
+                      <th scope="col">Thao tác</th>
+                    </tr>
                     </thead>
                     <tbody>
                     {/* Render mảng đã phân trang: paginatedQuestions */}

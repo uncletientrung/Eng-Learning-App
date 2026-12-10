@@ -1,12 +1,20 @@
-import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Save, Loader2 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
     getReadingExercise,
-    updateReadingExercise
+    updateReadingExercise,
 } from "../../../services/readingAdminApi";
+import {
+    getTopics
+} from "../../../services/topicAPI.js"
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
+
+const field =
+    "min-h-[40px] w-full rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-xs outline-none focus:border-[#4f7cf7] disabled:bg-slate-100";
+
+const label =
+    "mb-2 block text-[11px] font-extrabold text-[#1b1d22]";
 
 export default function AdminReadingExerciseEditPage() {
     const navigate = useNavigate();
@@ -15,10 +23,11 @@ export default function AdminReadingExerciseEditPage() {
     const [form, setForm] = useState({
         passage: "",
         title: "",
-        level: "",
+        topicId: "",
         content: ""
     });
 
+    const [topics, setTopics] = useState([]);
     const [loading, setLoading] = useState(true);
     const [loaded, setLoaded] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -35,10 +44,10 @@ export default function AdminReadingExerciseEditPage() {
             setError("");
 
             try {
-                const data = await getReadingExercise(
-                    testId,
-                    exerciseId
-                );
+                const [data, topicData] = await Promise.all([
+                    getReadingExercise(testId, exerciseId),
+                    getTopics()
+                ]);
 
                 if (!active) return;
 
@@ -46,10 +55,20 @@ export default function AdminReadingExerciseEditPage() {
                     throw new Error("Không tìm thấy Passage.");
                 }
 
+                // Load danh sách Topic
+                setTopics(
+                    Array.isArray(topicData)
+                        ? topicData
+                        : topicData?.items ?? []
+                );
+
+                // Load thông tin Exercise cũ
                 setForm({
                     passage: String(data.passage ?? ""),
                     title: data.title ?? "",
-                    level: data.level ?? "",
+
+                    topicId: String(data.topicId ?? ""),
+
                     content: data.content ?? ""
                 });
 
@@ -89,7 +108,6 @@ export default function AdminReadingExerciseEditPage() {
             !loaded ||
             !form.passage ||
             !form.title.trim() ||
-            !form.level ||
             !form.content.trim() ||
             saving
         ) {
@@ -100,10 +118,13 @@ export default function AdminReadingExerciseEditPage() {
         setError("");
 
         try {
-            await updateReadingExercise(testId,exerciseId, {
+            await updateReadingExercise(testId, exerciseId, {
                 passage: form.passage,
                 title: form.title.trim(),
-                level: form.level,
+
+                topicId: form.topicId === ""
+                    ? null
+                    : Number(form.topicId),
                 content: form.content.trim()
             });
 
@@ -127,6 +148,7 @@ export default function AdminReadingExerciseEditPage() {
         return (
             <div className="flex h-[50vh] w-full flex-col items-center justify-center text-slate-500">
                 <Loader2 className="mb-3 h-8 w-8 animate-spin text-[#4f7cf7]" />
+
                 <p className="text-sm font-bold">
                     Đang tải dữ liệu Passage...
                 </p>
@@ -162,7 +184,7 @@ export default function AdminReadingExerciseEditPage() {
 
                     {/* TITLE */}
                     <div className="mb-5">
-                        <label className="mb-2 block text-[11px] font-extrabold text-[#1b1d22]">
+                        <label className={label}>
                             Tiêu đề Passage *
                         </label>
 
@@ -174,25 +196,26 @@ export default function AdminReadingExerciseEditPage() {
                             value={form.title}
                             onChange={handleChange}
                             placeholder="Ví dụ: The History of Glass"
-                            className="min-h-[40px] w-full rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-xs outline-none focus:border-[#4f7cf7]"
+                            className={field}
                         />
                     </div>
 
-                    {/* PASSAGE + LEVEL */}
+                    {/* PASSAGE + TOPIC */}
                     <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-2">
 
+                        {/* PASSAGE */}
                         <div>
-                            <label className="mb-2 block text-[11px] font-extrabold text-[#1b1d22]">
+                            <label className={label}>
                                 Passage *
                             </label>
 
                             <select
                                 name="passage"
                                 required
-                                disabled={!loaded || saving}
                                 value={form.passage}
                                 onChange={handleChange}
-                                className="min-h-[40px] w-full rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-xs outline-none focus:border-[#4f7cf7]"
+                                disabled={saving}
+                                className={field}
                             >
                                 <option value="">Chọn Passage</option>
                                 <option value="1">Passage 1</option>
@@ -201,23 +224,29 @@ export default function AdminReadingExerciseEditPage() {
                             </select>
                         </div>
 
+                        {/* TOPIC */}
                         <div>
-                            <label className="mb-2 block text-[11px] font-extrabold text-[#1b1d22]">
-                                Level *
+                            <label className={label}>
+                                Topic
                             </label>
 
                             <select
-                                name="level"
-                                required
-                                disabled={!loaded || saving}
-                                value={form.level}
+                                name="topicId"
+                                value={form.topicId}
                                 onChange={handleChange}
-                                className="min-h-[40px] w-full rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-xs outline-none focus:border-[#4f7cf7]"
+                                disabled={saving}
+                                className={field}
                             >
-                                <option value="">Chọn Level</option>
-                                <option value="EASY">Easy</option>
-                                <option value="MEDIUM">Medium</option>
-                                <option value="HARD">Hard</option>
+                                <option value="">Chọn Topic</option>
+
+                                {topics.map(topic => (
+                                    <option
+                                        key={topic.id}
+                                        value={topic.id}
+                                    >
+                                        {topic.name}
+                                    </option>
+                                ))}
                             </select>
                         </div>
 
@@ -225,7 +254,7 @@ export default function AdminReadingExerciseEditPage() {
 
                     {/* CONTENT */}
                     <div className="mb-5">
-                        <label className="mb-2 block text-[11px] font-extrabold text-[#1b1d22]">
+                        <label className={label}>
                             Nội dung bài đọc *
                         </label>
 
@@ -246,7 +275,7 @@ export default function AdminReadingExerciseEditPage() {
                         <div
                             role="alert"
                             className="mb-4 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-4 py-3 text-xs text-[#a63240]"
-                        ><Toast message={error} type="error" />
+                        >
                             {error}
                         </div>
                     )}
@@ -267,7 +296,6 @@ export default function AdminReadingExerciseEditPage() {
                                 saving ||
                                 !form.passage ||
                                 !form.title.trim() ||
-                                !form.level ||
                                 !form.content.trim()
                             }
                             className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] bg-[#4f7cf7] px-5 text-xs font-extrabold text-white hover:bg-[#3d68d8] disabled:opacity-50"

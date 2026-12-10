@@ -17,8 +17,10 @@ public class ReadingTestRepository:IReadingTestRepository
         return await _context.ReadingTests
             .AsNoTracking()
             .OrderByDescending(e=>e.CreatedAt)
-            .Include(e => e.ReadingExercises.OrderBy(r=>r.Passage))
-            .ThenInclude(a => a.ReadingQuestions)
+            .Include(t => t.ReadingExercises)
+            .ThenInclude(e => e.Topic)
+            .Include(t => t.ReadingExercises)
+            .ThenInclude(e => e.ReadingQuestions)
             .ToListAsync(); 
     }
 
@@ -48,6 +50,7 @@ public class ReadingTestRepository:IReadingTestRepository
       }
       test.Title = readingTest.Title;
       test.Level = readingTest.Level;
+      test.ImageUrl=readingTest.ImageUrl;
       _context.ReadingTests.Update(test);
       await  _context.SaveChangesAsync();
       return test;

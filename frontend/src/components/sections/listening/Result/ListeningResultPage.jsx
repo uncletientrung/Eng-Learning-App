@@ -21,7 +21,6 @@ const ListeningResultPage = () => {
     const onViewExplanation = () =>{
         navigate(`/listening/result/${submissionid}/review`)
     }
-
     useEffect(() => {
         const fetchdata = async () =>{
             const response = await fetch(`http://localhost:5167/api/users/${userid}/listening-attempts/${submissionid}`)
@@ -33,7 +32,37 @@ const ListeningResultPage = () => {
     useEffect(()=>{
         console.log(attempts)
     },[])
+    const totalQuestions = attempts?.userListeningAnswers.reduce((total, q) => {
+        const blanks = q.listeningFillBlankAnswerDtos ?? [];
 
+        return total + (blanks.length || 1);
+    }, 0);
+    const calculateReadingBand = (correctAnswers, totalQuestions) => {
+        if (totalQuestions <= 0) return 0;
+
+        const score = Math.round(
+            (correctAnswers / totalQuestions) * 40
+        );
+        if (score >= 39) return 9.0;
+        if (score >= 37) return 8.5;
+        if (score >= 35) return 8.0;
+        if (score >= 33) return 7.5;
+        if (score >= 30) return 7.0;
+        if (score >= 27) return 6.5;
+        if (score >= 23) return 6.0;
+        if (score >= 19) return 5.5;
+        if (score >= 15) return 5.0;
+        if (score >= 13) return 4.5;
+        if (score >= 10) return 4.0;
+        if (score >= 8) return 3.5;
+        if (score >= 6) return 3.0;
+        if (score >= 4) return 2.5;
+        if (score >= 3) return 2.0;
+        if (score >= 2) return 1.5;
+        if (score >= 1) return 1.0;
+
+        return 0;
+    };
     const calculateBreakdown = (answers) => {
         const grouped = answers.reduce((acc, answer) => {
             const type = answer.questionType;
@@ -62,6 +91,7 @@ const ListeningResultPage = () => {
 
         return Object.values(grouped);
     };
+    const band = calculateReadingBand(attempts?.correctAnswersNum,totalQuestions)
 
     // if (!attempts) return <div>Đang tải kết quả...</div>;
     const durationSeconds =
@@ -109,8 +139,8 @@ const ListeningResultPage = () => {
                         <div className="space-y-10 mt-10">
                             <ScoreCard
                                 correct={attempts?.correctAnswersNum}
-                                total={attempts?.totalQuestions}
-                                band={0}
+                                total={totalQuestions}
+                                band={band}
                                 onViewExplanation={onViewExplanation}
                                 onRetry={onRetry}
                             />
@@ -128,8 +158,8 @@ const ListeningResultPage = () => {
                     <div className="h-[calc(100vh-72px)] overflow-hidden">
                         <div className="flex flex-col h-full min-h-[600px]">
                             <div className="flex flex-1 min-h-0">
-                                <ScriptPane />
-                                <AnswersPane />
+                                <ScriptPane userListeningAnswers={attempts?.userListeningAnswers}/>
+                                <AnswersPane userListeningAnswers={attempts?.userListeningAnswers ?? []}/>
                             </div>
                         </div>
                     </div>

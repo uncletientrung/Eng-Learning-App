@@ -1,4 +1,3 @@
-import { ANSWERS } from '../../../../data/ListeningResultData.js';
 
 const AnswerItem = ({ item }) => {
     return (
@@ -35,11 +34,6 @@ const AnswerItem = ({ item }) => {
                             </>
                         )}
                     </div>
-                    <button className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-colors bg-emerald-100 text-emerald-700 hover:bg-emerald-200" title="Nghe đoạn audio">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path>
-                        </svg>
-                    </button>
                 </div>
                 <p className="mt-1.5 pl-8 text-[13px] leading-snug text-slate-500">{item.context}</p>
             </div>
@@ -47,31 +41,28 @@ const AnswerItem = ({ item }) => {
     );
 };
 
-const AnswersPane = () => {
-    // Group by Part
-    const part1 = ANSWERS.filter(a => a.q >= 1 && a.q <= 10);
-    const part2 = ANSWERS.filter(a => a.q >= 11 && a.q <= 20);
-    const part3 = ANSWERS.filter(a => a.q >= 21 && a.q <= 30);
-    const part4 = ANSWERS.filter(a => a.q >= 31 && a.q <= 40);
+const AnswersPane = ({userListeningAnswers}) => {
+    const ANSWERS = userListeningAnswers.map(a => ({
+        id: a.id,
+        q: a.questionNumber,
+        type: a.questionType,
+        isCorrect: a.isCorrect,
+        userAns: a.userAnswer || "Chưa trả lời",
+        correctAns: a.listeningFillBlankAnswerDtos?.length > 0
+            ? a.listeningFillBlankAnswerDtos[0].correctAnswer
+            : a.correctAnswer,
+        context: a.script
+    })).sort((a, b) => a.q - b.q);
 
-    const renderPart = (title, items) => (
-        <div>
-            <div className="flex items-center gap-3 mb-3">
-                <div className="bg-black text-white font-black text-xs px-4 py-1 rounded-full uppercase tracking-widest">{title}</div>
-                <div className="flex-1 h-px bg-black/10"></div>
-            </div>
-            <div className="space-y-2">
-                {items.map(item => <AnswerItem key={item.q} item={item} />)}
-            </div>
-        </div>
-    );
+
 
     return (
         <div className="block flex-1 min-w-0 overflow-y-auto bg-slate-50 px-4 md:px-6 py-6 md:py-8 space-y-8">
-            {renderPart('Part 1', part1)}
-            {renderPart('Part 2', part2)}
-            {renderPart('Part 3', part3)}
-            {renderPart('Part 4', part4)}
+            <div className="space-y-2">
+                {ANSWERS.map(item => (
+                    <AnswerItem key={item.id} item={item} />
+                ))}
+            </div>
         </div>
     );
 };

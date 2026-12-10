@@ -46,7 +46,7 @@ public class ReadingQuestionOptionController: ControllerBase
         return Ok();
     }
 
-    [HttpPut("{id}")]
+    [HttpPut("{optionid:int}")]
     public async Task<IActionResult> UpdateAsync(int optionid,
         [FromBody] List<ReadingQuestionOptionDTO> readingQuestionOptionDTO)
     {

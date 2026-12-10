@@ -1,4 +1,5 @@
 // FillBlankNotes.jsx
+import FillBlankReview from "./FillBlankReview.jsx";
 
 const Gap = ({
                  num,
@@ -6,9 +7,12 @@ const Gap = ({
                  answers = {},
                  onAnswerChange,
                  fontFamily,
-                 fontSize
+                 fontSize,
+                 reviewMode = false,
+                 review
              }) => {
     const value = answers[questionId] ?? "";
+    const Wrapper = reviewMode ? "span" : "label";
 
     return (
         <span
@@ -16,7 +20,7 @@ const Gap = ({
             id={`question-${num}`}
             style={{ scrollMarginTop: 80 }}
         >
-            <label className="inline-flex items-center gap-1 max-w-full">
+            <Wrapper className="inline-flex items-center gap-1 max-w-full">
                 <span
                     className="border-2 border-[#1a1a12] min-w-[20px] text-[#1a1a12] select-none bg-white rounded-[6px] flex-none flex justify-center items-center px-1 font-['Space_Grotesk'] text-[11px] font-bold leading-[18px] transition-colors"
                     aria-hidden="true"
@@ -24,26 +28,30 @@ const Gap = ({
                     {num}
                 </span>
 
-                <span
-                    className="inline-flex items-center w-[150px] max-w-full border-b-2 border-[#1a1a12] focus-within:border-b-[#e8b13a]"
-                >
-                    <input
-                        aria-label={`Question ${num}`}
-                        data-gap=""
-                        data-gap-qid={questionId}
-                        type="text"
-                        value={value}
-                        onChange={(e) =>
-                            onAnswerChange(questionId, e.target.value)
-                        }
-                        className="w-full min-w-0 bg-transparent border-0 outline-none px-1 py-0.5 font-semibold text-[#1a1a12]"
-                        style={{
-                            fontFamily: `"${fontFamily}", serif`,
-                            fontSize: `${fontSize}px`
-                        }}
-                    />
-                </span>
-            </label>
+                {reviewMode ? (
+                    <FillBlankReview review={review} questionNumber={num} />
+                ) : (
+                    <span
+                        className="inline-flex items-center w-[150px] max-w-full border-b-2 border-[#1a1a12] focus-within:border-b-[#e8b13a]"
+                    >
+                        <input
+                            aria-label={`Question ${num}`}
+                            data-gap=""
+                            data-gap-qid={questionId}
+                            type="text"
+                            value={value}
+                            onChange={(e) =>
+                                onAnswerChange(questionId, e.target.value)
+                            }
+                            className="w-full min-w-0 bg-transparent border-0 outline-none px-1 py-0.5 font-semibold text-[#1a1a12]"
+                            style={{
+                                fontFamily: `"${fontFamily}", serif`,
+                                fontSize: `${fontSize}px`
+                            }}
+                        />
+                    </span>
+                )}
+            </Wrapper>
         </span>
     );
 };
@@ -53,7 +61,9 @@ const FillBlanksNotes = ({
                              answers = {},
                              onAnswerChange,
                              fontFamily,
-                             fontSize
+                             fontSize,
+                             reviewMode = false,
+                             reviewData = {}
                          }) => {
     if (!question.length) return null;
 
@@ -127,6 +137,8 @@ const FillBlanksNotes = ({
                                             onAnswerChange={onAnswerChange}
                                             fontFamily={fontFamily}
                                             fontSize={fontSize}
+                                            reviewMode={reviewMode}
+                                            review={reviewData[q.id]}
                                         />
                                     );
                                 }

@@ -29,10 +29,14 @@ export default function AdminListeningTestFormPage() {
     setError("");
 
     try {
-      const imageUrl = await uploadTestImage(
-          imageFile,
-          "listening"
-      );
+      const imageUrl = imageFile
+          ? await uploadTestImage(imageFile, "listening")
+          : "";
+
+      if (imageFile && !imageUrl) {
+        throw new Error("API upload chưa trả về URL hình ảnh.");
+      }
+
       const createdTest = await createListeningTest({
         title: title.trim(),
         level: level,
@@ -135,6 +139,21 @@ export default function AdminListeningTestFormPage() {
                 Hình ảnh đề thi
               </label>
 
+              {/* Preview */}
+              <div className="mb-3 flex h-[125px] w-full items-center justify-center overflow-hidden rounded-xl border border-[#e4e7ed] bg-[#f1f3f7]">
+                {previewUrl ? (
+                    <img
+                        src={previewUrl}
+                        alt="Hình ảnh đề thi"
+                        className="h-full w-full object-contain"
+                    />
+                ) : (
+                    <span className="text-xs text-slate-400">
+                Chưa có hình ảnh
+            </span>
+                )}
+              </div>
+
               <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
@@ -154,24 +173,13 @@ export default function AdminListeningTestFormPage() {
                     setPreviewUrl(URL.createObjectURL(file));
                     setError("");
                   }}
-                  className="w-full rounded-[10px] border border-[#e4e7ed] p-3 text-xs"
+                  className="w-full rounded-xl border border-[#e4e7ed] p-3 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-bold file:text-[#355fc8] cursor-pointer"
               />
 
-              {previewUrl && (
-                  <div className="mt-3">
-                    <img
-                        src={previewUrl}
-                        alt="Hình ảnh đề thi"
-                        className="h-[180px] w-[280px] rounded-xl border border-[#e4e7ed] object-cover"
-                    />
-                  </div>
-              )}
-
               <p className="mt-2 text-[11px] text-[#6b7080]">
-                Hỗ trợ JPG, PNG, WEBP. Tối đa 5MB.
+                Hỗ trợ JPG, PNG, WEBP. Tối đa 5MB. Không bắt buộc chọn ảnh.
               </p>
             </div>
-
             {/* ERROR */}
             {error && (
                 <div

@@ -1,9 +1,13 @@
+import QuestionReview from "./QuestionReview.jsx";
+
 const MultipleChoiceQuestions = ({
                                      question = [],
                                      answers = {},
                                      onAnswerChange,
                                      fontFamily,
-                                     fontSize
+                                     fontSize,
+                                     reviewMode = false,
+                                     reviewData = {}
                                  }) => {
     if (!question.length) return null;
 
@@ -80,7 +84,7 @@ const MultipleChoiceQuestions = ({
                 {question.map((q) => {
                     const { prompt, options } = getParts(q);
 
-                    const multiple = /\b(?:choose|select)\s+two\b/i.test(
+                    const multiple = /\b(?:choose|select|which)\s+two\b/i.test(
                         q.questionText || ''
                     );
                     const getOptionText = (key) =>
@@ -93,6 +97,7 @@ const MultipleChoiceQuestions = ({
                         : selected ? [selected] : [];
 
                     const selectOption = (key) => {
+                        if (reviewMode) return;
                         const value = getOptionText(key);
 
                         if (!multiple) {
@@ -142,7 +147,8 @@ const MultipleChoiceQuestions = ({
                             <ul className="ml-0 md:ml-9 flex flex-col list-none gap-1">
                                 {options.map((opt) => {
                                     const key = opt.optionKey;
-                                    const checked = selectedValues.includes(opt.optionText);
+                                    const checked = selectedValues.includes(opt.optionText) ||
+                                        (reviewMode && selectedValues.includes(key));
 
                                     return (
                                         <li key={key}>
@@ -153,6 +159,7 @@ const MultipleChoiceQuestions = ({
                                                     name={`q-exam-${q.id}`}
                                                     value={key}
                                                     checked={checked}
+                                                    disabled={reviewMode}
                                                     onChange={() => selectOption(key)}
                                                     className={`appearance-none border-[2.5px] border-[#1a1a12] cursor-pointer bg-[#faf7ee] flex-none w-[20px] h-[20px] m-0 relative checked:bg-[#1a1a12] checked:after:content-[''] checked:after:absolute checked:after:inset-[4px] checked:after:bg-[#e8b13a] ${
                                                         multiple
@@ -178,6 +185,9 @@ const MultipleChoiceQuestions = ({
                                 <p className="ml-9 text-sm text-red-600">
                                     Chưa có lựa chọn cho câu hỏi này.
                                 </p>
+                            )}
+                            {reviewMode && (
+                                <QuestionReview review={reviewData[q.id]} />
                             )}
                         </div>
                     );

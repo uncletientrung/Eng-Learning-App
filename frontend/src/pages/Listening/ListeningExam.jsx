@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
 import ListeningHeader from "../../components/sections/listening/ListeningHeader.jsx";
-import NoteCompletionTable from "../../components/sections/listening/NoteCompletionTable";
 import MultipleChoiceGroup from "../../components/sections/listening/MultipleChoiceGroup";
 import NoteCompletionPart4 from "../../components/sections/listening/NoteCompletionPart4.jsx";
 import SubmitDialog from "../../components/sections/listening/SubmitDialog.jsx";
@@ -8,20 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { gradeListening } from "../../utils/listeningGrader.js";
 const BASE = (import.meta.env.VITE_BACKEND_ENDPOINT || "http://localhost:5167").replace(/\/+$/, "");
 const LISTENING_DURATION = 45 * 60;
-const getType = q => {
-    const type = String(q.questionType ?? "").trim().toLowerCase().replace(/[\s_-]+/g, "-");
-    if (type === "fill-in-blank") return "note-completion";
-    if (type === "note-completion-part4") return "note-completion-part-4";
-    return type;
-};
-const isNote = q => ["note-completion", "note-completion-part-4"].includes(getType(q));
-const getBlanks = q => q.listeningFillBlankAnswers ?? q.noteCompletionAnswers ?? q.listeningNoteCompletionAnswers ?? [];
-const getNumbers = q => {
-    const start = Number(q.questionNumber);
-    if (!Number.isSafeInteger(start) || start < 1) return [];
-    const count = isNote(q) ? Math.max(1, getBlanks(q).length, [...String(q.questionText ?? "").matchAll(/\[(\d+)\]/g)].length) : 1;
-    return Array.from({ length: count }, (_, i) => start + i);
-};
+
 const rangeLabel = numbers => {
     if (!numbers.length) return "Questions";
     if (numbers.length === 1) return `Question ${numbers[0]}`;
@@ -31,7 +17,7 @@ const rangeLabel = numbers => {
 const hasAnswer = value => Array.isArray(value) ? value.some(hasAnswer) : value != null && String(value).trim() !== "";
 
 const ListeningExam = ({ ListeningTest, mode, part }) => {
-    // Lưu đáp án riêng theo Exercise để các Part có thể dùng lại số câu.
+
     const [answersByExercise, setAnswersByExercise] = useState({});
     const [fontSize, setFontSize] = useState(19);
     const [timeSeconds, setTimeSeconds] = useState(LISTENING_DURATION);
@@ -43,10 +29,12 @@ const ListeningExam = ({ ListeningTest, mode, part }) => {
     const navigate = useNavigate();
 
     const practice = mode !== "full_test" && part != null && part !== "";
+
     const exercises = useMemo(() => {
         const list = [...(ListeningTest?.listeningExercises ?? [])].sort((a, b) => Number(a.part) - Number(b.part));
         return practice ? list.filter(e => String(e.part) === String(part)) : list;
     }, [ListeningTest, practice, part]);
+
     const activeExercise = exercises.find(e => String(e.part) === String(currentPart)) ?? exercises[0];
     const activePart = Number(activeExercise?.part ?? currentPart);
     const answers = answersByExercise[activeExercise?.id] ?? {};
@@ -60,6 +48,8 @@ const ListeningExam = ({ ListeningTest, mode, part }) => {
 
         return () => clearInterval(t);
     }, [loading, error]);
+
+
     useEffect(() => {
         let active = true;
         const controller = new AbortController();
@@ -93,27 +83,29 @@ const ListeningExam = ({ ListeningTest, mode, part }) => {
 
     const currentQuestions = questions.filter(q => String(q.exerciseId) === String(activeExercise?.id)).sort((a, b) => Number(a.questionNumber) - Number(b.questionNumber));
     // Nhóm các câu liên tiếp cùng loại để không đảo thứ tự câu hỏi.
-    const groups = currentQuestions.reduce((acc, q) => {
-        const type = getType(q);
-        const last = acc[acc.length - 1];
-        if (last?.type === type && (type !== "multiple-choice" || last.maxSelect === Math.max(1, (q.listeningQuestionOptions ?? []).filter(o => o.isCorrect).length))) {
-            last.questions.push(q);
-        } else {
-            acc.push({ type, questions: [q], maxSelect: Math.max(1, (q.listeningQuestionOptions ?? []).filter(o => o.isCorrect).length) });
-        }
-        return acc;
-    }, []);
+
 
     const parts = exercises.map(exercise => {
-        const questionNumbers = [...new Set(questions.filter(q => String(q.exerciseId) === String(exercise.id)).flatMap(getNumbers))].sort((a,b) => a-b);
-        return { id: Number(exercise.part), questionCount: questionNumbers.length, startQ: questionNumbers[0] ?? 1, questionNumbers };
+        const questionNumbers = questions
+            .filter(q => String(q.exerciseId) === String(exercise.id))
+            .map(q => Number(q.questionNumber))
+            .sort((a, b) => a - b);
+
+        return {
+            id: Number(exercise.part),
+            questionCount: questionNumbers.length,
+            startQ: questionNumbers[0] ?? 1,
+            questionNumbers
+        };
     });
-    const currentNumbers = parts.find(p => p.id === activePart)?.questionNumbers ?? [];
-    const totalQuestions = parts.reduce((sum, p) => sum + p.questionCount, 0);
-    const answeredCount = exercises.reduce((sum, exercise) => {
-        const numbers = new Set(questions.filter(q => String(q.exerciseId) === String(exercise.id)).flatMap(getNumbers));
-        return sum + [...numbers].filter(n => hasAnswer(answersByExercise[exercise.id]?.[n])).length;
-    }, 0);
+
+    const currentNumbers = currentQuestions.map(q => Number(q.questionNumber));
+    const totalQuestions = questions.length;
+    const answeredCount = questions.filter(q =>
+        hasAnswer(
+            answersByExercise[q.exerciseId]?.[q.questionNumber]
+        )
+    ).length;
 
     const handleAnswerChange = (qid, value) => {
         if (!activeExercise) return;
@@ -122,7 +114,7 @@ const ListeningExam = ({ ListeningTest, mode, part }) => {
     const handleOpenSubmit = () => { if (!loading && !error && totalQuestions > 0) setShowSubmitDialog(true); };
     const handleCloseSubmit = () => setShowSubmitDialog(false);
     const handleConfirmSubmit = async () => {
-        const result = gradeListening(questions, answers);
+        const result = gradeListening(questions, answersByExercise);
         const listeningAnswer = result.details.map(detail => ({
             questionId: detail.questionId,
             userAnswer: Array.isArray(detail.userAnswer)
@@ -178,41 +170,43 @@ const ListeningExam = ({ ListeningTest, mode, part }) => {
     }
 
     };
+    const groupedQuestions = currentQuestions.reduce((acc, question) => {
+        const type = question.questionType;
 
-    const renderQuestionGroup = ({ type, questions: groupQuestions, maxSelect }) => {
-        const numbers = groupQuestions.flatMap(getNumbers);
-        const title = rangeLabel(numbers);
-        // Hai component Note Completion cần đọc prop questions (DTO từ API)
-        // và lưu đáp án bằng số câu thực tế = questionNumber + blankNumber - 1.
+        if (!acc[type]) {
+            acc[type] = [];
+        }
+
+        acc[type].push(question);
+
+        return acc;
+    }, {});
+    const renderQuestionGroup = (type, questions) => {
         switch (type) {
-            case "note-completion":
+            case "Note-Completion":
+            case "Note-Completion-Part-4":
                 return (
-                    <section className="space-y-3">
-                        <div style={{ fontSize: `${fontSize}px` }}>
-                            <p className="text-[rgba(26,26,18,0.7)] mb-4 whitespace-pre-wrap">Complete the notes below.</p>
-                            <NoteCompletionTable questions={groupQuestions} answers={answers} onChange={handleAnswerChange} />
-                        </div>
-                    </section>
-                );
-            case "multiple-choice":
-                return (
-                    <MultipleChoiceGroup
-                        title={title}
-                        instructions={maxSelect > 1 ? `Choose ${maxSelect} letters.` : "Choose the correct letter."}
-                        maxSelect={maxSelect}
-                        questions={groupQuestions.map(q => ({
-                            id: Number(q.questionNumber),
-                            text: q.questionText,
-                            options: (q.listeningQuestionOptions ?? []).map(o => ({ label: o.optionKey, text: o.optionText }))
-                        }))}
+                    <NoteCompletionPart4
+                        questions={questions}
                         answers={answers}
                         onChange={handleAnswerChange}
+                        fontSize={fontSize}
+                        title={activeExercise.title}
                     />
                 );
-            case "note-completion-part-4":
-                return <NoteCompletionPart4 questions={groupQuestions} answers={answers} onChange={handleAnswerChange} />;
+
+            case "Multiple-Choice":
+                return (
+                    <MultipleChoiceGroup
+                        questions={questions}
+                        answers={answers}
+                        onChange={handleAnswerChange}
+                        fontSize={fontSize}
+                    />
+                );
+
             default:
-                return <p className="text-sm text-slate-500">Dạng câu hỏi chưa hỗ trợ: {type}</p>;
+                return null;
         }
     };
 
@@ -227,6 +221,7 @@ const ListeningExam = ({ ListeningTest, mode, part }) => {
             }}
         >
             <ListeningHeader
+                testid={ListeningTest?.id}
                 answers={answers}
                 fontSize={fontSize}
                 setFontSize={setFontSize}
@@ -271,9 +266,9 @@ const ListeningExam = ({ ListeningTest, mode, part }) => {
                                     </h3>
                                 </div>
                                 <div className="space-y-12">
-                                    {groups.map((group, index) => (
-                                        <div key={`${activeExercise.id}-${index}`}>
-                                            {renderQuestionGroup(group)}
+                                    {Object.entries(groupedQuestions).map(([type, questions]) => (
+                                        <div key={type}>
+                                            {renderQuestionGroup(type, questions)}
                                         </div>
                                     ))}
                                 </div>

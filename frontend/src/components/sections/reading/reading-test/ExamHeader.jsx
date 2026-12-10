@@ -3,13 +3,16 @@
 // ============================================================
 import { useState, useEffect } from 'react';
 import PartNavigation from './PartNavigation';
-
+import { Link } from "react-router-dom";
 
 import { IconMaximize, IconMinimize} from '../../listening/icons.jsx';
 
 
 const ExamHeader = ({
+                        testId,
                         answers = {},
+                        fontFamily,
+                        setFontFamily,
                         fontSize,
                         setFontSize,
                         timeSeconds = 0,
@@ -17,6 +20,8 @@ const ExamHeader = ({
                         onPartChange,
                         onSubmit,
                         parts = [],
+                        submitting = false,
+                        disabled = false
                     }) => {
     const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -52,12 +57,14 @@ const ExamHeader = ({
         >
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 px-3 md:px-4 py-2">
                 {/* Nút quay lại */}
-                <a
+                <Link
                     className="w-[34px] h-[34px] shrink-0 flex items-center justify-center rounded-[9px] bg-white hover:bg-[#e8b13a] transition-colors"
                     title="Quay lại danh sách"
-                    href="https://theieltsdictionary.com/practice/reading"
+                    to={`/reading/exam/${testId}`}
                     style={{ border: '2.5px solid rgb(26,26,18)' }}
                 >
+                    {/* Giữ nguyên SVG cũ */}
+
                     <svg
                         xmlns="http://www.w3.org/2000/svg"
                         width={24}
@@ -74,15 +81,17 @@ const ExamHeader = ({
                         <path d="m12 19-7-7 7-7" />
                         <path d="M19 12H5" />
                     </svg>
-                </a>
+                </Link>
 
                 {/* Part Navigation */}
                 <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto py-[3px]">
                     {parts.map((part, index) => {
                         let answeredCount = 0;
-                        for (let i = 0; i < part.questionCount; i++) {
-                            const qId = part.startQ + i;
+
+                        for (let i = 0; i < part.questions.length; i++) {
+                            const qId = part.questions[i].id;
                             const ans = answers[qId];
+
                             if (
                                 Array.isArray(ans)
                                     ? ans.length > 0
@@ -99,8 +108,8 @@ const ExamHeader = ({
                                 )}
                                 <PartNavigation
                                     partNumber={part.id}
-                                    questionCount={part.questionCount}
-                                    startNumber={part.startQ}
+                                    questionCount={part.questions.length}
+                                    startNumber={part.questions[0]?.questionNumber ?? 1}
                                     answeredCount={answeredCount}
                                     isActive={currentPart === part.id}
                                     onPartClick={() => onPartChange?.(part.id)}
@@ -120,11 +129,12 @@ const ExamHeader = ({
 
                 {/* Tools: font size, fullscreen, timer, submit */}
                 <div className="flex flex-1 lg:flex-none min-w-0 items-center gap-2 overflow-x-auto ml-auto">
-                    <select
-                        value={fontSize}
-                        onChange={(e) => setFontSize?.(Number(e.target.value))}
-                        className="shrink-0 max-w-[64px] text-[#1a1a12] border-2 border-[#1a1a12] cursor-pointer bg-white rounded-[7px] p-1 text-[11px] font-semibold outline-none"
-                    >
+                    <select value={fontFamily} onChange={(e) => setFontFamily(e.target.value)} className="shrink-0 max-w-[108px] text-[#1a1a12] border-2 border-[#1a1a12] cursor-pointer bg-white rounded-[7px] p-1 text-[11px] font-semibold outline-none">
+                        <option value="Source Serif 4">Source Serif</option>
+                        <option value="Lora">Lora</option>
+                    </select>
+
+                    <select value={fontSize} onChange={(e) => setFontSize?.(Number(e.target.value))} className="shrink-0 max-w-[64px] text-[#1a1a12] border-2 border-[#1a1a12] cursor-pointer bg-white rounded-[7px] p-1 text-[11px] font-semibold outline-none">
                         {[14, 15, 16, 17, 18, 19, 21, 23].map((s) => (
                             <option key={s} value={s}>
                                 {s}px
@@ -145,10 +155,7 @@ const ExamHeader = ({
                         {formatTime(timeSeconds)}
                     </div>
 
-                    <button
-                        className="shrink-0 rounded-[9px] px-4 py-[7px] font-bold text-[13px] whitespace-nowrap bg-[#e8b13a] text-[#1a1a12] border-[2.5px] border-[#1a1a12]"
-                        onClick={onSubmit}
-                    >
+                    <button className="shrink-0 rounded-[9px] px-4 py-[7px] font-bold text-[13px] whitespace-nowrap bg-[#e8b13a] text-[#1a1a12] border-[2.5px] border-[#1a1a12]" onClick={onSubmit} disabled={disabled || submitting}>
                         Kiểm Tra
                     </button>
                 </div>

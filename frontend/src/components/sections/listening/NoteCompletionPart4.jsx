@@ -9,11 +9,17 @@ function renderText(text, question, answers, onChange) {
     });
 }
 
-const NoteCompletionPart4 = ({ questions = [], answers = {}, onChange, title, instructions }) => {
+const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onChange, title, instructions }) => {
     if (!questions.length) return null;
 
     return (
         <section className="space-y-3">
+            {rangequestion && (
+                <h4 className="text-[18px] font-bold text-[#1a1a12] leading-tight">
+                    {rangequestion}
+                </h4>
+            )}
+
             <p className="text-[rgba(26,26,18,0.7)] text-[15px] mb-4 whitespace-pre-wrap">
                 {instructions ?? "Complete the notes below."}
             </p>

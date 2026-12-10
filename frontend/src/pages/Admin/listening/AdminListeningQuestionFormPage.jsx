@@ -81,6 +81,7 @@ const NOTE_ANSWER_FIELD = "listeningFillBlankAnswers";
 
 const noteAnswers = q => [
     q[NOTE_ANSWER_FIELD],
+    q.listeningFillBlankAnswerDtos,
     q.listeningNoteCompletionAnswers,
     q.noteCompletionAnswers,
     q.listeningNoteCompletionAnswerDtos,
@@ -89,15 +90,6 @@ const noteAnswers = q => [
     Array.isArray(items) && items.length > 0
 ) ?? [];
 
-// Lấy các số câu đã sử dụng
-const occupiedNumbers = q => Array.from(
-    {
-        length: isNoteType(q.questionType)
-            ? Math.max(1, noteAnswers(q).length)
-            : 1
-    },
-    (_, i) => Number(q.questionNumber) + i
-);
 
 // ================= COMPONENT =================
 
@@ -122,19 +114,17 @@ function AdminListeningQuestionFormPageContent() {
         questionNumber: "",
         questionText: "",
         questionType: "",
-        explanation: ""
+        explanation: "",
+        script:""
     });
 
     const [options, setOptions] = useState(makeOptions);
 
-    const [blanks, setBlanks] = useState([
-        {
-            blankNumber: 1,
-            correctAnswer: ""
-        }
-    ]);
+    const [blanks, setBlanks] = useState({
+        blankNumber: 1,
+        correctAnswer: ""
+    });
 
-    const [occupied, setOccupied] = useState([]);
 
     const [loading, setLoading] = useState(true);
     const [ready, setReady] = useState(false);
@@ -143,9 +133,6 @@ function AdminListeningQuestionFormPageContent() {
 
     const isNote = isNoteType(question.questionType);
 
-    const isNotePart4 =
-        question.questionType === "Note-Completion-Part-4";
-
     const questionTypeLabel = QUESTION_TYPES.find(
         t => t.value === question.questionType
     )?.label;
@@ -153,10 +140,7 @@ function AdminListeningQuestionFormPageContent() {
     // ================= LOAD DATA =================
 
     useEffect(() => {
-
         let active = true;
-
-
         async function load() {
 
             try {
@@ -194,13 +178,10 @@ function AdminListeningQuestionFormPageContent() {
 
                 // Loại bỏ câu hỏi đang chỉnh sửa
                 const used = list
-                    .filter(
-                        q => String(q.id) !== String(questionId)
-                    )
-                    .flatMap(occupiedNumbers);
+                    .filter(q => String(q.id) !== String(questionId))
+                    .map(q => Number(q.questionNumber));
 
                 setPart(p);
-                setOccupied(used);
 
                 // Không tự động gán Question Number theo Part
                 setQuestion({
@@ -213,7 +194,10 @@ function AdminListeningQuestionFormPageContent() {
                     questionType: type,
 
                     explanation:
-                        existing?.explanation ?? ""
+                        existing?.explanation ?? "",
+                    script:
+                    existing?.script ?? ""
+
                 });
 
                 // Load Multiple Choice Options
@@ -240,24 +224,16 @@ function AdminListeningQuestionFormPageContent() {
                     ? noteAnswers(existing)
                     : [];
 
-                setBlanks(
-                    oldBlanks.length
-                        ? [...oldBlanks]
-                            .sort((a, b) =>
-                                Number(a.blankNumber) -
-                                Number(b.blankNumber)
-                            )
-                            .map(b => ({
-                                blankNumber: b.blankNumber,
-                                correctAnswer: b.correctAnswer ?? ""
-                            }))
-                        : [
-                            {
-                                blankNumber: 1,
-                                correctAnswer: ""
-                            }
-                        ]
-                );
+                if (oldBlanks.length > 1) {
+                    throw new Error(
+                        "Câu hỏi cũ chứa nhiều Blank, cần tách thành từng câu."
+                    );
+                }
+
+                setBlanks({
+                    blankNumber: 1,
+                    correctAnswer: oldBlanks[0]?.correctAnswer ?? ""
+                });
 
                 setReady(true);
 
@@ -334,43 +310,14 @@ function AdminListeningQuestionFormPageContent() {
 
     // ================= NOTE COMPLETION =================
 
-    const patchBlank = (i, value) => {
-
-        setBlanks(prev =>
-            prev.map((b, index) =>
-                index === i
-                    ? {
-                        ...b,
-                        correctAnswer: value
-                    }
-                    : b
-            )
-        );
+    const patchBlank = (value) => {
+        setBlanks(prev => ({
+            ...prev,
+            correctAnswer: value
+        }));
     };
 
     // Không giới hạn số lượng Blank theo Part
-    const addBlank = () => {
-
-        setBlanks(prev => [
-            ...prev,
-            {
-                blankNumber: prev.length + 1,
-                correctAnswer: ""
-            }
-        ]);
-    };
-
-    const removeBlank = (i) => {
-
-        setBlanks(prev =>
-            prev
-                .filter((_, j) => j !== i)
-                .map((x, j) => ({
-                    ...x,
-                    blankNumber: j + 1
-                }))
-        );
-    };
 
     // ================= SUBMIT =================
 
@@ -394,16 +341,13 @@ function AdminListeningQuestionFormPageContent() {
 
         const n = Number(question.questionNumber);
 
-        const count = isNote
-            ? blanks.length
-            : 1;
+
 
         // Question Number chỉ cần là số nguyên dương
         // Không giới hạn theo Part
         if (
             !Number.isSafeInteger(n) ||
             n < 1 ||
-            !Number.isSafeInteger(n + count - 1) ||
             !question.questionText.trim()
         ) {
             setError(
@@ -412,60 +356,27 @@ function AdminListeningQuestionFormPageContent() {
             return;
         }
 
-        // Kiểm tra trùng số câu trong cùng Exercise
-        const numbers = Array.from(
-            { length: count },
-            (_, i) => n + i
-        );
-
-        if (numbers.some(k => occupied.includes(k))) {
-            setError("Số câu bị trùng với câu hỏi đã có.");
-            return;
-        }
 
         // ================= VALIDATE NOTE COMPLETION =================
 
         if (isNote) {
-
-            if (
-                blanks.some(
-                    b => !b.correctAnswer.trim()
-                )
-            ) {
-                setError(
-                    "Nhập đầy đủ đáp án Note Completion."
-                );
+            if (!blanks.correctAnswer.trim()) {
+                setError("Vui lòng nhập đáp án Note Completion.");
                 return;
             }
 
-            const markers = [
-                ...question.questionText.matchAll(/\[(\d+)\]/g)
-            ]
-                .map(m => Number(m[1]))
-                .sort((a, b) => a - b);
+            const markers = [...question.questionText.matchAll(/\[(\d+)\]/g)]
 
-            if (
-                markers.length !== blanks.length ||
-                markers.some((v, i) => v !== i + 1)
-            ) {
-                setError(
-                    "Trong nội dung note, mỗi ô trống phải xuất hiện đúng một lần dưới dạng [1], [2], ... tương ứng với danh sách đáp án."
-                );
+            if (markers.length !== 1 || markers[0][1] !== "1")
+            {
+                setError("Mỗi câu Note Completion phải chứa đúng một ô trống [1].");
                 return;
             }
 
         } else {
-
             // ================= VALIDATE MULTIPLE CHOICE =================
-
-            if (
-                options.length < 2 ||
-                options.some(o => !o.optionText.trim()) ||
-                !options.some(o => o.isCorrect)
-            ) {
-                setError(
-                    "Nhập đầy đủ lựa chọn và chọn ít nhất một đáp án đúng."
-                );
+            if (options.length < 2 || options.some(o => !o.optionText.trim()) || !options.some(o => o.isCorrect)) {
+                setError("Nhập đầy đủ lựa chọn và chọn ít nhất một đáp án đúng.");
                 return;
             }
         }
@@ -481,7 +392,8 @@ function AdminListeningQuestionFormPageContent() {
 
             questionType:
             question.questionType,
-
+            Script:
+            question.script,
             explanation:
                 question.explanation.trim(),
 
@@ -493,10 +405,10 @@ function AdminListeningQuestionFormPageContent() {
                 })),
 
             [NOTE_ANSWER_FIELD]: isNote
-                ? blanks.map((b, i) => ({
-                    blankNumber: i + 1,
-                    correctAnswer: b.correctAnswer.trim()
-                }))
+                ? [{
+                    blankNumber: 1,
+                    correctAnswer: blanks.correctAnswer.trim()
+                }]
                 : []
         };
 
@@ -620,11 +532,7 @@ function AdminListeningQuestionFormPageContent() {
                                 {/* QUESTION NUMBER */}
 
                                 <label className={label}>
-
-                                    {isNote
-                                        ? "Số câu bắt đầu *"
-                                        : "Question Number *"}
-
+                                    Question Number *
                                     <input
                                         name="questionNumber"
                                         type="number"
@@ -636,92 +544,61 @@ function AdminListeningQuestionFormPageContent() {
                                         placeholder="Nhập số câu"
                                         className={field}
                                     />
-
                                 </label>
-
                                 {/* QUESTION TYPE */}
-
                                 <label className={label}>
-
                                     Question Type *
-
                                     <select
                                         name="questionType"
                                         value={question.questionType}
                                         onChange={change}
                                         required
-                                        className={field}
-                                    >
-
+                                        className={field}>
                                         <option value="">
-
                                             Chọn dạng câu hỏi
-
                                         </option>
-
                                         {QUESTION_TYPES.map(type => (
-
-                                            <option
-                                                key={type.value}
-                                                value={type.value}
-                                            >
-
-                                                {type.label}
-
-                                            </option>
-
+                                            <option key={type.value} value={type.value}>{type.label}</option>
                                         ))}
-
                                     </select>
-
                                 </label>
-
                             </div>
-
                             {/* QUESTION TEXT */}
-
                             <label className={label}>
-
                                 {isNote
                                     ? `Nội dung ${questionTypeLabel} *`
                                     : "Question Text *"}
 
                                 <textarea
                                     name="questionText"
-                                    rows={
-                                        isNotePart4
-                                            ? 12
-                                            : isNote
-                                                ? 7
-                                                : 4
-                                    }
+                                    rows={4}
                                     required
                                     value={question.questionText}
                                     onChange={change}
-                                    placeholder={
-                                        isNotePart4
-                                            ? "Environmental changes\n\nMain causes\n- Increased use of [1]\n- Loss of natural [2]\n\nPossible solutions\n- Improve public [3]"
-                                            : isNote
-                                                ? "Example: The lecture begins at [1].\nStudents should bring [2]."
-                                                : "Nhập nội dung câu hỏi..."
-                                    }
+                                    placeholder={isNote ? "Example: The lecture begins at [1]." : "Nhập nội dung câu hỏi..."}
                                     className={`${field} p-3 leading-6`}
                                 />
 
                             </label>
-
                             {isNote && (
-
                                 <p className="mt-2 text-xs text-slate-500">
-
-                                    Dùng [1], [2], ... để đánh dấu
-                                    các ô trống theo thứ tự đáp án.
-                                    Số câu thực tế được tính từ số câu bắt đầu.
-
+                                    Dùng [1] để đánh dấu vị trí ô trống trong câu hỏi.
                                 </p>
-
                             )}
+                            {/* SCRIPT */}
 
+                            <label className={`${label} mt-5`}>
+                                Script
+
+                                <textarea
+                                    name="script"
+                                    rows={5}
+                                    value={question.script}
+                                    onChange={change}
+                                    className={`${field} p-3 leading-6`}
+                                    placeholder="Nhập đoạn script tương ứng với câu hỏi..."
+                                />
+                            </label>
                             {/* EXPLANATION */}
 
                             <label className={`${label} mt-5`}>
@@ -770,99 +647,38 @@ function AdminListeningQuestionFormPageContent() {
                                     </div>
 
                                     {/* ADD BUTTON */}
-
-                                    {isNote ? (
-
-                                        <button
-                                            type="button"
-                                            onClick={addBlank}
-                                            className={addClass}
-                                        >
-
-                                            <Plus size={15} />
-                                            Thêm Blank
-
-                                        </button>
-
-                                    ) : (
-
+                                    {!isNote && (
                                         <button
                                             type="button"
                                             disabled={options.length >= 8}
                                             onClick={addOption}
                                             className={addClass}
                                         >
-
                                             <Plus size={15} />
                                             Thêm Option
-
                                         </button>
-
                                     )}
 
                                 </div>
 
                                 <div className="space-y-3">
-
                                     {/* NOTE COMPLETION */}
-
                                     {isNote ? (
+                                        <div className="flex items-end gap-3 rounded-xl border border-[#e4e7ed] p-3">
+                                            <label className={`${label} flex-1`}>
+                                                Blank *
 
-                                        blanks.map((b, i) => (
-
-                                            <div
-                                                key={i}
-                                                className="flex items-end gap-3 rounded-xl border border-[#e4e7ed] p-3"
-                                            >
-
-                                                <label className={`${label} flex-1`}>
-
-                                                    {
-                                                        question.questionNumber !== "" &&
-                                                        Number(question.questionNumber) >= 1
-
-                                                            ? `Câu ${Number(question.questionNumber) + i} · `
-
-                                                            : ""
-                                                    }
-
-                                                    Blank [{i + 1}] *
-
-                                                    <input
-                                                        required
-                                                        value={b.correctAnswer}
-                                                        onChange={e =>
-                                                            patchBlank(
-                                                                i,
-                                                                e.target.value
-                                                            )
-                                                        }
-                                                        className={field}
-                                                        placeholder="Nhập đáp án đúng..."
-                                                    />
-
-                                                </label>
-
-                                                <button
-                                                    type="button"
-                                                    aria-label={`Xóa blank ${i + 1}`}
-                                                    disabled={blanks.length <= 1}
-                                                    onClick={() => removeBlank(i)}
-                                                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-red-200 text-red-500 disabled:opacity-40"
-                                                >
-
-                                                    <Trash2 size={15} />
-
-                                                </button>
-
-                                            </div>
-
-                                        ))
-
-                                    ) : (
-
+                                                <input
+                                                    required
+                                                    value={blanks.correctAnswer}
+                                                    onChange={e => patchBlank(e.target.value)}
+                                                    className={field}
+                                                    placeholder="Nhập đáp án đúng..."
+                                                />
+                                            </label>
+                                        </div>
+                                    ) :  (
                                         /* MULTIPLE CHOICE */
-
                                         options.map((o, i) => (
 
                                             <div

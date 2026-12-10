@@ -26,27 +26,45 @@ public class ListeningQuestionRepository : IListeningQuestionRepository
             .ToListAsync();
     }
 
-    public Task<ListeningQuestion?> GetbyIdAsync(int id, int questionId)
+    public Task<ListeningQuestion?> GetbyIdAsync(int id, int exerciseId)
     {
         return _context.ListeningQuestions
             .AsNoTracking()
-            .Where(a => a.ExerciseId == id)
+            .Where(a => a.ExerciseId == exerciseId)
             .Include(a => a.ListeningQuestionOptions)
             .Include(a => a.FillinBlanksAnswers)
-            .FirstOrDefaultAsync(a => a.Id == questionId);
+            .FirstOrDefaultAsync(a => a.Id == id);
     }
 
     public async Task<ListeningQuestion> AddAsync(ListeningQuestion listeningQuestion)
     {
-        await _context.ListeningQuestions.AddAsync(listeningQuestion);
-        await _context.SaveChangesAsync();
+        await using var transaction = await _context.Database.BeginTransactionAsync();
 
-        return listeningQuestion;
+        try
+        {
+            await _context.ListeningQuestions.AddAsync(listeningQuestion);
+            await _context.SaveChangesAsync();
+
+            await transaction.CommitAsync();
+
+            return listeningQuestion;
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
     }
-
     public async Task<ListeningQuestion> UpdateAsync(int id, ListeningQuestion listeningQuestion)
+{
+    await using var transaction = await _context.Database.BeginTransactionAsync();
+
+    try
     {
-        var result = await _context.ListeningQuestions.FindAsync(id);
+        var result = await _context.ListeningQuestions
+            .Include(a => a.ListeningQuestionOptions)
+            .Include(a => a.FillinBlanksAnswers)
+            .FirstOrDefaultAsync(a => a.Id == id);
 
         if (result == null)
         {
@@ -57,12 +75,89 @@ public class ListeningQuestionRepository : IListeningQuestionRepository
         result.QuestionType = listeningQuestion.QuestionType;
         result.QuestionText = listeningQuestion.QuestionText;
         result.Explanation = listeningQuestion.Explanation;
+        result.Script = listeningQuestion.Script;
+        // ================= QUESTION OPTION =================
 
-        _context.ListeningQuestions.Update(result);
+        // Cập nhật hoặc thêm Option
+        foreach (var option in listeningQuestion.ListeningQuestionOptions)
+        {
+            var existing = result.ListeningQuestionOptions
+                .FirstOrDefault(a => a.OptionKey == option.OptionKey);
+
+            if (existing != null)
+            {
+                existing.OptionText = option.OptionText;
+                existing.IsCorrect = option.IsCorrect;
+            }
+            else
+            {
+                result.ListeningQuestionOptions.Add(new ListeningQuestionOption
+                {
+                    QuestionId = id,
+                    OptionKey = option.OptionKey,
+                    OptionText = option.OptionText,
+                    IsCorrect = option.IsCorrect
+                });
+            }
+        }
+
+        // Xóa Option không còn trong payload
+        foreach (var option in result.ListeningQuestionOptions.ToList())
+        {
+            if (!listeningQuestion.ListeningQuestionOptions
+                    .Any(a => a.OptionKey == option.OptionKey))
+            {
+                _context.Remove(option);
+                result.ListeningQuestionOptions.Remove(option);
+            }
+        }
+
+        // ================= FILL BLANK =================
+
+        // Cập nhật hoặc thêm Fill Blank
+        foreach (var blank in listeningQuestion.FillinBlanksAnswers)
+        {
+            var existing = result.FillinBlanksAnswers
+                .FirstOrDefault(a => a.BlankNumber == blank.BlankNumber);
+
+            if (existing != null)
+            {
+                existing.CorrectAnswer = blank.CorrectAnswer;
+            }
+            else
+            {
+                result.FillinBlanksAnswers.Add(new ListeningFillBlankAnswer
+                {
+                    QuestionId = id,
+                    BlankNumber = blank.BlankNumber,
+                    CorrectAnswer = blank.CorrectAnswer
+                });
+            }
+        }
+
+        // Xóa Fill Blank không còn trong payload
+        foreach (var blank in result.FillinBlanksAnswers.ToList())
+        {
+            if (!listeningQuestion.FillinBlanksAnswers
+                    .Any(a => a.BlankNumber == blank.BlankNumber))
+            {
+                _context.Remove(blank);
+                result.FillinBlanksAnswers.Remove(blank);
+            }
+        }
+
         await _context.SaveChangesAsync();
+
+        await transaction.CommitAsync();
 
         return result;
     }
+    catch
+    {
+        await transaction.RollbackAsync();
+        throw;
+    }
+}
 
     public async Task<ListeningQuestion> DeleteAsync(int id)
     {

@@ -102,7 +102,7 @@ const ReadingLibrary = () => {
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     {paginatedReadingTests.map((test) => (
-                        <TestCard testId={test.id} title={test.title}  level={test.level} readingExercise={test.readingExercises} />
+                        <TestCard testId={test.id} title={test.title} imageUrl={test.imageUrl} level={test.level} readingExercise={test.readingExercises} />
                     ))}
                 </div>
 

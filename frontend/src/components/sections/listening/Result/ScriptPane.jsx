@@ -1,13 +1,26 @@
 import  { useState } from 'react';
-import { SCRIPTS } from '../../../../data/ListeningResultData.js';
 
-const ScriptPane = () => {
+const ScriptPane = ({ userListeningAnswers = [], currentPart = 1 }) => {
     // State quản lý tab đang active: 'sentence' (từng câu) hoặc 'full' (toàn bộ)
     const [activeTab, setActiveTab] = useState('sentence');
+    console.log("userListeningAnswers:", userListeningAnswers);
 
-    // Gộp toàn bộ text của các câu lại thành 1 đoạn văn cho tab Toàn bộ script
-    const fullTextHtml = SCRIPTS.map(item => item.text).join(' ');
+    const scripts = [...userListeningAnswers]
+        .sort((a, b) => a.questionNumber - b.questionNumber);
 
+    const fullText = scripts
+        .map(item => item.script)
+        .filter(Boolean)
+        .join("\n\n");
+
+    const getQuestionLabel = (item) => {
+        const start = Number(item.questionNumber);
+        const count = item.listeningFillBlankAnswerDtos?.length || 1;
+
+        return count > 1
+            ? `Q${start}–${start + count - 1}`
+            : `Q${start}`;
+    };
     return (
         <div className="hidden md:flex w-full md:w-[46%] shrink-0 md:border-r-2 border-slate-200 flex-col bg-[#fdfcf8]">
 
@@ -56,28 +69,36 @@ const ScriptPane = () => {
                 {activeTab === 'sentence' ? (
                     // GIAO DIỆN TỪNG CÂU
                     <div className="space-y-2">
-                        <div className="text-[11px] font-black uppercase tracking-widest text-slate-500 border-b border-slate-200 pb-1">Part 1</div>
-                        {SCRIPTS.map((item) => (
-                            <div key={item.q} className="relative px-4 py-3 rounded-xl cursor-pointer transition-all border-2 border-transparent hover:border-slate-200 hover:bg-slate-50">
-                                <span className="inline-block text-[11px] font-black rounded-full px-2 py-0.5 mb-1.5 bg-slate-200 text-slate-700">Q{item.q}</span>
+                        <div className="text-[11px] font-black uppercase tracking-widest text-slate-500 border-b border-slate-200 pb-1">Part {currentPart}</div>
+                        {scripts.map(item => (
+                            <div
+                                key={item.questionId}
+                                className="relative px-4 py-3 rounded-xl cursor-pointer transition-all border-2 border-transparent hover:border-slate-200 hover:bg-slate-50"
+                            >
+                    <span className="inline-block text-[11px] font-black rounded-full px-2 py-0.5 mb-1.5 bg-slate-200 text-slate-700">
+                    {getQuestionLabel(item)}
+                    </span>
+
                                 <p
                                     className="text-[16px] leading-[1.75] text-slate-700 whitespace-pre-line"
-                                    style={{ fontFamily: 'var(--font-inter), "Inter", system-ui, sans-serif' }}
-                                    dangerouslySetInnerHTML={{ __html: item.text }}
-                                />
+                                    style={{
+                                        fontFamily: 'var(--font-inter), "Inter", system-ui, sans-serif'}}>
+                                    {item.script}
+                                </p>
                             </div>
                         ))}
                     </div>
                 ) : (
                     // GIAO DIỆN TOÀN BỘ SCRIPT
                     <div className="space-y-4">
-                        <div className="text-[11px] font-black uppercase tracking-widest text-slate-500 border-b border-slate-200 pb-1">Toàn bộ Part 1</div>
+                        <div className="text-[11px] font-black uppercase tracking-widest text-slate-500 border-b border-slate-200 pb-1">Toàn bộ test</div>
                         <div className="px-4 py-3 rounded-xl bg-white border border-slate-200">
                             <p
                                 className="text-[16px] leading-[1.75] text-slate-700 whitespace-pre-line"
                                 style={{ fontFamily: 'var(--font-inter), "Inter", system-ui, sans-serif' }}
-                                dangerouslySetInnerHTML={{ __html: fullTextHtml }}
-                            />
+                            >
+                                {fullText}
+                            </p>
                         </div>
                     </div>
                 )}

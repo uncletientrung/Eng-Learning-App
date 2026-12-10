@@ -45,7 +45,7 @@ export default function AdminReadingQuestionFormPage() {
     explanation: "",
   });
   const [options, setOptions] = useState(makeOptions("True-False"));
-  const [blanks, setBlanks] = useState([{ blankNumber: 1, correctAnswer: "" }]);
+  const [blanks, setBlanks] = useState({blankNumber:1, correctAnswer:""});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -84,7 +84,7 @@ export default function AdminReadingQuestionFormPage() {
     const questionType = event.target.value;
     setQuestion((previous) => ({ ...previous, questionType }));
     setOptions(makeOptions(questionType));
-    setBlanks([{ blankNumber: 1, correctAnswer: "" }]);
+    setBlanks({ blankNumber: 1, correctAnswer: "" });
   };
 
   const updateOption = (index, text) => {
@@ -122,26 +122,14 @@ export default function AdminReadingQuestionFormPage() {
     );
   };
 
-  const addBlank = () => {
-    if ( blanks.length >= 255) return;
-    setBlanks((previous) => [
-      ...previous,
-      { blankNumber: previous.length + 1, correctAnswer: "" },
-    ]);
-  };
 
-  const removeBlank = (index) => {
-    if ( blanks.length <= 1) return;
-    setBlanks((previous) => previous
-      .filter((_, i) => i !== index)
-      .map((item, i) => ({ ...item, blankNumber: i + 1 }))
-    );
-  };
 
-  const updateBlank = (index, value) => {
-    setBlanks((previous) => previous.map((item, i) =>
-      i === index ? { ...item, correctAnswer: value } : item
-    ));
+
+  const updateBlank = (value) => {
+    setBlanks(prev => ({
+      ...prev,
+      correctAnswer: value
+    }));
   };
 
   const handleSubmit = async (event) => {
@@ -155,7 +143,7 @@ export default function AdminReadingQuestionFormPage() {
     }
 
     if (isFillBlank) {
-      if (blanks.some((item) => !item.correctAnswer.trim())) {
+      if (!blanks.correctAnswer.trim()) {
         setError("Vui lòng nhập đầy đủ đáp án Fill Blank.");
         return;
       }
@@ -177,6 +165,7 @@ export default function AdminReadingQuestionFormPage() {
        questionNumber: question.questionNumber,
        questionText: question.questionText,
        questionType: question.questionType,
+       explanation: question.explanation,
        readingQuestionOptions: isFillBlank
            ? []
            : options.map(option => ({
@@ -186,10 +175,10 @@ export default function AdminReadingQuestionFormPage() {
            })),
 
        fillinBlanksAnswers: isFillBlank
-           ? blanks.map(blank => ({
-             blankNumber: Number(blank.blankNumber),
-             correctAnswer: blank.correctAnswer.trim()
-           }))
+           ? [{
+             blankNumber: 1,
+             correctAnswer: blanks.correctAnswer.trim()
+           }]
            : []
      }
      console.log(payload)
@@ -265,12 +254,7 @@ export default function AdminReadingQuestionFormPage() {
                 {isFillBlank ? "Nhập đáp án đúng cho từng ô trống." : "Nhập các lựa chọn và đánh dấu đáp án đúng."}
               </p>
             </div>
-            {isFillBlank ? (
-              <button type="button" disabled={ blanks.length >= 255} onClick={addBlank}
-                className="inline-flex items-center gap-2 rounded-lg border border-[#4f7cf7] px-3 py-2 text-xs font-bold text-[#4f7cf7] disabled:opacity-50">
-                <Plus size={15} /> Thêm Blank
-              </button>
-            ) : isMultipleChoice ? (
+            { isMultipleChoice ? (
               <button type="button" disabled={ options.length >= 8} onClick={addOption}
                 className="inline-flex items-center gap-2 rounded-lg border border-[#4f7cf7] px-3 py-2 text-xs font-bold text-[#4f7cf7] disabled:opacity-50">
                 <Plus size={15} /> Thêm Option
@@ -280,21 +264,18 @@ export default function AdminReadingQuestionFormPage() {
 
           {isFillBlank ? (
             <div className="space-y-3">
-              {blanks.map((blank, index) => (
-                <div key={blank.blankNumber} className="flex items-end gap-3 rounded-xl border border-[#e4e7ed] p-3">
-                  <label className={`${labelClass} flex-1`}>
-                    Blank {blank.blankNumber} *
-                    <input type="text" required value={blank.correctAnswer}
 
-                      onChange={(e) => updateBlank(index, e.target.value)}
+                <div key={blanks.blankNumber} className="flex items-end gap-3 rounded-xl border border-[#e4e7ed] p-3">
+                  <label className={`${labelClass} flex-1`}>
+                    Blank
+                    <input type="text" required value={blanks.correctAnswer}
+
+                      onChange={(e) => updateBlank(e.target.value)}
                       placeholder="Nhập đáp án đúng..." className={fieldClass} />
                   </label>
-                  <button type="button" disabled={ blanks.length <= 1} onClick={() => removeBlank(index)}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-red-200 text-red-500 disabled:opacity-40" aria-label={`Xóa Blank ${blank.blankNumber}`}>
-                    <Trash2 size={15} />
-                  </button>
+
                 </div>
-              ))}
+
             </div>
           ) : (
             <div className="space-y-3">

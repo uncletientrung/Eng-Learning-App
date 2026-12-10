@@ -3,8 +3,8 @@ import { useState, useEffect } from "react";
 import { IconArrowLeft, IconMaximize, IconMinimize } from "./icons";
 import AudioPlayer from "./AudioPlayer";
 import PartNavigation from "../../sections/reading/reading-test/PartNavigation.jsx";
-
-const ListeningHeader = ({
+import {Link} from "react-router-dom";
+const ListeningHeader = ({    testid,
                              answers,
                              fontSize,
                              setFontSize,
@@ -41,15 +41,11 @@ const ListeningHeader = ({
         <header className="flex flex-col shrink-0 z-30 overflow-hidden bg-[#faf7ee] border-[3px] border-[#1a1a12] rounded-[18px] shadow-[0_4px_0_rgba(0,0,0,0.15)]">
             {/* Top Row */}
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 px-3 md:px-4 py-2">
-                <a
-                    href="#"
-                    className="w-[34px] h-[34px] shrink-0 flex items-center justify-center rounded-[9px] bg-white hover:bg-[#e8b13a] transition-colors border-[2.5px] border-[#1a1a12]"
-                    title="Quay lại danh sách"
-                >
-                    <IconArrowLeft />
-                </a>
 
-                {/* PARTNAVIGATION */}
+                <Link to={`/listening/exam/${testid}`} className="w-[34px] h-[34px] shrink-0 flex items-center justify-center rounded-[9px] bg-white hover:bg-[#e8b13a] transition-colors border-[2.5px] border-[#1a1a12]" title="Quay lại danh sách">
+                    <IconArrowLeft />
+                </Link>
+                    {/* PARTNAVIGATION */}
                 <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto py-[3px]">
                     {parts.map((part, index) => {
                         let answeredCount = 0;

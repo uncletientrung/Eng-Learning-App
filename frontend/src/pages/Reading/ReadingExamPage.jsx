@@ -10,7 +10,7 @@ const ReadingExamPage = () =>{
     const [sp] = useSearchParams()
     const mode = sp.get("mode");
     const part = sp.get("part");
-
+    const attemptId = sp.get("attemptId");
     useEffect(() => {
         const fetchdata = async () => {
             const token = sessionStorage.getItem("accessToken");
@@ -22,8 +22,15 @@ const ReadingExamPage = () =>{
         }
         fetchdata();
     },[])
-
-    if(mode==="full_test"){
+    if (mode === "review") {
+        return <ReadingExam
+            mode="review"
+            part={part}
+            ReadingTest={ReadingTest}
+            attemptId={attemptId}
+        />
+    }
+    else if(mode==="full_test"){
         return <ReadingExam mode="full_test"  ReadingTest={ReadingTest}/>
     }
     else if(part!=null){

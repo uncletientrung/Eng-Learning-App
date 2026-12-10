@@ -1,3 +1,4 @@
+import QuestionReview from "./QuestionReview.jsx";
 
 const OPTIONS = ['TRUE', 'FALSE', 'NOT GIVEN'];
 
@@ -6,7 +7,9 @@ const TrueFalseNGQuestions = ({
                                   answers = {},
                                   onAnswerChange,
                                   fontFamily,
-                                  fontSize
+                                  fontSize,
+                                  reviewMode = false,
+                                  reviewData = {}
                               }) => {
     const start = question[0]?.questionNumber;
     const end = question[question.length - 1]?.questionNumber;
@@ -73,6 +76,7 @@ const TrueFalseNGQuestions = ({
                                                     name={`q-exam-${q.id}`}
                                                     value={opt}
                                                     checked={answers[q.id] === opt}
+                                                    disabled={reviewMode}
                                                     onChange={() =>
                                                         onAnswerChange(q.id, opt)
                                                     }
@@ -88,6 +92,9 @@ const TrueFalseNGQuestions = ({
                                         </li>
                                     ))}
                                 </ul>
+                                {reviewMode && (
+                                    <QuestionReview review={reviewData[q.id]} />
+                                )}
                             </div>
                         </div>
                     );

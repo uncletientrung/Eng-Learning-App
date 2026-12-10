@@ -55,10 +55,11 @@ public class ListeningQuestionService : IListeningQuestionService
             QuestionNumber = dto.QuestionNumber,
             QuestionType = dto.QuestionType,
             QuestionText = dto.QuestionText,
-            Explanation = dto.Explanation
+            Explanation = dto.Explanation,
+            Script = dto.Script,
         };
 
-        if (dto.QuestionType == "Note Completion" ||
+        if (dto.QuestionType == "Note-Completion" ||
             dto.QuestionType == "Note-Completion-Part-4" ||
             dto.QuestionType == "Fill-in-Blank")
         {
@@ -113,6 +114,7 @@ public class ListeningQuestionService : IListeningQuestionService
             QuestionType = question.QuestionType,
             QuestionText = question.QuestionText,
             Explanation = question.Explanation,
+            Script = question.Script,
             ListeningQuestionOptions = question.ListeningQuestionOptions.Select(a => new ListeningQuestionOptionDTO
             {
                 Id = a.Id,

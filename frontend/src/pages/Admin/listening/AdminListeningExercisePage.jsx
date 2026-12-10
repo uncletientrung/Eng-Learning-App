@@ -34,7 +34,11 @@ export default function AdminListeningExercisePage() {
 
   // Chỉnh sửa Listening Test
   const [editingTest, setEditingTest] = useState(null);
-  const [editForm, setEditForm] = useState({ title: "", level: "" });
+  const [editForm, setEditForm] = useState({
+    title: "",
+    level: "",
+    image_url: ""
+  });
   const [editError, setEditError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -97,7 +101,13 @@ export default function AdminListeningExercisePage() {
     setImageFile(null);
     setPreviewUrl("");
     setEditingTest(test);
-    setEditForm({ title: test.title ?? "", level: test.level ?? "" });
+
+    setEditForm({
+      title: test.title ?? "",
+      level: test.level ?? "",
+      image_url: test.imageUrl ?? test.image_url ?? ""
+    });
+
     setEditError("");
     setError("");
     setNotice("");
@@ -117,16 +127,25 @@ export default function AdminListeningExercisePage() {
     setEditError("");
 
     try {
-      const imageUrl = await uploadTestImage(
-          imageFile,
-          "listening"
-      );
-      const payload = { title, level: editForm.level, image_url: imageUrl};
+      const imageUrl = imageFile
+          ? await uploadTestImage(imageFile, "listening")
+          : editForm.image_url;
+
+      if (imageFile && !imageUrl) {
+        throw new Error("API upload chưa trả về URL hình ảnh.");
+      }
+
+      const payload = {
+        title,
+        level: editForm.level,
+        image_url: imageUrl
+      };
+      console.log(payload);
       await updateListeningTest(editingTest.id, payload);
 
       setTests((prev) => prev.map((test) =>
           String(test.id) === String(editingTest.id)
-              ? { ...test, ...payload }
+              ? { ...test, ...payload, image_url: imageUrl }
               : test
       ));
       setNotice(`Đã cập nhật Listening Test #${editingTest.id} thành công.`);
@@ -381,9 +400,24 @@ export default function AdminListeningExercisePage() {
                       ))}
                     </select>
                     <div className="mb-5">
-                      <label className="my-3 block text-[11px] font-extrabold text-[#1b1d22]">
+                      <label className="mb-2 block text-[11px] font-extrabold text-[#1b1d22]">
                         Hình ảnh đề thi
                       </label>
+
+                      {/* Preview */}
+                      <div className="mb-3 flex h-[125px] w-full items-center justify-center overflow-hidden rounded-xl border border-[#e4e7ed] bg-[#f1f3f7]">
+                        {previewUrl || editForm.image_url ? (
+                            <img
+                                src={previewUrl || editForm.image_url}
+                                alt="Hình ảnh đề thi"
+                                className="h-full w-full object-contain"
+                            />
+                        ) : (
+                            <span className="text-xs text-slate-400">
+                Chưa có hình ảnh
+            </span>
+                        )}
+                      </div>
 
                       <input
                           type="file"
@@ -395,30 +429,21 @@ export default function AdminListeningExercisePage() {
                             if (!file) return;
 
                             if (file.size > 5 * 1024 * 1024) {
-                              setError("Hình ảnh không được vượt quá 5MB");
+                              setEditError("Hình ảnh không được vượt quá 5MB");
                               e.target.value = "";
                               return;
                             }
 
                             setImageFile(file);
                             setPreviewUrl(URL.createObjectURL(file));
-                            setError("");
+                            setEditError("");
                           }}
-                          className="w-full rounded-[10px] border border-[#e4e7ed] p-3 text-xs"
+                          className="w-full rounded-xl border border-[#e4e7ed] p-3 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-bold file:text-[#355fc8] cursor-pointer"
                       />
-
-                      {previewUrl && (
-                          <div className="mt-3">
-                            <img
-                                src={previewUrl}
-                                alt="Hình ảnh đề thi"
-                                className="h-[180px] w-[280px] rounded-xl border border-[#e4e7ed] object-cover"
-                            />
-                          </div>
-                      )}
 
                       <p className="mt-2 text-[11px] text-[#6b7080]">
                         Hỗ trợ JPG, PNG, WEBP. Tối đa 5MB.
+                        Không chọn ảnh mới sẽ giữ nguyên ảnh cũ.
                       </p>
                     </div>
                   </label>

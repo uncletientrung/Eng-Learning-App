@@ -1,4 +1,4 @@
-const TestCard = ({ testId,title,level,readingExercise }) => {
+const TestCard = ({ testId,title,level,imageUrl,readingExercise }) => {
     const band = level == "hard" ?"BAND 6.0 - 9.0" : "BAND 3.0-5.0"
     return (
         <div className="group rounded-[32px] border transition-all p-7 md:p-8 relative overflow-hidden flex flex-col h-full shadow-sm bg-white border-slate-100 hover:border-[#4a5d23]/20">
@@ -12,7 +12,7 @@ const TestCard = ({ testId,title,level,readingExercise }) => {
 
                         <img  decoding="async" data-nimg="fill" className="object-cover opacity-90"
                              sizes="(max-width: 768px) 112px, 144px"
-                             src="/_next/image?url=%2Fassets%2Fcambridge-reading-book.webp&w=3840&q=75"
+                             src={imageUrl}
                              style={{ position: 'absolute', height: '100%', width: '100%', inset: 0, color: 'transparent' }} />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
                         <div className="absolute bottom-3 left-0 right-0 text-center">
@@ -55,7 +55,7 @@ const TestCard = ({ testId,title,level,readingExercise }) => {
               <span className="block text-base font-bold text-slate-700 truncate group-hover/p:text-slate-900 transition-colors">{p.title}</span>
             </span>
                         <span className={`text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-xl border shrink-0 transition-all group-hover/p:scale-105 shadow-sm `}>
-              {p.topicId}
+              {p.topicName}
             </span>
                     </div>
                 ))}

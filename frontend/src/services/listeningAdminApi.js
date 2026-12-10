@@ -2,31 +2,64 @@ const BASE = (
     import.meta.env.VITE_BACKEND_ENDPOINT || "http://localhost:5167"
 ).replace(/\/+$/, "");
 
+// Gửi JWT cho các API backend, giữ nguyên URL và payload.
+const token = sessionStorage.getItem("accessToken");
+
+const responseError = async (response, message) => {
+  const text = await response.text();
+  let detail = text;
+  try {
+    const data = JSON.parse(text);
+    const errors = Object.entries(data.errors ?? {}).map(([key, value]) => `${key}: ${value}`);
+    detail = errors.join("; ") || data.message || data.detail || data.title || text;
+  } catch { /* Giữ nguyên nội dung lỗi dạng text. */ }
+  if (typeof detail !== "string") detail = JSON.stringify(detail);
+  if (/^\s*</.test(detail)) detail = "Server trả về HTML thay vì JSON";
+  return new Error(`${message} (HTTP ${response.status})${detail ? `: ${detail.slice(0, 1000)}` : ""}`);
+};
+
+const readJson = async (response) => {
+  const text = await response.text();
+  return text.trim() ? JSON.parse(text) : null;
+};
+
 // ================= LISTENING TEST =================
 
 // Lấy tất cả Listening Test
-export const getListeningTests = async () => {
-  const response = await fetch(`${BASE}/api/listening-tests`);
+export const getListeningTests = async (signal) => {
+  const response = await fetch(`${BASE}/api/listening-tests`,
+      {
+          signal,
+          headers: {
+              authorization: `Bearer ${token}`,
+          }
+      }
+  );
 
   if (!response.ok) {
-    throw new Error("Không thể lấy danh sách Listening Test");
+    throw await responseError(response, "Không thể lấy danh sách Listening Test");
   }
 
-  const data = await response.json();
+  const data = await readJson(response);
   return data;
 };
 
 // Lấy Listening Test theo ID
 export const getListeningTest = async (testId) => {
   const response = await fetch(
-      `${BASE}/api/listening-tests/${testId}`
+      `${BASE}/api/listening-tests/${testId}`,
+      {
+          headers:{
+              authorization:`Bearer ${token}`
+          }
+      }
   );
 
   if (!response.ok) {
-    throw new Error("Không tìm thấy Listening Test");
+    throw await responseError(response, "Không tìm thấy Listening Test");
   }
 
-  const data = await response.json();
+  const data = await readJson(response);
   return data;
 };
 
@@ -35,16 +68,17 @@ export const createListeningTest = async (payload) => {
   const response = await fetch(`${BASE}/api/listening-tests`, {
     method: "POST",
     headers: {
-      "Content-Type": "application/json"
+      "Content-Type": "application/json",
+        authorization:`Bearer ${token}`
     },
     body: JSON.stringify(payload)
   });
 
   if (!response.ok) {
-    throw new Error("Không thể tạo Listening Test");
+    throw await responseError(response, "Không thể tạo Listening Test");
   }
 
-  const data = await response.json();
+  const data = await readJson(response);
   return data;
 };
 
@@ -55,19 +89,20 @@ export const updateListeningTest = async (testId, payload) => {
       {
         method: "PUT",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+            authorization:`Bearer ${token}`
         },
         body: JSON.stringify(payload)
       }
   );
 
   if (!response.ok) {
-    throw new Error("Không thể cập nhật Listening Test");
+    throw await responseError(response, "Không thể cập nhật Listening Test");
   }
 
   if (response.status === 204) return null;
 
-  return await response.json();
+  return await readJson(response);
 };
 
 // Xóa Listening Test
@@ -75,12 +110,15 @@ export const deleteListeningTest = async (testId) => {
   const response = await fetch(
       `${BASE}/api/listening-tests/${testId}`,
       {
-        method: "DELETE"
+        method: "DELETE",
+          headers: {
+            authorization:`Bearer ${token}`
+          }
       }
   );
 
   if (!response.ok) {
-    throw new Error("Không thể xóa Listening Test");
+    throw await responseError(response, "Không thể xóa Listening Test");
   }
 
   return true;
@@ -92,28 +130,38 @@ export const deleteListeningTest = async (testId) => {
 // Lấy danh sách Listening Exercise thuộc Test
 export const getListeningExercises = async (testId) => {
   const response = await fetch(
-      `${BASE}/api/listening-tests/${testId}/listening-exercises`
+      `${BASE}/api/listening-tests/${testId}/listening-exercises`,
+      {
+          headers:{
+              authorization:`Bearer ${token}`
+          }
+      }
   );
 
   if (!response.ok) {
-    throw new Error("Không thể lấy danh sách Listening Exercise");
+    throw await responseError(response, "Không thể lấy danh sách Listening Exercise");
   }
 
-  const data = await response.json();
+  const data = await readJson(response);
   return data;
 };
 
 // Lấy Listening Exercise theo ID
 export const getListeningExercise = async (testId, exerciseId) => {
   const response = await fetch(
-      `${BASE}/api/listening-tests/${testId}/listening-exercises/${exerciseId}`
+      `${BASE}/api/listening-tests/${testId}/listening-exercises/${exerciseId}`,
+      {
+          headers: {
+              authorization: `Bearer ${token}`
+          }
+      }
   );
 
   if (!response.ok) {
-    throw new Error("Không tìm thấy Listening Exercise");
+    throw await responseError(response, "Không tìm thấy Listening Exercise");
   }
 
-  const data = await response.json();
+  const data = await readJson(response);
   return data;
 };
 
@@ -124,7 +172,8 @@ export const createListeningExercise = async (testId, payload) => {
       {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+            authorization:`Bearer ${token}`
         },
         body: JSON.stringify({
           ...payload,
@@ -134,10 +183,10 @@ export const createListeningExercise = async (testId, payload) => {
   );
 
   if (!response.ok) {
-    throw new Error("Không thể tạo Listening Exercise");
+    throw await responseError(response, "Không thể tạo Listening Exercise");
   }
 
-  const data = await response.json();
+  const data = await readJson(response);
   return data;
 };
 
@@ -152,19 +201,20 @@ export const updateListeningExercise = async (
       {
         method: "PUT",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+            authorization:`Bearer ${token}`
         },
         body: JSON.stringify(payload)
       }
   );
 
   if (!response.ok) {
-    throw new Error("Không thể cập nhật Listening Exercise");
+    throw await responseError(response, "Không thể cập nhật Listening Exercise");
   }
 
   if (response.status === 204) return null;
 
-  return await response.json();
+  return await readJson(response);
 };
 
 // Xóa Listening Exercise
@@ -172,12 +222,15 @@ export const deleteListeningExercise = async (testId, exerciseId) => {
   const response = await fetch(
       `${BASE}/api/listening-tests/${testId}/listening-exercises/${exerciseId}`,
       {
-        method: "DELETE"
+        method: "DELETE",
+          headers: {
+            authorization:`Bearer ${token}`
+          }
       }
   );
 
   if (!response.ok) {
-    throw new Error("Không thể xóa Listening Exercise");
+    throw await responseError(response, "Không thể xóa Listening Exercise");
   }
 
   return true;
@@ -191,29 +244,37 @@ export const getListeningQuestions = async (exerciseId, signal) => {
   const response = await fetch(
       `${BASE}/api/listening-exercises/${exerciseId}/listening-questions`,
       {
-        signal: signal
+        signal: signal,
+          headers: {
+            authorization:`Bearer ${token}`
+          }
       }
   );
 
   if (!response.ok) {
-    throw new Error("Không thể lấy danh sách Listening Question");
+    throw await responseError(response, "Không thể lấy danh sách Listening Question");
   }
 
-  const data = await response.json();
+  const data = await readJson(response);
   return data;
 };
 
 // Lấy Listening Question theo ID
 export const getListeningQuestion = async (exerciseId, questionId) => {
   const response = await fetch(
-      `${BASE}/api/listening-exercises/${exerciseId}/listening-questions/${questionId}`
+      `${BASE}/api/listening-exercises/${exerciseId}/listening-questions/${questionId}`,
+      {
+          headers: {
+              authorization:`Bearer ${token}`
+          }
+      }
   );
 
   if (!response.ok) {
-    throw new Error("Không tìm thấy Listening Question");
+    throw await responseError(response, "Không tìm thấy Listening Question");
   }
 
-  const data = await response.json();
+  const data = await readJson(response);
   return data;
 };
 
@@ -224,7 +285,8 @@ export const createListeningQuestion = async (exerciseId, payload) => {
       {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+            authorization:`Bearer ${token}`
         },
         body: JSON.stringify({
           ...payload,
@@ -234,10 +296,10 @@ export const createListeningQuestion = async (exerciseId, payload) => {
   );
 
   if (!response.ok) {
-    throw new Error("Không thể tạo Listening Question");
+    throw await responseError(response, "Không thể tạo Listening Question");
   }
 
-  const data = await response.json();
+  const data = await readJson(response);
   return data;
 };
 
@@ -252,7 +314,8 @@ export const updateListeningQuestion = async (
       {
         method: "PUT",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+            authorization:`Bearer ${token}`
         },
         body: JSON.stringify({
           ...payload,
@@ -263,12 +326,12 @@ export const updateListeningQuestion = async (
   );
 
   if (!response.ok) {
-    throw new Error("Không thể cập nhật Listening Question");
+    throw await responseError(response, "Không thể cập nhật Listening Question");
   }
 
   if (response.status === 204) return null;
 
-  return await response.json();
+  return await readJson(response);
 };
 
 // Xóa Listening Question
@@ -276,12 +339,15 @@ export const deleteListeningQuestion = async (exerciseId, questionId) => {
   const response = await fetch(
       `${BASE}/api/listening-exercises/${exerciseId}/listening-questions/${questionId}`,
       {
-        method: "DELETE"
+        method: "DELETE",
+          headers: {
+            authorization:`Bearer ${token}`
+          }
       }
   );
 
   if (!response.ok) {
-    throw new Error("Không thể xóa Listening Question");
+    throw await responseError(response, "Không thể xóa Listening Question");
   }
 
   return true;
@@ -293,28 +359,38 @@ export const deleteListeningQuestion = async (exerciseId, questionId) => {
 // Lấy danh sách Question Option
 export const getListeningOptions = async (questionId) => {
   const response = await fetch(
-      `${BASE}/api/listening-questions/${questionId}/listening-question-options`
+      `${BASE}/api/listening-questions/${questionId}/listening-question-options`,
+      {
+          headers: {
+              authorization: `Bearer ${token}`
+          }
+      }
   );
 
   if (!response.ok) {
-    throw new Error("Không thể lấy danh sách Listening Option");
+    throw await responseError(response, "Không thể lấy danh sách Listening Option");
   }
 
-  const data = await response.json();
+  const data = await readJson(response);
   return data;
 };
 
 // Lấy Question Option theo ID
 export const getListeningOption = async (questionId, optionId) => {
   const response = await fetch(
-      `${BASE}/api/listening-questions/${questionId}/listening-question-options/${optionId}`
+      `${BASE}/api/listening-questions/${questionId}/listening-question-options/${optionId}`,
+      {
+          headers: {
+              authorization: `Bearer ${token}`
+          }
+      }
   );
 
   if (!response.ok) {
-    throw new Error("Không tìm thấy Listening Option");
+    throw await responseError(response, "Không tìm thấy Listening Option");
   }
 
-  const data = await response.json();
+  const data = await readJson(response);
   return data;
 };
 
@@ -325,7 +401,8 @@ export const createListeningOption = async (questionId, payload) => {
       {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+            authorization:`Bearer ${token}`
         },
         body: JSON.stringify(
             (Array.isArray(payload) ? payload : [payload]).map(option => ({
@@ -337,7 +414,7 @@ export const createListeningOption = async (questionId, payload) => {
   );
 
   if (!response.ok) {
-    throw new Error("Không thể tạo Listening Option");
+    throw await responseError(response, "Không thể tạo Listening Option");
   }
 
   const text = await response.text();
@@ -355,19 +432,20 @@ export const updateListeningOption = async (
       {
         method: "PUT",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+            authorization:`Bearer ${token}`
         },
         body: JSON.stringify(payload)
       }
   );
 
   if (!response.ok) {
-    throw new Error("Không thể cập nhật Listening Option");
+    throw await responseError(response, "Không thể cập nhật Listening Option");
   }
 
   if (response.status === 204) return null;
 
-  return await response.json();
+  return await readJson(response);
 };
 
 // Xóa Question Option
@@ -375,12 +453,15 @@ export const deleteListeningOption = async (questionId, optionId) => {
   const response = await fetch(
       `${BASE}/api/listening-questions/${questionId}/listening-question-options/${optionId}`,
       {
-        method: "DELETE"
+        method: "DELETE",
+          headers: {
+            authorization:`Bearer ${token}`
+          }
       }
   );
 
   if (!response.ok) {
-    throw new Error("Không thể xóa Listening Option");
+    throw await responseError(response, "Không thể xóa Listening Option");
   }
 
   return true;
@@ -392,28 +473,38 @@ export const deleteListeningOption = async (questionId, optionId) => {
 // Lấy danh sách Fill Blank Answer
 export const getListeningFillBlankAnswers = async (questionId) => {
   const response = await fetch(
-      `${BASE}/api/listening-questions/${questionId}/listening-fill-blank`
+      `${BASE}/api/listening-questions/${questionId}/listening-fill-blank`,
+      {
+          headers: {
+              authorization: `Bearer ${token}`
+          }
+      }
   );
 
   if (!response.ok) {
-    throw new Error("Không thể lấy danh sách Fill Blank Answer");
+    throw await responseError(response, "Không thể lấy danh sách Fill Blank Answer");
   }
 
-  const data = await response.json();
+  const data = await readJson(response);
   return data;
 };
 
 // Lấy Fill Blank Answer theo ID
 export const getListeningFillBlankAnswer = async (questionId, answerId) => {
   const response = await fetch(
-      `${BASE}/api/listening-questions/${questionId}/listening-fill-blank/${answerId}`
+      `${BASE}/api/listening-questions/${questionId}/listening-fill-blank/${answerId}`,
+      {
+          headers: {
+              authorization: `Bearer ${token}`
+          }
+      }
   );
 
   if (!response.ok) {
-    throw new Error("Không tìm thấy Fill Blank Answer");
+    throw await responseError(response, "Không tìm thấy Fill Blank Answer");
   }
 
-  const data = await response.json();
+  const data = await readJson(response);
   return data;
 };
 
@@ -424,17 +515,18 @@ export const createListeningFillBlankAnswer = async (payload) => {
       {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+            authorization:`Bearer ${token}`
         },
         body: JSON.stringify(payload)
       }
   );
 
   if (!response.ok) {
-    throw new Error("Không thể tạo Fill Blank Answer");
+    throw await responseError(response, "Không thể tạo Fill Blank Answer");
   }
 
-  const data = await response.json();
+  const data = await readJson(response);
   return data;
 };
 
@@ -449,19 +541,20 @@ export const updateListeningFillBlankAnswer = async (
       {
         method: "PUT",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+            authorization:`Bearer ${token}`
         },
         body: JSON.stringify(payload)
       }
   );
 
   if (!response.ok) {
-    throw new Error("Không thể cập nhật Fill Blank Answer");
+    throw await responseError(response, "Không thể cập nhật Fill Blank Answer");
   }
 
   if (response.status === 204) return null;
 
-  return await response.json();
+  return await readJson(response);
 };
 
 // Xóa Fill Blank Answer
@@ -472,12 +565,15 @@ export const deleteListeningFillBlankAnswer = async (
   const response = await fetch(
       `${BASE}/api/listening-questions/${questionId}/listening-fill-blank/${answerId}`,
       {
-        method: "DELETE"
+        method: "DELETE",
+          headers: {
+            authorization:`Bearer ${token}`
+          }
       }
   );
 
   if (!response.ok) {
-    throw new Error("Không thể xóa Fill Blank Answer");
+    throw await responseError(response, "Không thể xóa Fill Blank Answer");
   }
 
   return true;

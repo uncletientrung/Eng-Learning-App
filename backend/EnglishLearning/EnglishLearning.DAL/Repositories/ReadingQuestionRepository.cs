@@ -91,21 +91,79 @@ public class ReadingQuestionRepository : IReadingQuestionRepository
         }
     }
 
-    public async Task<ReadingQuestion> UpdateAsync(int id, ReadingQuestion readingQuestion)
+    public async Task<ReadingQuestion> UpdateAsync(
+    int id, ReadingQuestion readingQuestion)
+{
+    await using var transaction =
+        await _context.Database.BeginTransactionAsync();
+    try
     {
-        var result = await _context.ReadingQuestions.FindAsync(id);
+        var result = await _context.ReadingQuestions
+            .Include(a => a.ReadingQuestionOptions)
+            .Include(a => a.FillinBlanksAnswers)
+            .FirstOrDefaultAsync(a => a.Id == id);
+
         if (result == null)
         {
             return null;
         }
+
         result.QuestionNumber = readingQuestion.QuestionNumber;
         result.QuestionType = readingQuestion.QuestionType;
-        result.QuestionText=readingQuestion.QuestionText;
+        result.QuestionText = readingQuestion.QuestionText;
         result.Explanation = readingQuestion.Explanation;
-         _context.ReadingQuestions.Update(result);
+
+        _context.ReadingQuestionOptions.RemoveRange(
+            result.ReadingQuestionOptions);
+
+        _context.ReadingFillBlankAnswers.RemoveRange(
+            result.FillinBlanksAnswers);
+
         await _context.SaveChangesAsync();
+
+       
+        if (result.QuestionType == "Fill-in-Blank")
+        {
+            foreach (var option in readingQuestion.FillinBlanksAnswers)
+            {
+                var fillblank = new ReadingFillBlankAnswer
+                {
+                    QuestionId = id,
+                    BlankNumber = option.BlankNumber,
+                    CorrectAnswer = option.CorrectAnswer
+                };
+
+                _context.ReadingFillBlankAnswers.Add(fillblank);
+            }
+        }
+        else
+        {
+            // Thêm lại Question Options
+            foreach (var option in readingQuestion.ReadingQuestionOptions)
+            {
+                var questionoption = new ReadingQuestionOption
+                {
+                    QuestionId = id,
+                    OptionKey = option.OptionKey,
+                    OptionText = option.OptionText,
+                    IsCorrect = option.IsCorrect
+                };
+
+                _context.ReadingQuestionOptions.Add(questionoption);
+            }
+        }
+
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
         return result;
     }
+    catch
+    {
+        await transaction.RollbackAsync();
+        throw;
+    }
+}
 
     public async Task<ReadingQuestion> DeleteAsync(int id)
     {

@@ -12,6 +12,11 @@ import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 
 const LEVELS = ["EASY", "MEDIUM", "HARD"];
 
+const isNoteType = type => ["Note-Completion", "Note-Completion-Part-4"].includes(type);
+const noteAnswers = q => [q?.listeningFillBlankAnswers, q?.listeningNoteCompletionAnswers, q?.noteCompletionAnswers, q?.listeningNoteCompletionAnswerDtos, q?.listeningFillBlankAnswerDtos, q?.fillinBlanksAnswers].find(items => Array.isArray(items) && items.length > 0) ?? [];
+const noteCount = q => Math.max(1, noteAnswers(q).length, new Set([...String(q?.questionText ?? "").matchAll(/\[(\d+)\]/g)].map(m => Number(m[1]))).size);
+const questionCount = q => isNoteType(q.questionType) ? noteCount(q) : 1;
+
 export default function AdminListeningTestDetailPage() {
   const { testId } = useParams();
   return <AdminListeningTestDetailPageContent key={JSON.stringify([testId])} />;
@@ -68,7 +73,7 @@ function AdminListeningTestDetailPageContent() {
   // --- LOGIC PHÂN TRANG ---
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
-  const paginatedExercises = sorting.sortRows(filtered, { questionCount: row => row.listeningQuestions?.reduce((sum, question) => sum + (question.questionType === "Note-Completion" ? (question.listeningNoteCompletionAnswers ?? question.noteCompletionAnswers ?? question.listeningNoteCompletionAnswerDtos ?? []).length : 1), 0) ?? 0 }).slice(
+  const paginatedExercises = sorting.sortRows(filtered, { questionCount: row => row.listeningQuestions?.reduce((sum, question) => sum + questionCount(question), 0) ?? 0 }).slice(
       (currentPage - 1) * pageSize,
       currentPage * pageSize
   );
@@ -168,21 +173,21 @@ function AdminListeningTestDetailPageContent() {
                           <>
                             <div className="overflow-x-auto">
                               <table className="admin-data-table admin-table-listening-parts w-full min-w-[800px] text-left text-xs">
-                <colgroup>
-                  <col style={{ width: "9%" }} />
-                  <col style={{ width: "27%" }} />
-                  <col style={{ width: "24%" }} />
-                  <col style={{ width: "10%" }} />
-                  <col style={{ width: "30%" }} />
-                </colgroup>
+                                <colgroup>
+                                  <col style={{ width: "9%" }} />
+                                  <col style={{ width: "27%" }} />
+                                  <col style={{ width: "24%" }} />
+                                  <col style={{ width: "10%" }} />
+                                  <col style={{ width: "30%" }} />
+                                </colgroup>
                                 <thead>
-                                  <tr>
-                                    <AdminSortHeader column="part" {...sorting}>Part</AdminSortHeader>
-                                    <AdminSortHeader column="title" {...sorting}>Tiêu đề</AdminSortHeader>
-                                    <th scope="col">Độ khó</th>
-                                    <AdminSortHeader column="questionCount" {...sorting}>Số câu</AdminSortHeader>
-                                    <th scope="col">Thao tác</th>
-                                  </tr>
+                                <tr>
+                                  <AdminSortHeader column="part" {...sorting}>Part</AdminSortHeader>
+                                  <AdminSortHeader column="title" {...sorting}>Tiêu đề</AdminSortHeader>
+                                  <th scope="col">Độ khó</th>
+                                  <AdminSortHeader column="questionCount" {...sorting}>Số câu</AdminSortHeader>
+                                  <th scope="col">Thao tác</th>
+                                </tr>
                                 </thead>
                                 <tbody>
                                 {/* Render mảng đã chia trang: paginatedExercises */}
@@ -195,7 +200,7 @@ function AdminListeningTestDetailPageContent() {
                                               {exercise.level?.toUpperCase() || "—"}
                                           </span>
                                       </td>
-                                      <td className="px-4 py-4 font-medium">{exercise.listeningQuestions ? exercise.listeningQuestions.reduce((sum, q) => sum + (q.questionType === "Note-Completion" ? (q.listeningNoteCompletionAnswers ?? q.noteCompletionAnswers ?? q.listeningNoteCompletionAnswerDtos ?? []).length : 1), 0) : "—"}</td>
+                                      <td className="px-4 py-4 font-medium">{exercise.listeningQuestions ? exercise.listeningQuestions.reduce((sum, q) => sum + questionCount(q), 0) : "—"}</td>
                                       <td className="px-4 py-4 whitespace-nowrap">
                                         <AdminRowActions>
                                           <Link

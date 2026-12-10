@@ -1,10 +1,15 @@
-import Toast from "../../../components/ui/Toast";
-import AdminSortHeader from "../../../components/admin/AdminSortHeader";
-import useAdminTableSort from "../../../components/admin/useAdminTableSort";
-import AdminPagination from "../../../components/admin/AdminPagination";
-import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Pencil, Plus, Save, Search, Trash2, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Save,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import {
   deleteReadingTest,
@@ -12,7 +17,9 @@ import {
   updateReadingTest,
 } from "../../../services/readingAdminApi";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import { uploadTestImage } from "../../../services/testImageUpload.js";
 
+const PAGE_SIZE = 10;
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
 const LEVELS = ["EASY", "MEDIUM", "HARD"];
 
@@ -25,13 +32,13 @@ export default function AdminReadingExercisePage() {
   const [search, setSearch] = useState("");
   const [levelFilter, setLevelFilter] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const sorting = useAdminTableSort(() => { setPage(1); });
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const [imageFile, setImageFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
 
   // Chỉnh sửa Reading Test
   const [editingTest, setEditingTest] = useState(null);
-  const [editForm, setEditForm] = useState({ title: "", level: "" });
+  const [editForm, setEditForm] = useState({ title: "", level: "", imageUrl: "" });
   const [editError, setEditError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -40,7 +47,20 @@ export default function AdminReadingExercisePage() {
   const [deleteError, setDeleteError] = useState("");
   const [deleting, setDeleting] = useState(false);
   useEffect(() => {
+    if (!imageFile) {
+      setPreviewUrl("");
+      return;
+    }
+
+    const url = URL.createObjectURL(imageFile);
+    setPreviewUrl(url);
+
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
+  useEffect(() => {
     const controller = new AbortController();
+    setLoading(true);
+    setError("");
     getReadingTests(controller.signal)
         .then((data) => {
           if (!controller.signal.aborted) {
@@ -73,19 +93,50 @@ export default function AdminReadingExercisePage() {
     });
   }, [tests, search, levelFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
-  const rows = sorting.sortRows(filtered, { passageCount: row => row.readingExercises?.length ?? 0 }).slice(
-      (currentPage - 1) * pageSize,
-      currentPage * pageSize
+  const rows = filtered.slice(
+      (currentPage - 1) * PAGE_SIZE,
+      currentPage * PAGE_SIZE
   );
 
   const openEdit = (test) => {
     setEditingTest(test);
-    setEditForm({ title: test.title ?? "", level: test.level ?? "" });
+    setEditForm({
+      title: test.title ?? "",
+      level: test.level ?? "",
+      imageUrl: test.imageUrl ??  "",
+    });
     setEditError("");
     setError("");
+    setImageFile(null);
     setNotice("");
+  };
+
+  const closeEdit = () => {
+    if (saving) return;
+    setEditingTest(null);
+    setImageFile(null);
+    setEditError("");
+  };
+
+  const handleEditImageChange = (event) => {
+    const file = event.target.files?.[0];
+    setImageFile(null);
+    setEditError("");
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setEditError("Chỉ hỗ trợ ảnh JPG, PNG và WEBP.");
+      event.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setEditError("Hình ảnh không được vượt quá 5MB.");
+      event.target.value = "";
+      return;
+    }
+    setImageFile(file);
   };
 
   const saveEdit = async (event) => {
@@ -102,7 +153,19 @@ export default function AdminReadingExercisePage() {
     setEditError("");
 
     try {
-      const payload = { title, level: editForm.level };
+      const imageUrl = imageFile
+          ? await uploadTestImage(imageFile, "reading")
+          : editForm.imageUrl;
+
+      if (imageFile && !imageUrl) {
+        throw new Error("API upload chưa trả về URL hình ảnh.");
+      }
+
+      const payload = {
+        title,
+        level: editForm.level,
+        imageUrl: imageUrl,
+      };
       await updateReadingTest(editingTest.id, payload);
 
       setTests((prev) => prev.map((test) =>
@@ -112,8 +175,7 @@ export default function AdminReadingExercisePage() {
       ));
       setNotice(`Đã cập nhật Reading Test #${editingTest.id} thành công.`);
       setEditingTest(null);
-      setLoading(true);
-      setError("");
+      setImageFile(null);
       setRefreshVersion((v) => v + 1);
     } catch (err) {
       setEditError(err.message || "Không thể cập nhật Reading Test.");
@@ -141,8 +203,6 @@ export default function AdminReadingExercisePage() {
       setTests((prev) => prev.filter((test) => String(test.id) !== String(id)));
       setNotice(`Đã xóa Reading Test #${id} thành công.`);
       setDeletingTest(null);
-      setLoading(true);
-      setError("");
       setRefreshVersion((v) => v + 1);
     } catch (err) {
       setDeleteError(
@@ -170,9 +230,13 @@ export default function AdminReadingExercisePage() {
           </Link>
         </div>
 
-        <Toast message={notice} onClose={() => setNotice("")} />
+        {notice && (
+            <div role="status" className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700">
+              <CheckCircle2 size={16} /> {notice}
+            </div>
+        )}
         {error && (
-            <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700"><Toast message={error} type="error" />
+            <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
               {error}
             </div>
         )}
@@ -218,32 +282,21 @@ export default function AdminReadingExercisePage() {
               </div>
           ) : (
               <div className="overflow-x-auto">
-                <table className="admin-data-table admin-table-reading w-full min-w-[790px] border-collapse text-left text-xs">
-                <colgroup>
-                  <col style={{ width: "4%" }} />
-                  <col style={{ width: "5%" }} />
-                  <col style={{ width: "31%" }} />
-                  <col style={{ width: "8%" }} />
-                  <col style={{ width: "10%" }} />
-                  <col style={{ width: "14%" }} />
-                  <col style={{ width: "28%" }} />
-                </colgroup>
-                  <thead>
-                    <tr>
-                      <th scope="col">STT</th>
-                      <AdminSortHeader column="id" {...sorting}>ID</AdminSortHeader>
-                      <AdminSortHeader column="title" {...sorting}>Tên đề</AdminSortHeader>
-                      <AdminSortHeader column="passageCount" {...sorting}>Passage</AdminSortHeader>
-                      <th scope="col">Độ khó</th>
-                      <AdminSortHeader column="createdAt" {...sorting}>Ngày tạo</AdminSortHeader>
-                      <th scope="col">Thao tác</th>
-                    </tr>
+                <table className="w-full min-w-[790px] border-collapse text-left text-xs">
+                  <thead className="bg-[#f1f3f7] text-[10px] font-black uppercase tracking-wide text-[#6b7080]">
+                  <tr>
+                    {["STT", "ID", "Tên đề", "Passage", "Độ khó", "Ngày tạo", "Thao tác"].map((heading, idx) => (
+                        <th key={heading} className={`border-b border-[#e4e7ed] px-4 py-3 ${idx === 6 ? 'w-px whitespace-nowrap' : ''}`}>
+                          {heading}
+                        </th>
+                    ))}
+                  </tr>
                   </thead>
                   <tbody>
                   {rows.map((test, index) => (
                       <tr key={test.id} className="border-b border-[#e4e7ed] last:border-b-0 hover:bg-slate-50 transition-colors">
                         <td className="px-4 py-3 text-slate-500 font-medium">
-                          {(currentPage - 1) * pageSize + index + 1}
+                          {(currentPage - 1) * PAGE_SIZE + index + 1}
                         </td>
                         <td className="px-4 py-3 text-slate-500 font-medium">#{test.id}</td>
                         <td className="px-4 py-3">
@@ -255,10 +308,10 @@ export default function AdminReadingExercisePage() {
                           </Link>
                         </td>
                         <td className="px-4 py-3">
-                          <span className="admin-badge">{test.readingExercises?.length ?? 0} Passage</span>
+                          {test.readingExercises?.length ?? 0} Passage
                         </td>
                         <td className="px-4 py-3 font-semibold text-slate-700">
-                          <span className="admin-badge">{test.level}</span>
+                          {test.level}
                         </td>
                         <td className="px-4 py-3 text-slate-500">
                           {test.createdAt && !Number.isNaN(new Date(test.createdAt).getTime())
@@ -266,7 +319,7 @@ export default function AdminReadingExercisePage() {
                               : "—"}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <AdminRowActions>
+                          <div className="flex items-center gap-2">
                             {/* Nút Quản lý Passage: Đưa về style giống nút Xem chi tiết */}
                             <Link
                                 to={`/admin/reading/${test.id}`}
@@ -292,7 +345,7 @@ export default function AdminReadingExercisePage() {
                             >
                               <Trash2 size={13} /> Xóa
                             </button>
-                          </AdminRowActions>
+                          </div>
                         </td>
                       </tr>
                   ))}
@@ -300,7 +353,28 @@ export default function AdminReadingExercisePage() {
                 </table>
               </div>
           )}
-          <AdminPagination page={currentPage} pageSize={pageSize} totalCount={filtered.length} disabled={loading} onChange={(nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize); }} />
+          <div className="flex items-center justify-between gap-2 border-t border-[#e4e7ed] px-4 py-3 text-xs text-slate-500">
+            <span>{filtered.length} đề</span>
+            <div className="flex items-center gap-2">
+              <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage(currentPage - 1)}
+                  className="rounded-lg border px-3 py-1.5 disabled:opacity-40"
+              >
+                Trước
+              </button>
+              <span>Trang {currentPage} / {totalPages}</span>
+              <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage(currentPage + 1)}
+                  className="rounded-lg border px-3 py-1.5 disabled:opacity-40"
+              >
+                Sau
+              </button>
+            </div>
+          </div>
         </section>
 
         {/* Modal sửa Reading Test */}
@@ -310,20 +384,20 @@ export default function AdminReadingExercisePage() {
                   role="dialog"
                   aria-modal="true"
                   aria-labelledby="edit-reading-test-title"
-                  className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
+                  className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
               >
                 <div className="mb-5 flex items-center justify-between gap-3">
                   <div>
                     <h2 id="edit-reading-test-title" className="text-base font-black text-[#1b1d22]">
                       Sửa Reading Test #{editingTest.id}
                     </h2>
-                    <p className="mt-1 text-xs text-[#6b7080]">Cập nhật tên đề và độ khó.</p>
+                    <p className="mt-1 text-xs text-[#6b7080]">Cập nhật tên đề, độ khó và hình ảnh.</p>
                   </div>
                   <button
                       type="button"
                       aria-label="Đóng"
                       disabled={saving}
-                      onClick={() => setEditingTest(null)}
+                      onClick={closeEdit}
                       className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
                   >
                     <X size={18} />
@@ -359,8 +433,38 @@ export default function AdminReadingExercisePage() {
                       ))}
                     </select>
                   </label>
+                  {/* Hình ảnh đề thi */}
+                  <div className="mb-5">
+                    <label htmlFor="edit-reading-test-image" className="mb-2 block text-xs font-bold text-[#1b1d22]">
+                      Hình ảnh đề thi
+                    </label>
+                    <div className="mb-3 flex items-center justify-center rounded-xl border border-[#e4e7ed] bg-slate-50 p-3">
+                      {previewUrl || editForm.imageUrl ? (
+                          <img
+                              src={previewUrl || editForm.imageUrl}
+                              alt="Hình ảnh Reading Test"
+                              className="h-[160px] max-w-full rounded-lg object-contain"
+                          />
+                      ) : (
+                          <span className="flex h-[100px] items-center text-xs text-slate-400">
+                            Chưa có hình ảnh
+                          </span>
+                      )}
+                    </div>
+                    <input
+                        id="edit-reading-test-image"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={saving}
+                        onChange={handleEditImageChange}
+                        className="w-full cursor-pointer rounded-xl border border-[#e4e7ed] p-3 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-blue-600 disabled:opacity-50"
+                    />
+                    <p className="mt-2 text-[11px] text-[#6b7080]">
+                      Hỗ trợ JPG, PNG, WEBP. Tối đa 5MB. Không chọn ảnh mới nếu muốn giữ ảnh hiện tại.
+                    </p>
+                  </div>
                   {editError && (
-                      <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-xs text-red-600"><Toast message={editError} type="error" />
+                      <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-xs text-red-600">
                         {editError}
                       </p>
                   )}
@@ -368,7 +472,7 @@ export default function AdminReadingExercisePage() {
                     <button
                         type="button"
                         disabled={saving}
-                        onClick={() => setEditingTest(null)}
+                        onClick={closeEdit}
                         className="rounded-xl border border-[#e4e7ed] px-4 py-2.5 text-xs font-bold disabled:opacity-50"
                     >
                       Hủy
@@ -408,7 +512,7 @@ export default function AdminReadingExercisePage() {
                     </p>
                 )}
                 {deleteError && (
-                    <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-600"><Toast message={deleteError} type="error" />
+                    <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-600">
                       {deleteError}
                     </p>
                 )}

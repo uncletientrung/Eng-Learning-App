@@ -50,12 +50,10 @@ public class ReadingExerciseRepository: IReadingExerciseRepository
        }
        
            result.Title=readingExercise.Title;
-           result.Level=readingExercise.Level;
            result.TopicId=readingExercise.TopicId;
            result.Passage=readingExercise.Passage;
            result.ImageUrl = readingExercise.ImageUrl;
            result.Content = readingExercise.Content;
-        
            _context.ReadingExercises.Update(result);
            await _context.SaveChangesAsync();
            return result;

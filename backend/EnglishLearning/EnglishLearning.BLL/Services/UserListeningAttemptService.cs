@@ -48,6 +48,7 @@ public class UserListeningAttemptService : IUserListeningAttemptService
                     QuestionType = a.Question.QuestionType,
                     Explanation = a.Question.Explanation,
                     CorrectAnswer = string.Join(", ", correctOptions),
+                    Script = a.Question.Script,
                     ListeningFillBlankAnswerDtos = a.Question.FillinBlanksAnswers.Select(f => new ListeningFillBlankDTO
                     {
                         Id = f.Id,
@@ -94,6 +95,7 @@ public class UserListeningAttemptService : IUserListeningAttemptService
                     QuestionType = a.Question.QuestionType,
                     Explanation = a.Question.Explanation,
                     CorrectAnswer = string.Join(", ", correctOptions),
+                    Script = a.Question.Script,
                     ListeningFillBlankAnswerDtos = a.Question.FillinBlanksAnswers.Select(f => new ListeningFillBlankDTO
                     {
                         Id = f.Id,
@@ -137,7 +139,8 @@ public class UserListeningAttemptService : IUserListeningAttemptService
                     QuestionText = a.Question.QuestionText,
                     QuestionType = a.Question.QuestionType,
                     Explanation = a.Question.Explanation,
-                    CorrectAnswer = string.Join(", ", correctOptions),
+                    CorrectAnswer = string.Join(", ", correctOptions),  
+                    Script = a.Question.Script,
                     ListeningFillBlankAnswerDtos = a.Question.FillinBlanksAnswers.Select(f => new ListeningFillBlankDTO
                     {
                     Id = f.Id,

@@ -130,7 +130,7 @@ export default function AdminReadingExerciseDetailPage() {
       if (typeof readingAdminApi.deleteReadingQuestion !== "function") {
         throw new Error("Chưa có hàm deleteReadingQuestion trong readingAdminApi.");
       }
-      await readingAdminApi.deleteReadingQuestion(deletingId);
+      await readingAdminApi.deleteReadingQuestion(exerciseId,deletingId);
       setNotice("Đã xóa câu hỏi thành công.");
       setDeletingId(null);
       reload();

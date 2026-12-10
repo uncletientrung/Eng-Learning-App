@@ -18,9 +18,6 @@ namespace EnglishLearning.DAL.Entities
         [Column("ReadingTest_id")]
         public int ReadingTestId{ get; set; }
 
-        [Required, StringLength(2)]
-        public string Level { get; set; } = string.Empty;
-
         [Required, StringLength(255)]
         public string Title { get; set; } = string.Empty;
         [Required]

@@ -226,28 +226,10 @@ export const createReadingQuestion = async (exerciseId, payload) => {
 
 // ================= QUESTION OPTION =================
 
-// Thêm Question Option
-export const createReadingOption = async (payload) => {
-    const token = sessionStorage.getItem("accessToken");
-    const response = await fetch(`http://localhost:5167/api/reading-questions/${payload.questionId}/reading-question-options`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify(payload)
-    });
 
-    if (!response.ok) {
-        throw new Error("Không thể tạo Question Option");
-    }
-
-    const data = await response.json();
-    return data;
-};
-export const updateReadingQuestion = async (optionid, payload) => {
+export const updateReadingQuestion = async (exerciseId,optionid, payload) => {
     const token = sessionStorage.getItem("accessToken");
-    const response = await fetch(`http://localhost:5167/api/reading-questions/${optionid}`, {
+    const response = await fetch(`http://localhost:5167/api/reading-exercises/${exerciseId}/reading-questions/${optionid}`, {
         method: "PUT",
         headers: {
             "Content-Type": "application/json",
@@ -259,6 +241,22 @@ export const updateReadingQuestion = async (optionid, payload) => {
         throw new Error("Không thể sửa Question Option")
     }
 }
+export const deleteReadingQuestion = async (exerciseId,questionid) => {
+    const token = sessionStorage.getItem("accessToken");
+    const response = await fetch(`http://localhost:5167/api/reading-exercises/${exerciseId}/reading-questions/${questionid}`, {
+        method: "DELETE",
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    });
+
+    if (!response.ok) {
+        throw new Error("Không thể xóa Reading Test");
+    }
+
+    return true;
+};
+
 
 // ================= FILL BLANK ANSWER =================
 
