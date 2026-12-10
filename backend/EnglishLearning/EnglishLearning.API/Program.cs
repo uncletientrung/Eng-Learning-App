@@ -146,6 +146,7 @@ builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IAdminTopicService, AdminTopicService>();
 builder.Services.AddSingleton<TopicImageStorage>();
 builder.Services.AddSingleton<WritingImageStorage>();
+builder.Services.AddSingleton<VocabularyDictionary>();
 builder.Services.AddScoped<IAdminUserPasswordHasher, AdminUserPasswordHasher>();
 builder.Services.AddScoped<ITopicService, TopicService>();
 builder.Services.AddScoped<IVocabularyService, VocabularyService>();

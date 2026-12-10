@@ -41,6 +41,7 @@ export default function AddWordsDialog({ folderName, onSave, onClose }) {
           <div><span className="vd-add-words-folder">{folderName}</span><h2 id="vd-add-words-title">Thêm từ mới</h2></div>
           <button type="button" onClick={onClose} disabled={saving} aria-label="Đóng thêm từ" className="vd-add-words-close"><X size={21} /></button>
           <p id="vd-add-words-description">Nhập từ tiếng Anh, rồi chọn loại từ và định nghĩa phù hợp. Bạn có thể thêm nhiều từ trong một lần.</p>
+          <p>Nguồn từ điển: <a href="https://dict.minhqnd.com" target="_blank" rel="noreferrer">@minhqnd</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
         </header>
         <div className="vd-add-words-body">
           {drafts.map((draft, index) => <DictionaryWordRow key={draft.id} draft={draft} index={index} onChange={(changes) => updateDraft(draft.id, changes)} onRemove={() => { setError(""); setDrafts((previous) => previous.length === 1 ? [newDraft()] : previous.filter((item) => item.id !== draft.id)); }} />)}

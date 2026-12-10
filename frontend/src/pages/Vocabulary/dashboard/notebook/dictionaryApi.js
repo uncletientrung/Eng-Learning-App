@@ -1,3 +1,5 @@
+import API_URL from "../../../../constant/apiConfig";
+
 export const partsOfSpeech = [
   { value: "n", label: "Danh từ", aliases: ["noun", "danh từ"] },
   { value: "v", label: "Động từ", aliases: ["verb", "động từ"] },
@@ -26,7 +28,7 @@ export const partOfSpeechLabel = (value) => normalizePartOfSpeech(value).split("
 const cache = new Map();
 const pending = new Map();
 const notFoundCache = new Map();
-const CACHE_KEY = "vocabulary-dictionary-cache-minhqnd-en-vi-v3";
+const CACHE_KEY = "vocabulary-dictionary-cache-local-en-vi-v1";
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const NOT_FOUND_TTL_MS = 20_000;
 const MAX_CACHE_ENTRIES = 100;
@@ -34,27 +36,9 @@ const MAX_PERSISTED_CHARACTERS = 750_000;
 export const DICTIONARY_TIMEOUT_MS = 6000;
 export const DICTIONARY_DEBOUNCE_MS = 600;
 let cacheLoaded = false;
-let serviceUnavailable = null;
-
-// Production can point this to its own deployed proxy. Vite's proxy exists in
-// development/preview only; a static production build keeps the public endpoint.
 const configuredBase = import.meta.env?.VITE_DICTIONARY_API_BASE_URL?.trim();
-const dictionaryBase = (configuredBase || (import.meta.env?.DEV ? "/api/vocabulary/dictionary" : "https://dict.minhqnd.com/api/v1/lookup")).replace(/\/+$/, "");
+const dictionaryBase = (configuredBase || `${API_URL}/vocabulary/dictionary`).replace(/\/+$/, "");
 const normalize = (query) => query.trim().replace(/\s+/g, " ").toLowerCase();
-
-// Audio paths belong to the dictionary service, not the frontend's origin.
-const dictionaryOrigin = configuredBase && /^https?:\/\//i.test(configuredBase)
-  ? new URL(configuredBase).origin : "https://dict.minhqnd.com";
-
-export function getDictionaryAudioUrl(word, audio) {
-  if (typeof audio === "string" && audio.trim()) {
-    try {
-      const url = new URL(audio.trim(), dictionaryOrigin);
-      if (["https:", "http:"].includes(url.protocol)) return url.href;
-    } catch { /* Use the same TTS endpoint for words saved without audio. */ }
-  }
-  return `${dictionaryOrigin}/api/v1/tts?${new URLSearchParams({ word: word.trim(), lang: "en" })}`;
-}
 
 function loadCache() {
   if (cacheLoaded) return;
@@ -114,13 +98,9 @@ function makeRequest(word) {
   const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, DICTIONARY_TIMEOUT_MS);
   request.promise = (async () => {
     try {
-      const params = new URLSearchParams({ word, lang: "en", def_lang: "vi" });
+      const params = new URLSearchParams({ word });
       const response = await fetch(`${dictionaryBase}?${params}`, { signal: controller.signal, headers: { Accept: "application/json" } });
-      if (response.status === 402) {
-        const error = new Error("Nguồn từ điển đang tạm ngừng cung cấp dịch vụ. Vui lòng thử lại sau.");
-        serviceUnavailable = { error, expiresAt: Date.now() + 60_000 };
-        throw error;
-      }
+      if (response.status === 503) throw new Error("Từ điển chưa sẵn sàng. Vui lòng thử lại sau.");
       if (response.status === 404) {
         const error = new Error("Không tìm thấy từ này. Bạn kiểm tra lại chính tả nhé.");
         notFoundCache.set(word, { error, expiresAt: Date.now() + NOT_FOUND_TTL_MS });
@@ -210,7 +190,7 @@ export function parseDictionaryEntries(entries, query) {
         meaning: definition,
         example: typeof item.example === "string" ? item.example.trim() : "",
         phonetic,
-        audio: getDictionaryAudioUrl(word, entry.audio),
+        audio: "",
         source: typeof item.source === "string" ? item.source.trim() : "",
         sourceUrl: "",
       });
@@ -225,7 +205,6 @@ export async function lookupDictionaryWord(query, signal, { retry = false } = {}
   if (!word) return [];
   const cached = getCachedDictionaryWord(word);
   if (cached) return cached;
-  if (!retry && serviceUnavailable?.expiresAt > Date.now()) throw serviceUnavailable.error;
   if (retry) notFoundCache.delete(word);
   const notFound = notFoundCache.get(word);
   if (notFound?.expiresAt > Date.now()) throw notFound.error;
