@@ -1,9 +1,12 @@
+import AdminSortHeader from "../AdminSortHeader";
+import useAdminTableSort from "../useAdminTableSort";
+import AdminPagination from "../AdminPagination";
+import AdminRowActions from "../AdminRowActions";
 import {useEffect, useMemo, useState} from "react";
 import { ArrowUpRight, CheckCircle2, ClipboardList, RefreshCw, Search, X, XCircle } from "lucide-react";
 import AdminPageTitle from "../AdminPageTitle";
 import { getAdminExamSubmission, getAdminExamSubmissions } from "../../../services/adminExamSubmissionApi.js";
 
-const PAGE_SIZE = 10;
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" });
 const control = "min-h-10 rounded-xl border border-[#e4e7ed] bg-white px-3 text-xs text-[#1b1d22] outline-none focus:border-[#4f7cf7]";
 const smallButton = "inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#e4e7ed] bg-white px-3 py-2 text-xs font-bold text-[#1b1d22] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40";
@@ -39,9 +42,6 @@ function ResultDialog({ title, module, attemptId, onClose }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    setDetail(null);
     getAdminExamSubmission(module, attemptId, controller.signal)
       .then(data => { if (!controller.signal.aborted) setDetail(data); })
       .catch(err => { if (!controller.signal.aborted) setError(err.message); })
@@ -69,7 +69,7 @@ function ResultDialog({ title, module, attemptId, onClose }) {
         </header>
         <div className="overflow-y-auto p-6">
           {loading ? <p role="status" className="py-10 text-center text-xs text-slate-500">Đang tải chi tiết...</p> : error ? (
-            <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}<button type="button" className={`${smallButton} ml-3`} onClick={() => setRetry(v => v + 1)}>Thử lại</button></div>
+            <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}<button type="button" className={`${smallButton} ml-3`} onClick={() => { setLoading(true); setError(""); setDetail(null); setRetry(v => v + 1); }}>Thử lại</button></div>
           ) : detail && (
             <>
               <div className="mb-5 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
@@ -103,8 +103,14 @@ function ResultDialog({ title, module, attemptId, onClose }) {
 }
 
 export default function AdminExamSubmissionsPage({ module }) {
+  return <ExamSubmissionsContent key={module} module={module} />;
+}
+
+function ExamSubmissionsContent({ module }) {
   const title = module === "reading" ? "Reading" : "Listening";
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const sorting = useAdminTableSort(() => setPage(1));
   const [search, setSearch] = useState("");
   const [testId, setTestId] = useState("");
   const [filters, setFilters] = useState({ search: "", testId: "" });
@@ -117,8 +123,6 @@ export default function AdminExamSubmissionsPage({ module }) {
   useEffect(() => {
     const controller = new AbortController();
 
-    setLoading(true);
-    setError("");
 
     getAdminExamSubmissions(module, controller.signal)
         .then(result => {
@@ -167,14 +171,14 @@ export default function AdminExamSubmissionsPage({ module }) {
 
   const pageCount = Math.max(
       1,
-      Math.ceil(total / PAGE_SIZE)
+      Math.ceil(total / pageSize)
   );
 
   const currentPage = Math.min(page, pageCount);
 
-  const rows = filtered.slice(
-      (currentPage - 1) * PAGE_SIZE,
-      currentPage * PAGE_SIZE
+  const rows = sorting.sortRows(filtered, { duration: row => Date.parse(row.completedAt) - Date.parse(row.startedAt) }).slice(
+      (currentPage - 1) * pageSize,
+      currentPage * pageSize
   );
   function applyFilters(event) {
     event.preventDefault();
@@ -190,7 +194,7 @@ export default function AdminExamSubmissionsPage({ module }) {
     <div className="mx-auto w-full max-w-[1440px]">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div><AdminPageTitle title={`Quản lý bài nộp ${title}`} /><p className="mt-1 text-xs text-[#6b7080]">Tra cứu kết quả, thời gian và đáp án của người học.</p></div>
-        <button type="button" onClick={() => setRefresh(v => v + 1)} disabled={loading} className={smallButton}><RefreshCw size={15} className={loading ? "animate-spin" : ""}/> Làm mới</button>
+        <button type="button" onClick={() => { setLoading(true); setError(""); setRefresh(v => v + 1); }} disabled={loading} className={smallButton}><RefreshCw size={15} className={loading ? "animate-spin" : ""}/> Làm mới</button>
       </div>
       <form onSubmit={applyFilters} className="mb-4 flex flex-wrap items-center gap-3">
         <label className="relative min-w-[230px] max-w-lg flex-1">
@@ -203,25 +207,48 @@ export default function AdminExamSubmissionsPage({ module }) {
       </form>
       <section className="overflow-hidden rounded-2xl border border-[#e4e7ed] bg-white shadow-[0_7px_22px_#17203308]">
         {loading ? <div role="status" className="px-4 py-12 text-center text-xs text-slate-500">Đang tải bài nộp {title}...</div> : error ? (
-          <div role="alert" className="p-6 text-center text-xs text-red-700"><p>{error}</p><button type="button" onClick={() => setRefresh(v => v + 1)} className={`${smallButton} mt-3`}>Thử lại</button></div>
+          <div role="alert" className="p-6 text-center text-xs text-red-700"><p>{error}</p><button type="button" onClick={() => { setLoading(true); setError(""); setRefresh(v => v + 1); }} className={`${smallButton} mt-3`}>Thử lại</button></div>
         ) : !rows.length ? (
           <div className="flex flex-col items-center px-4 py-12 text-xs text-[#6b7080]"><ClipboardList size={28} className="mb-3 text-slate-400"/><strong className="mb-1 text-[#1b1d22]">Không tìm thấy bài nộp {title}</strong>Thử đổi bộ lọc hoặc kiểm tra lại dữ liệu.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] border-collapse text-left text-xs">
-              <thead className="bg-[#f1f3f7] text-[10px] font-black uppercase tracking-wide text-[#6b7080]"><tr>{["STT", "ID", "Người dùng", "Tên đề", "Số câu đúng", "Điểm", "Thời gian", "Ngày nộp", "Thao tác"].map(h => <th key={h} className="whitespace-nowrap border-b border-[#e4e7ed] px-4 py-3">{h}</th>)}</tr></thead>
+            <table className="admin-data-table admin-table-exam-submissions w-full min-w-[920px] border-collapse text-left text-xs">
+                <colgroup>
+                  <col style={{ width: "4%" }} />
+                  <col style={{ width: "5%" }} />
+                  <col style={{ width: "17%" }} />
+                  <col style={{ width: "24%" }} />
+                  <col style={{ width: "9%" }} />
+                  <col style={{ width: "7%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "12%" }} />
+                  <col style={{ width: "12%" }} />
+                </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">STT</th>
+                  <AdminSortHeader column="id" {...sorting}>ID</AdminSortHeader>
+                  <AdminSortHeader column="userName" {...sorting}>Người dùng</AdminSortHeader>
+                  <th scope="col">Tên đề</th>
+                  <AdminSortHeader column="correctAnswersNum" {...sorting}>Số câu đúng</AdminSortHeader>
+                  <AdminSortHeader column="score" {...sorting}>Điểm</AdminSortHeader>
+                  <AdminSortHeader column="duration" {...sorting}>Thời gian</AdminSortHeader>
+                  <AdminSortHeader column="completedAt" {...sorting}>Ngày nộp</AdminSortHeader>
+                  <th scope="col">Thao tác</th>
+                </tr>
+              </thead>
               <tbody>
                 {rows.map((attempt, index) => (
                   <tr key={attempt.id} className="border-b border-[#e4e7ed] last:border-b-0 hover:bg-slate-50">
-                    <td className="px-4 py-3 text-slate-500">{(currentPage - 1) * PAGE_SIZE + index + 1}</td>
+                    <td className="px-4 py-3 text-slate-500">{(currentPage - 1) * pageSize + index + 1}</td>
                     <td className="px-4 py-3 text-slate-500">#{attempt.id}</td>
                     <td className="px-4 py-3"><p className="font-bold text-[#1b1d22]">{attempt.userName || `User #${attempt.userId ?? "—"}`}</p>{attempt.email && <p className="mt-1 text-[10px] text-slate-500">{attempt.email}</p>}</td>
                     <td className="max-w-[220px] break-words px-4 py-3 font-bold text-[#355fc8]">{attempt.testTitle || `Đề #${attempt.testId ?? "—"}`}</td>
-                    <td className="px-4 py-3"><span className="inline-flex rounded-md bg-emerald-50 px-2 py-1 font-bold text-emerald-700">{attempt.correctAnswersNum ?? "—"}/{attempt.totalQuestions ?? "—"}</span></td>
+                    <td className="px-4 py-3"><span className="admin-badge inline-flex rounded-md bg-emerald-50 px-2 py-1 font-bold text-emerald-700">{attempt.correctAnswersNum ?? "—"}/{attempt.totalQuestions ?? "—"}</span></td>
                     <td className="px-4 py-3 font-bold">{attempt.score ?? "—"}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDuration(attempt)}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDate(attempt.completedAt)}</td>
-                    <td className="whitespace-nowrap px-4 py-3"><button type="button" onClick={() => setSelectedId(attempt.id)} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-bold text-blue-600 hover:bg-blue-100">Xem chi tiết <ArrowUpRight size={13}/></button></td>
+                    <td className="whitespace-nowrap px-4 py-3"><AdminRowActions><button type="button" onClick={() => setSelectedId(attempt.id)} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-bold text-blue-600 hover:bg-blue-100">Xem chi tiết <ArrowUpRight size={13}/></button></AdminRowActions></td>
                   </tr>
                 ))}
               </tbody>
@@ -229,36 +256,7 @@ export default function AdminExamSubmissionsPage({ module }) {
           </div>
         )}
         {!error && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e4e7ed] px-4 py-3 text-xs text-slate-500">
-
-        <span>
-            {loading ? "Đang tải..." : `${total} bài nộp`}
-        </span>
-
-              <div className="flex items-center gap-2">
-                <button
-                    type="button"
-                    className={smallButton}
-                    disabled={loading || currentPage <= 1}
-                    onClick={() => setPage(currentPage - 1)}
-                >
-                  Trước
-                </button>
-
-                <span>
-                Trang {currentPage} / {pageCount}
-            </span>
-
-                <button
-                    type="button"
-                    className={smallButton}
-                    disabled={loading || currentPage >= pageCount}
-                    onClick={() => setPage(currentPage + 1)}
-                >
-                  Sau
-                </button>
-              </div>
-            </div>
+            <AdminPagination page={currentPage} pageSize={pageSize} totalCount={total} disabled={loading} onChange={(nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize); }} />
         )}
       </section>
       {selectedId != null && <ResultDialog key={`${module}-${selectedId}`} title={title} module={module} attemptId={selectedId} onClose={() => setSelectedId(null)} />}

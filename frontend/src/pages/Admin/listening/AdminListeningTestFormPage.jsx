@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 
 import {useEffect, useState} from "react";
 import { ArrowLeft, Save } from "lucide-react";
@@ -16,16 +17,8 @@ export default function AdminListeningTestFormPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
-    if (!imageFile) {
-      setPreviewUrl("");
-      return;
-    }
-
-    const url = URL.createObjectURL(imageFile);
-    setPreviewUrl(url);
-
-    return () => URL.revokeObjectURL(url);
-  }, [imageFile]);
+    return () => { if (previewUrl) URL.revokeObjectURL(previewUrl); };
+  }, [previewUrl]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -158,6 +151,7 @@ export default function AdminListeningTestFormPage() {
                     }
 
                     setImageFile(file);
+                    setPreviewUrl(URL.createObjectURL(file));
                     setError("");
                   }}
                   className="w-full rounded-[10px] border border-[#e4e7ed] p-3 text-xs"
@@ -183,7 +177,7 @@ export default function AdminListeningTestFormPage() {
                 <div
                     role="alert"
                     className="mb-4 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-4 py-3 text-xs text-[#a63240]"
-                >
+                ><Toast message={error} type="error" />
                   {error}
                 </div>
             )}

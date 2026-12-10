@@ -1,15 +1,10 @@
+import Toast from "../../../components/ui/Toast";
+import AdminSortHeader from "../../../components/admin/AdminSortHeader";
+import useAdminTableSort from "../../../components/admin/useAdminTableSort";
+import AdminPagination from "../../../components/admin/AdminPagination";
+import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useMemo, useState } from "react";
-import {
-  ArrowLeft,
-  Check,
-  CheckCircle2,
-  Eye,
-  Pencil,
-  Plus,
-  RefreshCw, Search,
-  Trash2,
-  X,
-} from "lucide-react";
+import { ArrowLeft, Check, Eye, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import {
   getReadingExercise,
@@ -27,11 +22,10 @@ const QUESTION_TYPES = [
 const TYPE = ["True-False", "Yes-No", "Multiple-Choice","Fill-in-Blank"];
 
 
-const PAGE_SIZE = 5; // Số câu hỏi trên 1 trang
 
 function QuestionTypeName({ value }) {
   return (
-      <span className="inline-block rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600">
+      <span className="admin-badge inline-block rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600">
       {QUESTION_TYPES.find((item) => item.value === value)?.label ?? value}
     </span>
   );
@@ -48,6 +42,8 @@ export default function AdminReadingExerciseDetailPage() {
 
   // State cho Phân trang
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const sorting = useAdminTableSort(() => { setPage(1); });
   const [search, setSearch] = useState("");
   const [levelFilter, setLevelFilter] = useState("");
   const [loading, setLoading] = useState(true);
@@ -107,11 +103,11 @@ export default function AdminReadingExerciseDetailPage() {
 
 
   // --- LOGIC PHÂN TRANG ---
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages); // Tự động lùi trang nếu xóa hết
-  const paginatedQuestions = filtered.slice(
-      (currentPage - 1) * PAGE_SIZE,
-      currentPage * PAGE_SIZE
+  const paginatedQuestions = sorting.sortRows(filtered).slice(
+      (currentPage - 1) * pageSize,
+      currentPage * pageSize
   );
 
   const selectedQuestion = questions.find((item) => String(item.id) === String(selectedId)) ?? null;
@@ -169,13 +165,9 @@ export default function AdminReadingExerciseDetailPage() {
           </div>
         </div>
 
-        {notice && (
-            <div role="status" className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700">
-              <CheckCircle2 size={15} /> {notice}
-            </div>
-        )}
+        <Toast message={notice} onClose={() => setNotice("")} />
         {error && (
-            <div role="alert" className="mb-4 whitespace-pre-wrap rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+            <div role="alert" className="mb-4 whitespace-pre-wrap rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"><Toast message={error} type="error" />
               {error}
             </div>
         )}
@@ -221,13 +213,22 @@ export default function AdminReadingExerciseDetailPage() {
           ) : (
               <>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[800px] text-left text-xs">
-                    <thead className="bg-[#f1f3f7] text-[10px] font-black uppercase text-slate-500">
-                    <tr>
-                      {["STT (ID)", "Câu", "Nội dung", "Loại", "Thao tác"].map((h, idx) => (
-                          <th key={h} className={`px-3 py-3 ${idx === 4 ? 'w-px whitespace-nowrap' : ''}`}>{h}</th>
-                      ))}
-                    </tr>
+                  <table className="admin-data-table admin-table-reading-questions w-full min-w-[800px] text-left text-xs">
+                <colgroup>
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "7%" }} />
+                  <col style={{ width: "39%" }} />
+                  <col style={{ width: "14%" }} />
+                  <col style={{ width: "30%" }} />
+                </colgroup>
+                    <thead>
+                      <tr>
+                        <AdminSortHeader column="id" {...sorting}>ID</AdminSortHeader>
+                        <AdminSortHeader column="questionNumber" {...sorting}>Câu</AdminSortHeader>
+                        <AdminSortHeader column="questionText" {...sorting}>Nội dung</AdminSortHeader>
+                        <th scope="col">Loại</th>
+                        <th scope="col">Thao tác</th>
+                      </tr>
                     </thead>
                     <tbody>
                     {/* Render mảng đã phân trang: paginatedQuestions */}
@@ -249,7 +250,7 @@ export default function AdminReadingExerciseDetailPage() {
                           </td>
                           <td className="px-3 py-3"><QuestionTypeName value={question.questionType} /></td>
                           <td className="px-3 py-3 whitespace-nowrap">
-                            <div className="flex items-center gap-2">
+                            <AdminRowActions>
                               <button
                                   type="button"
                                   onClick={() => setSelectedId(question.id)}
@@ -270,7 +271,7 @@ export default function AdminReadingExerciseDetailPage() {
                               >
                                 <Trash2 size={13} /> Xóa
                               </button>
-                            </div>
+                            </AdminRowActions>
                           </td>
                         </tr>
                     ))}
@@ -279,28 +280,7 @@ export default function AdminReadingExerciseDetailPage() {
                 </div>
 
                 {/* FOOTER PHÂN TRANG */}
-                <div className="flex items-center justify-between gap-2 border-t border-[#e4e7ed] px-4 py-3 text-xs text-slate-500">
-                  <span>{orderedQuestions.length} câu hỏi</span>
-                  <div className="flex items-center gap-2">
-                    <button
-                        type="button"
-                        disabled={currentPage <= 1}
-                        onClick={() => setPage(currentPage - 1)}
-                        className="rounded-lg border px-3 py-1.5 disabled:opacity-40 hover:bg-slate-50"
-                    >
-                      Trước
-                    </button>
-                    <span>Trang {currentPage} / {totalPages}</span>
-                    <button
-                        type="button"
-                        disabled={currentPage >= totalPages}
-                        onClick={() => setPage(currentPage + 1)}
-                        className="rounded-lg border px-3 py-1.5 disabled:opacity-40 hover:bg-slate-50"
-                    >
-                      Sau
-                    </button>
-                  </div>
-                </div>
+                <AdminPagination page={currentPage} pageSize={pageSize} totalCount={filtered.length} disabled={loading} onChange={(nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize); }} />
               </>
           )}
         </section>

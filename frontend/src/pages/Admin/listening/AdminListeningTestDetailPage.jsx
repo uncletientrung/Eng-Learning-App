@@ -1,3 +1,8 @@
+import Toast from "../../../components/ui/Toast";
+import AdminSortHeader from "../../../components/admin/AdminSortHeader";
+import useAdminTableSort from "../../../components/admin/useAdminTableSort";
+import AdminPagination from "../../../components/admin/AdminPagination";
+import AdminRowActions from "../../../components/admin/AdminRowActions";
 import {useEffect, useMemo, useState} from "react";
 import {ArrowLeft, ArrowUpRight, Pencil, Plus, RefreshCw, Search, Trash2} from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
@@ -5,10 +10,14 @@ import { getListeningTests } from "../../../services/listeningAdminApi.js";
 import * as listeningAdminApi from "../../../services/listeningAdminApi.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 
-const PAGE_SIZE = 5;
 const LEVELS = ["EASY", "MEDIUM", "HARD"];
 
 export default function AdminListeningTestDetailPage() {
+  const { testId } = useParams();
+  return <AdminListeningTestDetailPageContent key={JSON.stringify([testId])} />;
+}
+
+function AdminListeningTestDetailPageContent() {
   const { testId } = useParams();
   const location = useLocation();
   const [test, setTest] = useState(null);
@@ -21,6 +30,8 @@ export default function AdminListeningTestDetailPage() {
 
   // State cho Phân trang
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const sorting = useAdminTableSort(() => { setPage(1); });
 
   // State cho Xóa
   const [deletingExercise, setDeletingExercise] = useState(null);
@@ -29,9 +40,6 @@ export default function AdminListeningTestDetailPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    setTest(null);
     getListeningTests(controller.signal)
         .then((data) => {
           if (controller.signal.aborted) return;
@@ -58,11 +66,11 @@ export default function AdminListeningTestDetailPage() {
     });
   }, [exercises, search, levelFilter]);
   // --- LOGIC PHÂN TRANG ---
-  const totalPages = Math.max(1, Math.ceil(exercises.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
-  const paginatedExercises = filtered.slice(
-      (currentPage - 1) * PAGE_SIZE,
-      currentPage * PAGE_SIZE
+  const paginatedExercises = sorting.sortRows(filtered, { questionCount: row => row.listeningQuestions?.reduce((sum, question) => sum + (question.questionType === "Note-Completion" ? (question.listeningNoteCompletionAnswers ?? question.noteCompletionAnswers ?? question.listeningNoteCompletionAnswerDtos ?? []).length : 1), 0) ?? 0 }).slice(
+      (currentPage - 1) * pageSize,
+      currentPage * pageSize
   );
 
   // --- LOGIC XÓA ---
@@ -80,6 +88,7 @@ export default function AdminListeningTestDetailPage() {
       await listeningAdminApi.deleteListeningExercise(testId,deletingExercise.id);
       setNotice(`Đã xóa Part ${deletingExercise.part} thành công.`);
       setDeletingExercise(null);
+      setLoading(true);
       setRefreshVersion((v) => v + 1);
     } catch (err) {
       setDeleteError(err.message || "Không thể xóa Part.");
@@ -101,7 +110,7 @@ export default function AdminListeningTestDetailPage() {
             </div>
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={() => setRefreshVersion((v) => v + 1)}
+            <button type="button" onClick={() => { setLoading(true); setError(""); setRefreshVersion((v) => v + 1); }}
                     className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold hover:bg-slate-50">
               <RefreshCw size={14} /> Làm mới
             </button>
@@ -115,8 +124,8 @@ export default function AdminListeningTestDetailPage() {
           </div>
         </div>
 
-        {notice && <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700">{notice}</div>}
-        {error && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</div>}
+        <Toast message={notice} onClose={() => setNotice("")} />
+        {error && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"><Toast message={error} type="error" />{error}</div>}
 
         <section className="overflow-hidden rounded-2xl border border-[#e4e7ed] bg-white shadow-[0_7px_22px_#17203308]">
           <div className="border-b border-slate-100 px-5 py-4">
@@ -158,13 +167,22 @@ export default function AdminListeningTestDetailPage() {
                       : (
                           <>
                             <div className="overflow-x-auto">
-                              <table className="w-full min-w-[800px] text-left text-xs">
-                                <thead className="bg-[#f1f3f7] text-[10px] font-black uppercase text-[#6b7080]">
-                                <tr>
-                                  {["Part", "Tiêu đề", "Độ khó", "Số câu", "Thao tác"].map((h, idx) => (
-                                      <th key={h} className={`px-4 py-3 ${idx === 4 ? 'w-px whitespace-nowrap' : ''}`}>{h}</th>
-                                  ))}
-                                </tr>
+                              <table className="admin-data-table admin-table-listening-parts w-full min-w-[800px] text-left text-xs">
+                <colgroup>
+                  <col style={{ width: "9%" }} />
+                  <col style={{ width: "27%" }} />
+                  <col style={{ width: "24%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "30%" }} />
+                </colgroup>
+                                <thead>
+                                  <tr>
+                                    <AdminSortHeader column="part" {...sorting}>Part</AdminSortHeader>
+                                    <AdminSortHeader column="title" {...sorting}>Tiêu đề</AdminSortHeader>
+                                    <th scope="col">Độ khó</th>
+                                    <AdminSortHeader column="questionCount" {...sorting}>Số câu</AdminSortHeader>
+                                    <th scope="col">Thao tác</th>
+                                  </tr>
                                 </thead>
                                 <tbody>
                                 {/* Render mảng đã chia trang: paginatedExercises */}
@@ -179,7 +197,7 @@ export default function AdminListeningTestDetailPage() {
                                       </td>
                                       <td className="px-4 py-4 font-medium">{exercise.listeningQuestions ? exercise.listeningQuestions.reduce((sum, q) => sum + (q.questionType === "Note-Completion" ? (q.listeningNoteCompletionAnswers ?? q.noteCompletionAnswers ?? q.listeningNoteCompletionAnswerDtos ?? []).length : 1), 0) : "—"}</td>
                                       <td className="px-4 py-4 whitespace-nowrap">
-                                        <div className="flex items-center gap-2">
+                                        <AdminRowActions>
                                           <Link
                                               to={`/admin/listening/${testId}/exercises/${exercise.id}`}
                                               className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-bold text-blue-600 hover:bg-blue-100 transition-colors"
@@ -199,7 +217,7 @@ export default function AdminListeningTestDetailPage() {
                                           >
                                             <Trash2 size={13} /> Xóa
                                           </button>
-                                        </div>
+                                        </AdminRowActions>
                                       </td>
                                     </tr>
                                 ))}
@@ -208,28 +226,7 @@ export default function AdminListeningTestDetailPage() {
                             </div>
 
                             {/* FOOTER PHÂN TRANG */}
-                            <div className="flex items-center justify-between gap-2 border-t border-[#e4e7ed] px-4 py-3 text-xs text-slate-500">
-                              <span>{exercises.length} Part</span>
-                              <div className="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    disabled={currentPage <= 1}
-                                    onClick={() => setPage(currentPage - 1)}
-                                    className="rounded-lg border px-3 py-1.5 disabled:opacity-40 hover:bg-slate-50"
-                                >
-                                  Trước
-                                </button>
-                                <span>Trang {currentPage} / {totalPages}</span>
-                                <button
-                                    type="button"
-                                    disabled={currentPage >= totalPages}
-                                    onClick={() => setPage(currentPage + 1)}
-                                    className="rounded-lg border px-3 py-1.5 disabled:opacity-40 hover:bg-slate-50"
-                                >
-                                  Sau
-                                </button>
-                              </div>
-                            </div>
+                            <AdminPagination page={currentPage} pageSize={pageSize} totalCount={filtered.length} disabled={loading} onChange={(nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize); }} />
                           </>
                       )}
         </section>
@@ -250,7 +247,7 @@ export default function AdminListeningTestDetailPage() {
                 </p>
 
                 {deleteError && (
-                    <div role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-xs text-red-600">
+                    <div role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-xs text-red-600"><Toast message={deleteError} type="error" />
                       {deleteError}
                     </div>
                 )}

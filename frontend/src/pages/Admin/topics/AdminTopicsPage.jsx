@@ -1,3 +1,8 @@
+import Toast from "../../../components/ui/Toast";
+import AdminSortHeader from "../../../components/admin/AdminSortHeader";
+import useAdminTableSort from "../../../components/admin/useAdminTableSort";
+import AdminPagination from "../../../components/admin/AdminPagination";
+import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Eye, EyeOff, Pencil, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
@@ -7,7 +12,6 @@ import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 import TopicStatusBadge from "./TopicStatusBadge";
 import { TOPIC_MODULES, getUsageTotal, moduleLabel, topicButtonClass } from "./adminTopicUtils";
 
-const PAGE_SIZE = 10;
 
 const selectClass = `
   min-h-10 w-auto min-w-31.25 rounded-[10px]
@@ -29,6 +33,7 @@ export default function AdminTopicsPage() {
   const location = useLocation();
   const [pageData, setPageData] = useState(null);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [moduleType, setModuleType] = useState("");
@@ -39,6 +44,9 @@ export default function AdminTopicsPage() {
   const [busyId, setBusyId] = useState(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
 
+  const sorting = useAdminTableSort(() => { setPage(1); setError(""); });
+  const { sortBy, sortDirection } = sorting;
+
   useEffect(() => {
     const timer = window.setTimeout(() => setSearchTerm(search.trim()), 250);
     return () => window.clearTimeout(timer);
@@ -46,9 +54,9 @@ export default function AdminTopicsPage() {
 
   useEffect(() => {
     let active = true;
-    getAdminTopics({
+    getAdminTopics({ sortBy, sortDirection,
       page,
-      pageSize: PAGE_SIZE,
+      pageSize,
       search: searchTerm,
       moduleType,
       isActive: status === "" ? "" : status === "ACTIVE",
@@ -57,12 +65,11 @@ export default function AdminTopicsPage() {
       .catch((requestError) => { if (active) setError(requestError.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [page, searchTerm, moduleType, status, refreshVersion]);
+  }, [page, pageSize, sortBy, sortDirection, searchTerm, moduleType, status, refreshVersion]);
 
   async function changeStatus(topic) {
     const nextActive = !topic.isActive;
     setBusyId(topic.id);
-    setLoading(true);
     setError("");
     setNotice("");
     try {
@@ -98,8 +105,6 @@ export default function AdminTopicsPage() {
       setBusyId(null);
     }
   }
-
-  const pageCount = Math.max(1, Math.ceil((pageData?.totalCount || 0) / (pageData?.pageSize || PAGE_SIZE)));
   const moduleOptions = pageData?.moduleTypes?.length
     ? pageData.moduleTypes.map((value) => ({ value, label: moduleLabel(value) }))
     : TOPIC_MODULES;
@@ -136,17 +141,7 @@ export default function AdminTopicsPage() {
         </Link>
       </div>
 
-      {notice && (
-        <div
-          className="
-            mb-3.25 rounded-xl border border-[#b9e8cc]
-            bg-[#effaf3] px-3.75 py-3.25 text-xs text-[#187347]
-          "
-          role="status"
-        >
-          {notice}
-        </div>
-      )}
+      <Toast message={notice} onClose={() => setNotice("")} />
 
       {error && (
         <div
@@ -156,7 +151,7 @@ export default function AdminTopicsPage() {
             [&_p]:mb-2 [&_p]:mt-0
           "
           role="alert"
-        >
+        ><Toast message={error} type="error" />
           <p>{error}</p>
           <button type="button" className={topicButtonClass.outline} onClick={refresh}>
             <RefreshCw size={14} />
@@ -240,7 +235,7 @@ export default function AdminTopicsPage() {
           <>
             <div className="w-full overflow-x-auto">
               <table
-                className="
+                className="admin-data-table admin-table-topics
                   w-full border-collapse text-left text-xs
                   [&_th]:whitespace-nowrap [&_th]:border-b
                   [&_th]:border-[#e4e7ed] [&_th]:bg-[#f1f3f7]
@@ -255,15 +250,24 @@ export default function AdminTopicsPage() {
                   [&_tbody_tr:hover]:bg-[#f7f8fb]
                 "
               >
+                <colgroup>
+                  <col style={{ width: "4%" }} />
+                  <col style={{ width: "5%" }} />
+                  <col style={{ width: "30%" }} />
+                  <col style={{ width: "11%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "30%" }} />
+                </colgroup>
                 <thead>
                   <tr>
-                    <th>STT</th>
-                    <th>ID</th>
-                    <th>Topic</th>
-                    <th>Module</th>
-                    <th>Nội dung</th>
-                    <th>Trạng thái</th>
-                    <th>Thao tác</th>
+                    <th scope="col">STT</th>
+                    <AdminSortHeader column="id" {...sorting}>ID</AdminSortHeader>
+                    <AdminSortHeader column="name" {...sorting}>Topic</AdminSortHeader>
+                    <th scope="col">Module</th>
+                    <AdminSortHeader column="usage" {...sorting}>Nội dung</AdminSortHeader>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -272,7 +276,7 @@ export default function AdminTopicsPage() {
                     const imageSrc = getAdminImageSrc(topic.imageURL);
                     return (
                       <tr key={topic.id}>
-                        <td>{(page - 1) * PAGE_SIZE + index + 1}</td>
+                        <td>{(page - 1) * pageSize + index + 1}</td>
                         <td>#{topic.id}</td>
                         <td>
                           <div className="flex items-center gap-2.5">
@@ -306,11 +310,11 @@ export default function AdminTopicsPage() {
                             </Link>
                           </div>
                         </td>
-                        <td>{moduleLabel(topic.moduleType)}</td>
-                        <td>{usageTotal} mục</td>
+                        <td><span className="admin-badge">{moduleLabel(topic.moduleType)}</span></td>
+                        <td><span className="admin-badge">{usageTotal} mục</span></td>
                         <td><TopicStatusBadge isActive={topic.isActive} /></td>
                         <td>
-                          <div className="flex items-center gap-1">
+                          <AdminRowActions>
                             <Link
                               className="
                                 inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
@@ -364,7 +368,7 @@ export default function AdminTopicsPage() {
                               <Trash2 size={13} />
                               Xóa
                             </button>
-                          </div>
+                          </AdminRowActions>
                         </td>
                       </tr>
                     );
@@ -372,34 +376,7 @@ export default function AdminTopicsPage() {
                 </tbody>
               </table>
             </div>
-            <div
-              className="
-                admin-table-pagination flex items-center justify-between
-                gap-3 rounded-b-2xl px-4 py-3 text-xs text-[#6b7080]
-                max-[500px]:items-start max-[500px]:flex-col
-              "
-            >
-              <span>{pageData.totalCount} topic</span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  className={`${rowButtonBase} rounded-[10px] border-[#e4e7ed] bg-white text-[#1b1d22] hover:bg-[#f1f3f7]`}
-                  disabled={page <= 1 || loading}
-                  onClick={() => changePage(page - 1)}
-                >
-                  Trước
-                </button>
-                <span>Trang {page} / {pageCount}</span>
-                <button
-                  type="button"
-                  className={`${rowButtonBase} rounded-[10px] border-[#e4e7ed] bg-white text-[#1b1d22] hover:bg-[#f1f3f7]`}
-                  disabled={page >= pageCount || loading}
-                  onClick={() => changePage(page + 1)}
-                >
-                  Sau
-                </button>
-              </div>
-            </div>
+            <AdminPagination page={page} pageSize={pageSize} totalCount={(pageData?.totalCount || 0)} disabled={loading} onChange={(nextPage, nextSize) => { setPageSize(nextSize); changePage(nextPage); }} />
           </>
         ) : (
           <div

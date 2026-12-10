@@ -50,11 +50,22 @@ public sealed class AdminUserRepository : IAdminUserRepository
             .Distinct()
             .OrderBy(role => role)
             .ToListAsync(cancellationToken);
-        var items = await users
-            .OrderByDescending(user => user.Id)
+        var usersView = users
+            .Select(UserProjection());
+        var ordered = query.SortBy?.ToLowerInvariant() switch
+        {
+            "id" => usersView.AdminOrderBy(item => item.Id, query.SortDirection),
+            "name" => usersView.AdminOrderBy(item => item.Name, query.SortDirection),
+            "email" => usersView.AdminOrderBy(item => item.Email, query.SortDirection),
+            "phone" => usersView.AdminOrderBy(item => item.Phone, query.SortDirection),
+            "premium" => usersView.AdminOrderBy(item => item.Role == "ADMIN" ? "Toàn quyền (Admin)" : item.PremiumPlanName ?? "Chưa mua gói", query.SortDirection),
+            "activity" => usersView.AdminOrderBy(item => item.Activity.WritingAttempts + item.Activity.ReadingAttempts + item.Activity.ListeningAttempts + item.Activity.SpeakingAttempts + item.Activity.TranslationAttempts, query.SortDirection),
+            _ => usersView.OrderByDescending(item => item.Id)
+        };
+        var items = await ordered
+            .ThenByDescending(item => item.Id)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
-            .Select(UserProjection())
             .ToListAsync(cancellationToken);
 
         return new AdminUserPageDto

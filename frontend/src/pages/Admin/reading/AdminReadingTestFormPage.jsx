@@ -1,6 +1,7 @@
+import Toast from "../../../components/ui/Toast";
 
-import { useState } from "react";
-import { ArrowLeft, BookOpen, Save } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Save } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { createReadingTest } from "../../../services/readingAdminApi";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
@@ -14,6 +15,10 @@ export default function AdminReadingTestFormPage() {
   const [previewUrl, setPreviewUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    return () => { if (previewUrl) URL.revokeObjectURL(previewUrl); };
+  }, [previewUrl]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -146,6 +151,7 @@ export default function AdminReadingTestFormPage() {
                     }
 
                     setImageFile(file);
+                    setPreviewUrl(URL.createObjectURL(file));
                     setError("");
                   }}
                   className="w-full rounded-[10px] border border-[#e4e7ed] p-3 text-xs"
@@ -171,7 +177,7 @@ export default function AdminReadingTestFormPage() {
                 <div
                     role="alert"
                     className="mb-4 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-4 py-3 text-xs text-[#a63240]"
-                >
+                ><Toast message={error} type="error" />
                   {error}
                 </div>
             )}

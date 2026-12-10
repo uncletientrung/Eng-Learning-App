@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -70,7 +71,7 @@ export default function AdminWritingExerciseDetailPage() {
     return <div className="mx-auto w-full max-w-[1440px]"><div className="
       mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
       py-[13px] text-xs text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
-    " role="alert"><p>{error}</p><button className="
+    " role="alert"><Toast message={error} type="error" /><p>{error}</p><button className="
       inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
       gap-[7px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2
       text-[11px] font-extrabold text-[#1b1d22] no-underline hover:bg-[#f1f3f7]
@@ -102,7 +103,7 @@ export default function AdminWritingExerciseDetailPage() {
           </h3>
           <p>Đề Writing #{exercise.id} · {exercise.submissionCount} bài nộp</p>
         </div>
-        
+
         <div className="flex flex-wrap gap-[5px]">
           <Link className="
             inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
@@ -131,14 +132,11 @@ export default function AdminWritingExerciseDetailPage() {
           " onClick={removeExercise}><Trash2 size={15} /> Xóa</button>
         </div>
       </div>
-      {notice && <div className="
-        mb-[13px] rounded-xl border border-[#b9e8cc] bg-[#effaf3] px-[15px]
-        py-[13px] text-xs text-[#187347]
-      " role="status">{notice}</div>}
+      <Toast message={notice} onClose={() => setNotice("")} />
       {error && <div className="
         mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
         py-[13px] text-xs text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
-      " role="alert">{error}</div>}
+      " role="alert"><Toast message={error} type="error" />{error}</div>}
       <div className="mb-[14px] grid grid-cols-2 gap-[14px] max-[760px]:grid-cols-1">
         <section className="
           min-w-0 rounded-2xl border border-[#e4e7ed] bg-white
@@ -169,7 +167,7 @@ export default function AdminWritingExerciseDetailPage() {
             <dt>Chủ đề</dt><dd>{exercise.topicName}</dd>
             <dt>Loại bài</dt><dd>{getWritingTaskLabel(exercise.writingType, exercise.topicName) || "Chưa xác định"}</dd>
             <dt>Trạng thái</dt><dd><span className={`
-              inline-flex min-h-[23px] items-center whitespace-nowrap rounded-full px-2
+              admin-badge inline-flex min-h-[23px] items-center whitespace-nowrap rounded-full px-2
               py-[3px] text-[9px] font-black ${exercise.status === "PUBLISHED" ? "bg-[#e7f7ee] text-[#188452]" : exercise.status === "DRAFT" ? "bg-[#fff3d8] text-[#a76a00]" : "bg-[#fce9eb] text-[#b63a48]"}
             `}>{statusNames[exercise.status] || exercise.status}</span></dd>
             <dt>Ngày tạo</dt><dd>{dateFormat.format(new Date(exercise.createdAt))}</dd>

@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import { ArrowLeft, RefreshCw, Save } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -83,7 +84,7 @@ export default function AdminUserFormPage() {
       {error && <div className="
         mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
         py-[13px] text-xs text-[#a63240]
-      " role="alert"><p className="mb-2 mt-0">{error}</p><button type="button" className="
+      " role="alert"><Toast message={error} type="error" /><p className="mb-2 mt-0">{error}</p><button type="button" className="
         inline-flex items-center gap-2 rounded-[9px] border border-[#e4e7ed]
         bg-white px-3 py-2 font-extrabold text-[#1b1d22]
       " onClick={() => window.location.reload()}><RefreshCw size={14} /> Tải lại</button></div>}

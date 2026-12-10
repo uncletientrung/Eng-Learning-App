@@ -1,6 +1,10 @@
+import Toast from "../../../components/ui/Toast";
+import AdminSortHeader from "../../../components/admin/AdminSortHeader";
+import AdminPagination from "../../../components/admin/AdminPagination";
+import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUpRight, Pencil, RefreshCw, SlidersHorizontal, Trash2, X } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   deleteAdminWritingSubmission,
   getAdminWritingSubmissions,
@@ -32,19 +36,26 @@ function FilterSelects({ filters, changeFilters }) {
 }
 
 function StatusBadge({ status }) {
-  return <span className={`
+  return <span className={`admin-badge
     inline-flex min-h-[23px] items-center whitespace-nowrap rounded-full px-2
     py-[3px] text-[9px] font-black ${status === "COMPLETED" ? "bg-[#e7f7ee] text-[#188452]" : "bg-[#fff3d8] text-[#a76a00]"}
   `}>{status === "COMPLETED" ? "Đã hoàn thành" : "Đang làm dở"}</span>;
 }
 
 export default function AdminWritingSubmissionsPage() {
+  const location = useLocation();
+  const [notice, setNotice] = useState(location.state?.notice || "");
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.toString();
+  const sortBy = searchParams.get("sortBy") || "";
+  const sortDirection = searchParams.get("sortDirection") === "desc" ? "desc" : "asc";
+  const sorting = { sortBy, sortDirection, onSort: (column) => changeFilters({ sortBy: column, sortDirection: sortBy === column && sortDirection === "asc" ? "desc" : "asc" }) };
   const filters = Object.fromEntries(filterKeys.map((key) => [key, searchParams.get(key) || ""]));
   const { exerciseId, userId } = filters;
   const requestedPage = Number(searchParams.get("page"));
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const requestedSize = Number(searchParams.get("pageSize"));
+  const pageSize = [10, 20, 50].includes(requestedSize) ? requestedSize : 10;
   const [result, setResult] = useState(null);
   const [topics, setTopics] = useState([]);
   const [topicError, setTopicError] = useState("");
@@ -57,18 +68,18 @@ export default function AdminWritingSubmissionsPage() {
   const panel = useRef(null);
   const requestKey = `${query}|${refreshVersion}`;
   const loading = result?.key !== requestKey;
-  const pageData = loading ? null : result.data;
+  const pageData = result?.data;
   const error = actionError || topicError || (!loading && result.error);
 
   useEffect(() => {
     let active = true;
     const params = new URLSearchParams(query);
     const requestFilters = Object.fromEntries(filterKeys.map((key) => [key, params.get(key) || ""]));
-    getAdminWritingSubmissions({ ...requestFilters, page, pageSize: 10 })
+    getAdminWritingSubmissions({ ...requestFilters, page, pageSize, sortBy: params.get("sortBy"), sortDirection: params.get("sortDirection") })
       .then((data) => { if (active) setResult({ key: requestKey, data, error: "" }); })
       .catch((requestError) => { if (active) setResult({ key: requestKey, data: null, error: requestError.message }); });
     return () => { active = false; };
-  }, [query, page, requestKey]);
+  }, [query, page, pageSize, requestKey]);
 
   useEffect(() => {
     let active = true;
@@ -117,8 +128,9 @@ export default function AdminWritingSubmissionsPage() {
     next.delete("page");
     setSearchParams(next, { replace: true });
   };
-  const changePage = (nextPage) => {
+  const changePage = (nextPage, nextSize = pageSize) => {
     const next = new URLSearchParams(window.location.search);
+    next.set("pageSize", String(nextSize));
     if (nextPage > 1) next.set("page", String(nextPage));
     else next.delete("page");
     setSearchParams(next);
@@ -132,10 +144,12 @@ export default function AdminWritingSubmissionsPage() {
     if (!window.confirm(`Xóa bài nộp #${item.attemptId} của ${item.fullName}? Thao tác này sẽ xóa cả kết quả chấm và không thể hoàn tác.`))
       return;
 
+    setNotice("");
     setDeletingId(item.attemptId);
     setActionError("");
     try {
       await deleteAdminWritingSubmission(item.attemptId);
+      setNotice("Đã xóa bài nộp Writing.");
       if (pageData?.items.length === 1 && page > 1)
         changePage(page - 1);
       setRefreshVersion((version) => version + 1);
@@ -145,7 +159,6 @@ export default function AdminWritingSubmissionsPage() {
       setDeletingId(null);
     }
   };
-  const pageCount = Math.max(1, Math.ceil((pageData?.totalCount || 0) / (pageData?.pageSize || 10)));
   const hiddenCount = Number(!!filters.topicId) + Number(!!(filters.minimumScore || filters.maximumScore)) +
     Number(!!(filters.from || filters.to)) + (isMobile ? Number(!!filters.status) + Number(!!filters.writingTask) : 0);
   const chips = [
@@ -178,16 +191,17 @@ export default function AdminWritingSubmissionsPage() {
             focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed
             disabled:opacity-55
           " to={`/admin/writing/${exerciseId}`}>Quay lại đề #{exerciseId}</Link>}
-          {userId && <span className="
+          {userId && <span className="admin-badge
             inline-flex min-h-[23px] items-center whitespace-nowrap rounded-full
             bg-[#edf0f5] px-2 py-[3px] text-[9px] font-black text-[#5b6270]
           ">Lịch sử học viên #{userId}</span>}
         </div>
       </div>
+      <Toast message={notice} onClose={() => setNotice("")} />
       {error && <div className="
         mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
         py-[13px] text-xs text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
-      " role="alert"><p>{error}</p><button type="button" className="
+      " role="alert"><Toast message={error} type="error" /><p>{error}</p><button type="button" className="
         inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
         gap-[7px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2
         text-[11px] font-extrabold text-[#1b1d22] no-underline hover:bg-[#f1f3f7]
@@ -226,14 +240,14 @@ export default function AdminWritingSubmissionsPage() {
         min-w-0 overflow-hidden rounded-2xl border border-[#d2d7e0] bg-white
         shadow-[0_7px_22px_#17203308]
       ">
-        {loading ? <div className="
+        {loading && !pageData ? <div className="
           rounded-xl border border-[#d2d7e0] bg-white px-[15px] py-[35px] text-center
           text-xs text-[#6b7080] [&_strong]:mb-1 [&_strong]:block
           [&_strong]:text-[#1b1d22]
         " role="status">Đang tải bài nộp...</div> : pageData?.items?.length ? (
           <>
             <div className="w-full overflow-x-auto">
-              <table className="
+              <table className="admin-data-table admin-table-writing-submissions
                 w-full border-collapse text-left text-xs [&_th]:whitespace-nowrap
                 [&_th]:border-b [&_th]:border-[#e4e7ed] [&_th]:bg-[#f1f3f7] [&_th]:px-[14px]
                 [&_th]:py-[11px] [&_th]:text-xs! [&_th]:font-black
@@ -243,11 +257,32 @@ export default function AdminWritingSubmissionsPage() {
                 [&_td]:align-middle [&_tbody_tr:last-child_td]:border-b-0
                 [&_tbody_tr:hover]:bg-[#f7f8fb]
               ">
-                <thead><tr><th>STT</th><th>Học viên</th><th>Đề bài</th><th>Loại bài</th><th>Điểm</th><th>Trạng thái</th><th>Thời gian nộp</th><th>Thao tác</th></tr></thead>
+                <colgroup>
+                  <col style={{ width: "4%" }} />
+                  <col style={{ width: "16%" }} />
+                  <col style={{ width: "24%" }} />
+                  <col style={{ width: "8%" }} />
+                  <col style={{ width: "7%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "13%" }} />
+                  <col style={{ width: "18%" }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col">STT</th>
+                    <AdminSortHeader column="userName" {...sorting}>Học viên</AdminSortHeader>
+                    <AdminSortHeader column="exerciseTitle" {...sorting}>Đề bài</AdminSortHeader>
+                    <th scope="col">Loại bài</th>
+                    <th scope="col">Điểm</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col">Thời gian nộp</th>
+                    <th scope="col">Thao tác</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {pageData.items.map((item, index) => (
                     <tr key={item.attemptId}>
-                      <td>{(page - 1) * 10 + index + 1}</td>
+                      <td>{(page - 1) * pageSize + index + 1}</td>
                       <td><span className="
                         block max-w-[320px] overflow-hidden text-ellipsis whitespace-nowrap
                         font-extrabold text-[#1b1d22]
@@ -257,7 +292,7 @@ export default function AdminWritingSubmissionsPage() {
                         font-extrabold text-[#1b1d22]
                       ">{item.exerciseTitle}</span><span className="mt-0.5 block text-[10px] text-[#6b7080]">{item.topicName}</span></td>
                       <td>
-                        <span className="
+                        <span className="admin-badge
                           inline-flex whitespace-nowrap rounded-full bg-slate-100
                           px-2.5 py-1 text-[10px] font-bold text-slate-700
                         ">
@@ -267,7 +302,7 @@ export default function AdminWritingSubmissionsPage() {
                       <td><strong>{item.overallScore == null ? "—" : Number(item.overallScore).toFixed(1)}</strong></td>
                       <td><StatusBadge status={item.status} /></td>
                       <td>{dateFormat.format(new Date(item.completedAt || item.startedAt))}</td>
-                      <td><div className="flex items-center gap-1">
+                      <td><AdminRowActions>
                         <Link className="
                           inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
                           gap-[7px] rounded-[10px] border border-[#4f7cf7] bg-[#4f7cf7]
@@ -294,38 +329,13 @@ export default function AdminWritingSubmissionsPage() {
                           focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed
                           disabled:opacity-55
                         " onClick={() => deleteSubmission(item)} disabled={deletingId === item.attemptId} aria-label={`Xóa bài nộp ${item.attemptId}`}><Trash2 size={13} />{deletingId === item.attemptId ? "Đang xóa..." : "Xóa"}</button>
-                      </div></td>
+                      </AdminRowActions></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <div className="
-              admin-table-pagination flex items-center justify-between gap-3 rounded-b-2xl
-              px-4 py-3 text-xs text-[#6b7080] max-[500px]:items-start
-              max-[500px]:flex-col
-            ">
-              <span>{pageData.totalCount} bài nộp</span>
-              <div className="flex items-center gap-[6px]">
-                <button type="button" className="
-                  inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
-                  gap-[7px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2
-                  text-[11px] font-extrabold text-[#1b1d22] no-underline hover:bg-[#f1f3f7]
-                  focus-visible:outline-2 focus-visible:outline-offset-2
-                  focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed
-                  disabled:opacity-55 min-h-[30px] px-2 py-[5px] text-[10px]
-                " disabled={page <= 1 || loading} onClick={() => changePage(page - 1)}>Trước</button>
-                <span>Trang {page} / {pageCount}</span>
-                <button type="button" className="
-                  inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
-                  gap-[7px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2
-                  text-[11px] font-extrabold text-[#1b1d22] no-underline hover:bg-[#f1f3f7]
-                  focus-visible:outline-2 focus-visible:outline-offset-2
-                  focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed
-                  disabled:opacity-55 min-h-[30px] px-2 py-[5px] text-[10px]
-                " disabled={page >= pageCount || loading} onClick={() => changePage(page + 1)}>Sau</button>
-              </div>
-            </div>
+            <AdminPagination page={page} pageSize={pageSize} totalCount={(pageData?.totalCount || 0)} disabled={loading} onChange={changePage} />
           </>
         ) : <div className="
           rounded-xl border border-[#d2d7e0] bg-white px-[15px] py-[35px] text-center

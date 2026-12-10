@@ -1,5 +1,10 @@
+import Toast from "../../../components/ui/Toast";
+import AdminSortHeader from "../../../components/admin/AdminSortHeader";
+import useAdminTableSort from "../../../components/admin/useAdminTableSort";
+import AdminRowActions from "../../../components/admin/AdminRowActions";
+import AdminPagination from "../../../components/admin/AdminPagination";
 import { useEffect, useState } from "react";
-import { Check, RefreshCw, X } from "lucide-react";
+import { Check, RefreshCw, Search, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 import { getAdminPaymentOrders, reviewAdminPaymentOrder } from "../../../services/paymentApi";
@@ -24,7 +29,11 @@ function formatDate(value) {
 
 export default function AdminPaymentsPage() {
   const [status, setStatus] = useState("PENDING");
+  const [search, setSearch] = useState("");
   const [orders, setOrders] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const sorting = useAdminTableSort(() => { setPage(1); });
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
@@ -52,6 +61,7 @@ export default function AdminPaymentsPage() {
   function changeStatus(value) {
     setLoading(true);
     setStatus(value);
+    setPage(1);
   }
 
   function refresh() {
@@ -86,6 +96,10 @@ export default function AdminPaymentsPage() {
     }
   }
 
+  const filteredOrders = orders.filter((order) => [order.transferContent, order.userName, order.email, order.planName].some((value) => String(value || "").toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"))));
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(filteredOrders.length / pageSize)));
+  const visibleOrders = sorting.sortRows(filteredOrders).slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
   return (
     <div className="mx-auto w-full max-w-[1440px]">
       <div className="mb-[22px] flex flex-wrap items-start justify-between gap-4">
@@ -105,39 +119,50 @@ export default function AdminPaymentsPage() {
         </button>
       </div>
 
-      {notice && <p role="status" className="rounded-xl border border-[#b9e8cc] bg-[#effaf3] px-4 py-3 text-xs text-[#187347]">{notice}</p>}
-      {error && <p role="alert" className="rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-4 py-3 text-xs text-[#a63240]">{error}</p>}
+      <Toast message={notice} onClose={() => setNotice("")} />
+      {error && <p role="alert" className="rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-4 py-3 text-xs text-[#a63240]"><Toast message={error} type="error" />{error}</p>}
 
-      <div className="mb-4 flex flex-wrap gap-2" aria-label="Lọc đơn thanh toán">
-        {[["PENDING", "Chờ xác nhận"], ["PAID", "Đã thanh toán"], ["REJECTED", "Từ chối"], ["", "Tất cả"]].map(([value, label]) => (
-          <button
-            type="button"
-            key={value || "ALL"}
-            aria-pressed={status === value}
-            onClick={() => changeStatus(value)}
-            className={`rounded-full border px-3 py-2 text-xs font-extrabold ${status === value ? "border-[#4f7cf7] bg-[#4f7cf7] text-white" : "border-[#e4e7ed] bg-white text-[#525b6b]"}`}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="mb-3.5 flex flex-wrap items-center gap-2.25" aria-label="Lọc đơn thanh toán">
+        <label className="relative min-w-[min(100%,250px)] flex-1">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6b7080]" />
+          <input className="h-10 w-full border px-3 pl-[37px]" aria-label="Tìm giao dịch" placeholder="Tìm mã chuyển khoản, người mua hoặc gói..." value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
+        </label>
+        <select className="h-10 min-w-[150px] border px-3" aria-label="Lọc trạng thái thanh toán" value={status} onChange={(event) => changeStatus(event.target.value)}>
+          <option value="">Tất cả trạng thái</option>
+          {Object.entries(statusLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+        </select>
       </div>
 
       <section className="min-w-0 overflow-hidden rounded-2xl border border-[#e4e7ed] bg-white shadow-[0_7px_22px_#17203308]">
         {loading ? (
           <p className="px-4 py-10 text-center text-xs text-[#6b7080]" role="status">Đang tải giao dịch...</p>
-        ) : orders.length === 0 ? (
+        ) : filteredOrders.length === 0 ? (
           <p className="px-4 py-10 text-center text-xs text-[#6b7080]">Không có đơn thanh toán trong danh sách này.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs [&_th]:whitespace-nowrap [&_th]:bg-[#f1f3f7] [&_th]:px-3 [&_th]:py-3 [&_th]:font-black [&_th]:text-[#6b7080] [&_td]:border-t [&_td]:border-[#e4e7ed] [&_td]:px-3 [&_td]:py-3 [&_td]:align-middle">
+            <table className="admin-data-table admin-table-payments w-full border-collapse text-left text-xs [&_th]:whitespace-nowrap [&_th]:bg-[#f1f3f7] [&_th]:px-3 [&_th]:py-3 [&_th]:font-black [&_th]:text-[#6b7080] [&_td]:border-t [&_td]:border-[#e4e7ed] [&_td]:px-3 [&_td]:py-3 [&_td]:align-middle">
+                <colgroup>
+                  <col style={{ width: "15%" }} />
+                  <col style={{ width: "20%" }} />
+                  <col style={{ width: "13%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "15%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "17%" }} />
+                </colgroup>
               <thead>
                 <tr>
-                  <th>Mã chuyển khoản</th><th>Người mua</th><th>Gói</th><th>Số tiền</th>
-                  <th>Ngày tạo</th><th>Trạng thái</th><th>Thao tác</th>
+                  <AdminSortHeader column="transferContent" {...sorting}>Mã chuyển khoản</AdminSortHeader>
+                  <AdminSortHeader column="userName" {...sorting}>Người mua</AdminSortHeader>
+                  <AdminSortHeader column="planName" {...sorting}>Gói</AdminSortHeader>
+                  <AdminSortHeader column="amount" {...sorting}>Số tiền</AdminSortHeader>
+                  <AdminSortHeader column="createdAtUtc" {...sorting}>Ngày tạo</AdminSortHeader>
+                  <th scope="col">Trạng thái</th>
+                  <th scope="col">Thao tác</th>
                 </tr>
               </thead>
               <tbody>
-                {orders.map((order) => (
+                {visibleOrders.map((order) => (
                   <tr key={order.id}>
                     <td className="whitespace-nowrap font-mono font-extrabold">{order.transferContent}</td>
                     <td>
@@ -149,10 +174,10 @@ export default function AdminPaymentsPage() {
                     <td>{order.planName}</td>
                     <td className="whitespace-nowrap font-extrabold">{formatAmount(order.amount)}</td>
                     <td className="whitespace-nowrap">{formatDate(order.createdAtUtc)}</td>
-                    <td><span className={`rounded-full px-2 py-1 text-[10px] font-black ${order.status === "PENDING" ? "bg-[#fff4db] text-[#986500]" : order.status === "PAID" ? "bg-[#e7f7ee] text-[#188452]" : "bg-[#fce9eb] text-[#b63a48]"}`}>{statusLabels[order.status] || order.status}</span></td>
+                    <td><span className={`admin-badge rounded-full px-2 py-1 text-[10px] font-black ${order.status === "PENDING" ? "bg-[#fff4db] text-[#986500]" : order.status === "PAID" ? "bg-[#e7f7ee] text-[#188452]" : "bg-[#fce9eb] text-[#b63a48]"}`}>{statusLabels[order.status] || order.status}</span></td>
                     <td>
                       {order.status === "PENDING" ? (
-                        <div className="flex gap-1">
+                        <AdminRowActions>
                           <button
                             type="button"
                             onClick={() => review(order, "PAID")}
@@ -165,14 +190,15 @@ export default function AdminPaymentsPage() {
                             disabled={busyId === order.id}
                             className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#f1c1c5] bg-[#fff4f5] px-2 text-[10px] font-extrabold text-[#a63240] disabled:opacity-55"
                           ><X size={13} /> Từ chối</button>
-                        </div>
+                        </AdminRowActions>
                       ) : order.reviewNote || "—"}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="px-3 py-2 text-[10px] text-[#6b7080]">Hiển thị tối đa 200 giao dịch gần nhất.</p>
+            <AdminPagination page={currentPage} pageSize={pageSize} totalCount={filteredOrders.length} disabled={loading || busyId !== null} onChange={(nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize); }} />
+            <p className="px-3 py-2 text-[10px] text-[#6b7080]">Dữ liệu gồm tối đa 200 giao dịch gần nhất.</p>
           </div>
         )}
       </section>

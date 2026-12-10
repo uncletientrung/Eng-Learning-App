@@ -1,3 +1,4 @@
+import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useCallback, useState } from "react";
 import { ArrowUpRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
@@ -34,20 +35,29 @@ export default function AdminVocabularySetsPage() {
     reload();
   };
   return <section className="av-page">
-    <VocabularyPageHeader title="Quản lý Vocabulary" links={[{ label: "Vocabulary" }]}>
+    <VocabularyPageHeader title="Quản lý Vocabulary" >
       <Link className="av-button av-primary" to="/admin/vocabulary/create" state={{ listUrl }}><Plus size={17} />Thêm bộ từ</Link>
     </VocabularyPageHeader>
     <VocabularyNotice message={notice} onClose={() => setNotice("")} />
     <VocabularyNotice message={actionError} error onClose={() => setActionError("")} />
-    <div className="av-card">
-      <div className="av-table-toolbar">
+    <div className="av-table-toolbar">
         <VocabularySearch key={search} value={search} placeholder="Tìm tên hoặc mô tả bộ từ" onSearch={(value) => update({ search: value, page: 1 })} />
         <VocabularyStatusFilter value={isActive} onChange={(value) => update({ isActive: value, page: 1 })} />
         {(search || isActive) && <button type="button" className="av-reset" onClick={() => update({ search: "", isActive: "", page: 1 })}>Đặt lại bộ lọc</button>}
       </div>
+    <div className="av-card">
+
       <VocabularyLoadState loading={loading} error={error} onRetry={reload} />
       {data && <>
-        <div className="av-table-scroll" aria-busy={refreshing}><table className="av-table av-sets-table">
+        <div className="av-table-scroll" aria-busy={refreshing}><table className="admin-data-table admin-table-vocabulary av-table av-sets-table">
+                <colgroup>
+                  <col style={{ width: "4%" }} />
+                  <col style={{ width: "5%" }} />
+                  <col style={{ width: "29%" }} />
+                  <col style={{ width: "23%" }} />
+                  <col style={{ width: "9%" }} />
+                  <col style={{ width: "30%" }} />
+                </colgroup>
           <thead><tr><th scope="col">STT</th>
             <VocabularySortHeader column="id" {...sorting}>ID</VocabularySortHeader>
             <VocabularySortHeader column="name" {...sorting}>Tên bộ từ</VocabularySortHeader>
@@ -59,8 +69,8 @@ export default function AdminVocabularySetsPage() {
             <td><Link className="av-text-link av-name" to={`/admin/vocabulary/${set.id}`} state={{ listUrl }}>{set.name}</Link>
               {!set.isActive && <span className="av-hidden-label">Đã ẩn</span>}</td>
             <td><span className="av-description">{set.description || <span className="av-muted">Chưa có mô tả</span>}</span></td>
-            <td><span className="av-tag">{set.wordCount} từ</span></td>
-            <td><div className="av-row-actions">
+            <td><span className="admin-badge av-tag">{set.wordCount} từ</span></td>
+            <td><AdminRowActions>
               <Link
                 className="
                   inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
@@ -81,7 +91,7 @@ export default function AdminVocabularySetsPage() {
               <Link className="av-icon-button" to={`/admin/vocabulary/${set.id}/edit`} state={{ listUrl }} title="Chỉnh sửa" aria-label={`Chỉnh sửa ${set.name}`}><Pencil size={15} /></Link>
               <VocabularyVisibilityButton isActive={set.isActive} name={`bộ từ ${set.name}`} pending={pendingId === set.id} disabled={refreshing || pendingId !== null} onClick={() => changeStatus(set)} />
               <button type="button" className="av-icon-button av-delete" title="Xóa bộ từ" aria-label={`Xóa ${set.name}`} disabled={refreshing || pendingId !== null} onClick={() => setDeleting(set)}><Trash2 size={15} /></button>
-            </div></td>
+            </AdminRowActions></td>
           </tr>)}</tbody>
         </table></div>
         {!data.items.length && <VocabularyEmpty filtered={!!(search || isActive)}>Thêm bộ từ đầu tiên để bắt đầu quản lý Vocabulary.</VocabularyEmpty>}

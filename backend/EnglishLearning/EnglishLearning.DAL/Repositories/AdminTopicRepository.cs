@@ -46,12 +46,19 @@ public sealed class AdminTopicRepository : IAdminTopicRepository
             .Distinct()
             .OrderBy(module => module)
             .ToListAsync(cancellationToken);
-        var items = await topics
-            .OrderBy(topic => topic.ModuleType)
-            .ThenBy(topic => topic.Id)
+        var topicsView = topics
+            .Select(TopicProjection());
+        var ordered = query.SortBy?.ToLowerInvariant() switch
+        {
+            "id" => topicsView.AdminOrderBy(item => item.Id, query.SortDirection),
+            "name" => topicsView.AdminOrderBy(item => item.Name, query.SortDirection),
+            "usage" => topicsView.AdminOrderBy(item => item.Usage.Writing + item.Usage.Speaking + item.Usage.Vocabulary + item.Usage.Idioms + item.Usage.Reading + item.Usage.Listening + item.Usage.Translation, query.SortDirection),
+            _ => topicsView.OrderBy(item => item.ModuleType)
+        };
+        var items = await ordered
+            .ThenBy(item => item.Id)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
-            .Select(TopicProjection())
             .ToListAsync(cancellationToken);
 
         return new AdminTopicPageDto

@@ -68,9 +68,9 @@ function SetForm({ initial, id, listUrl, returnTo }) {
     } catch (failure) { setError(failure.message); setSaving(false); }
   };
   return <>
-    <VocabularyPageHeader title={title} links={[{ label: "Vocabulary", to: listUrl }, ...(id ? [{ label: initial.name, to: returnTo, state: { listUrl } }] : []), { label: id ? "Chỉnh sửa" : "Thêm mới" }]}>
-      <button type="button" className="av-button" disabled={saving} onClick={() => navigate(returnTo, { state: { listUrl } })}><ArrowLeft size={16} />Hủy</button>
-      <button type="submit" form="av-set-form" className="av-button av-primary" disabled={saving}>{saving ? <LoaderCircle size={16} className="av-spin" /> : <Save size={16} />}{saving ? "Đang lưu..." : "Lưu thay đổi"}</button>
+    <VocabularyPageHeader title={title} >
+      <button type="button" className="av-button" disabled={saving} onClick={() => navigate(returnTo, { state: { listUrl } })}><ArrowLeft size={16} />Quay lại</button>
+
     </VocabularyPageHeader>
     <VocabularyNotice message={error} error />
     <form id="av-set-form" className="av-card av-form-card" onSubmit={save}>
@@ -120,6 +120,7 @@ function SetForm({ initial, id, listUrl, returnTo }) {
           </div>}
         </div>
       </fieldset>
+    <div className="av-form-footer"><button type="button" className="av-button" disabled={saving} onClick={() => navigate(returnTo, { state: { listUrl } })}><ArrowLeft size={16} />Hủy</button><button type="submit" form="av-set-form" className="av-button av-primary" disabled={saving}>{saving ? <LoaderCircle size={16} className="av-spin" /> : <Save size={16} />}{saving ? "Đang lưu..." : "Lưu thay đổi"}</button></div>
     </form>
   </>;
 }
@@ -133,7 +134,7 @@ export default function AdminVocabularySetFormPage() {
   const { data, loading, error, reload } = useAdminVocabularyData(load, id || "create");
   return <section className="av-page">
     {loading || error ? <>
-      <VocabularyPageHeader title={id ? "Chỉnh sửa bộ từ vựng" : "Thêm bộ từ vựng"} links={[{ label: "Vocabulary", to: listUrl }, { label: id ? "Chỉnh sửa" : "Thêm mới" }]}><Link to={returnTo} state={{ listUrl }} className="av-button"><ArrowLeft size={16} />Quay lại</Link></VocabularyPageHeader>
+      <VocabularyPageHeader title={id ? "Chỉnh sửa bộ từ vựng" : "Thêm bộ từ vựng"} ><Link to={returnTo} state={{ listUrl }} className="av-button"><ArrowLeft size={16} />Quay lại</Link></VocabularyPageHeader>
       <div className="av-card"><VocabularyLoadState loading={loading} error={error} onRetry={reload} /></div>
     </> : <SetForm key={id || "create"} initial={data} id={id} listUrl={listUrl} returnTo={returnTo} />}
   </section>;

@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Pencil, RefreshCw, Save, Trash2, X } from "lucide-react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -66,6 +67,7 @@ export default function AdminWritingSubmissionDetailPage() {
   const [submission, setSubmission] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [editing, setEditing] = useState(false);
   const [draftCriteria, setDraftCriteria] = useState([]);
@@ -116,6 +118,7 @@ export default function AdminWritingSubmissionDetailPage() {
 
   async function saveGrading(event) {
     event.preventDefault();
+    setNotice("");
     setSaving(true);
     setError("");
     try {
@@ -126,6 +129,7 @@ export default function AdminWritingSubmissionDetailPage() {
         })),
       });
       setSubmission(updated);
+      setNotice("Đã lưu kết quả chấm Writing.");
       setEditing(false);
     } catch (requestError) {
       setError(requestError.message);
@@ -142,7 +146,7 @@ export default function AdminWritingSubmissionDetailPage() {
     setError("");
     try {
       await deleteAdminWritingSubmission(submission.attemptId);
-      navigate("/admin/writing/submissions");
+      navigate("/admin/writing/submissions", { replace: true, state: { notice: "Đã xóa bài nộp Writing." } });
     } catch (requestError) {
       setError(requestError.message);
       setDeleting(false);
@@ -158,7 +162,7 @@ export default function AdminWritingSubmissionDetailPage() {
   if (error && !submission) return <div className="mx-auto w-full max-w-[1440px]"><div className="
     mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
     py-[13px] text-xs text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
-  " role="alert"><p>{error}</p><button type="button" className="
+  " role="alert"><Toast message={error} type="error" /><p>{error}</p><button type="button" className="
     inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
     gap-[7px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2
     text-[11px] font-extrabold text-[#1b1d22] no-underline hover:bg-[#f1f3f7]
@@ -223,10 +227,11 @@ export default function AdminWritingSubmissionDetailPage() {
           " to="/admin/writing/submissions"><ArrowLeft size={15} /> Danh sách bài nộp</Link>
         </div>
       </div>
+      <Toast message={notice} onClose={() => setNotice("")} />
       {error && <div className="
         mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
         py-[13px] text-xs text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
-      " role="alert">{error}</div>}
+      " role="alert"><Toast message={error} type="error" />{error}</div>}
       <div className="mb-[14px] grid grid-cols-2 gap-[14px] max-[760px]:grid-cols-1">
         <section className="
           min-w-0 rounded-2xl border border-[#e4e7ed] bg-white

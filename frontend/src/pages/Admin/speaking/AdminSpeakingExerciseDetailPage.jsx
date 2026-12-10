@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
@@ -22,10 +23,10 @@ export default function AdminSpeakingExerciseDetailPage() {
   }, [id]);
 
   if (loading) return <p className="rounded-xl bg-white p-8 text-center text-sm" role="status">Đang tải chi tiết đề...</p>;
-  if (error || !exercise) return <p className="rounded-xl border border-rose-200 bg-white p-4 text-sm text-rose-700" role="alert">{error || "Không tìm thấy đề Speaking."}</p>;
+  if (error || !exercise) return <p className="rounded-xl border border-rose-200 bg-white p-4 text-sm text-rose-700" role="alert"><Toast message={error} type="error" />{error || "Không tìm thấy đề Speaking."}</p>;
   return (
     <div className="mx-auto w-full max-w-[1100px]">
-      {location.state?.notice && <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{location.state.notice}</p>}
+      <Toast message={location.state?.notice} />
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3"><div><div className="mb-2 flex gap-2 text-xs text-slate-500"><span>{exercise.topicName}</span><span>·</span><span>{typeNames[exercise.speakingType]}</span></div><AdminPageTitle title={exercise.title} /><p className="text-sm text-slate-500">{exercise.questionCount} câu hỏi · {exercise.submissionCount} lượt làm · {exercise.isActive ? "Đang hoạt động" : "Đã ẩn"}</p></div><div className="flex gap-2"><Link className="
         inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-xs
         font-bold text-slate-700 no-underline

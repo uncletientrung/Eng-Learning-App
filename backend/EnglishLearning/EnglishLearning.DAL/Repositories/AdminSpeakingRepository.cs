@@ -35,11 +35,7 @@ public sealed class AdminSpeakingRepository : IAdminSpeakingRepository
             exercises = exercises.Where(exercise => exercise.IsActive == query.IsActive.Value);
 
         var totalCount = await exercises.CountAsync(cancellationToken);
-        var items = await exercises
-            .OrderByDescending(exercise => exercise.CreatedAt)
-            .ThenByDescending(exercise => exercise.Id)
-            .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize)
+        var exercisesView = exercises
             .Select(exercise => new AdminSpeakingExerciseDto
             {
                 Id = exercise.Id,
@@ -52,7 +48,18 @@ public sealed class AdminSpeakingRepository : IAdminSpeakingRepository
                 QuestionCount = exercise.Questions.Count,
                 SubmissionCount = _db.UserSpeakingAttempts.Count(
                     attempt => attempt.ExerciseId == exercise.Id)
-            })
+            });
+        var ordered = query.SortBy?.ToLowerInvariant() switch
+        {
+            "id" => exercisesView.AdminOrderBy(item => item.Id, query.SortDirection),
+            "title" => exercisesView.AdminOrderBy(item => item.Title, query.SortDirection),
+            "questioncount" => exercisesView.AdminOrderBy(item => item.QuestionCount, query.SortDirection),
+            _ => exercisesView.OrderByDescending(item => item.CreatedAt)
+        };
+        var items = await ordered
+            .ThenByDescending(item => item.Id)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
             .ToListAsync(cancellationToken);
 
         return new AdminPageDto<AdminSpeakingExerciseDto>
@@ -143,7 +150,10 @@ public sealed class AdminSpeakingRepository : IAdminSpeakingRepository
         return await _db.SpeakingExercises
             .Where(exercise => exercise.Id == id)
             .ExecuteUpdateAsync(
-                setters => setters.SetProperty(exercise => exercise.IsActive, isActive),
+                // Preserve the timestamp: the existing database column updates it implicitly.
+                setters => setters
+                    .SetProperty(exercise => exercise.IsActive, isActive)
+                    .SetProperty(exercise => exercise.CreatedAt, exercise => exercise.CreatedAt),
                 cancellationToken) > 0;
     }
 
@@ -214,11 +224,7 @@ public sealed class AdminSpeakingRepository : IAdminSpeakingRepository
                 (attempt.CompletedAt ?? attempt.StartedAt) < query.To.Value.Date.AddDays(1));
 
         var totalCount = await attempts.CountAsync(cancellationToken);
-        var items = await attempts
-            .OrderByDescending(attempt => attempt.CompletedAt ?? attempt.StartedAt)
-            .ThenByDescending(attempt => attempt.Id)
-            .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize)
+        var attemptsView = attempts
             .Select(attempt => new AdminSpeakingSubmissionDto
             {
                 AttemptId = attempt.Id,
@@ -233,7 +239,17 @@ public sealed class AdminSpeakingRepository : IAdminSpeakingRepository
                 OverallScore = attempt.OverallScore,
                 StartedAt = attempt.StartedAt,
                 CompletedAt = attempt.CompletedAt
-            })
+            });
+        var ordered = query.SortBy?.ToLowerInvariant() switch
+        {
+            "username" => attemptsView.AdminOrderBy(item => item.UserName, query.SortDirection),
+            "exercisetitle" => attemptsView.AdminOrderBy(item => item.ExerciseTitle, query.SortDirection),
+            _ => attemptsView.OrderByDescending(item => item.CompletedAt ?? item.StartedAt)
+        };
+        var items = await ordered
+            .ThenByDescending(item => item.AttemptId)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
             .ToListAsync(cancellationToken);
 
         return new AdminPageDto<AdminSpeakingSubmissionDto>

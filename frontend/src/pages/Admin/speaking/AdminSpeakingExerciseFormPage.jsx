@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -138,7 +139,7 @@ export default function AdminSpeakingExerciseFormPage() {
   }
 
   if (loading) return <p className="rounded-xl bg-white p-8 text-center text-sm text-slate-600" role="status">Đang tải đề Speaking...</p>;
-  if (editing && error && !exercise) return <section className="rounded-xl border border-rose-200 bg-white p-5 text-sm text-rose-700" role="alert"><p>{error}</p><button type="button" className="rounded-lg border px-3 py-2" onClick={() => setRefresh((value) => value + 1)}><RefreshCw size={14} /> Thử lại</button></section>;
+  if (editing && error && !exercise) return <section className="rounded-xl border border-rose-200 bg-white p-5 text-sm text-rose-700" role="alert"><Toast message={error} type="error" /><p>{error}</p><button type="button" className="rounded-lg border px-3 py-2" onClick={() => setRefresh((value) => value + 1)}><RefreshCw size={14} /> Thử lại</button></section>;
   const disabled = locked || saving;
 
   return (
@@ -148,7 +149,7 @@ export default function AdminSpeakingExerciseFormPage() {
         font-bold text-slate-700 no-underline
       " to="/admin/speaking"><ArrowLeft size={15} />Danh sách đề</Link></header>
       {locked && <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">Đề này đã có {exercise.submissionCount} lượt làm. Nội dung bị khóa để bảo toàn lịch sử học viên; chỉ có thể đổi trạng thái hoạt động ở danh sách đề.</div>}
-      {error && <p className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">{error}</p>}
+      {error && <p className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert"><Toast message={error} type="error" />{error}</p>}
       <form className="grid gap-4" onSubmit={submit}>
         <section className="grid gap-4 rounded-2xl border border-[#e4e7ed] bg-white p-5 sm:grid-cols-2">
           <label className="grid gap-1.5 text-xs font-bold text-slate-700">Chủ đề<select className={inputClass} disabled={disabled} value={form.topicId} onChange={(event) => setForm((current) => ({ ...current, topicId: event.target.value }))}><option value="">Chọn chủ đề Speaking</option>{topics.map((topic) => <option key={topic.id} value={topic.id}>{topic.name}</option>)}</select></label>

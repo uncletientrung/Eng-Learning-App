@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Lock, RefreshCw, Save } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -145,7 +146,7 @@ export default function AdminTopicFormPage() {
             px-3.75 py-3.25 text-xs text-[#a63240]
           "
           role="alert"
-        >
+        ><Toast message={error} type="error" />
           <p className="mb-0 mt-0">{error}</p>
           {missing && (
             <button type="button" className={`${topicButtonClass.outline} mt-2`} onClick={() => window.location.reload()}>

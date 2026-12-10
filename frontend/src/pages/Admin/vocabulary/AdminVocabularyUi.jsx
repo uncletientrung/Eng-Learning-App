@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { AlertCircle, ArrowDown, ArrowUp, ArrowUpDown, BookOpen, ChevronLeft, ChevronRight, Eye, EyeOff, LoaderCircle, Search, TriangleAlert, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { AlertCircle, BookOpen, LoaderCircle, Search, TriangleAlert, X } from "lucide-react";
+import AdminSortHeader from "../../../components/admin/AdminSortHeader";
+import AdminVisibilityIcon from "../../../components/admin/AdminVisibilityIcon";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 import Toast from "../../../components/ui/Toast";
 import "./AdminVocabulary.css";
 
-export function VocabularyPageHeader({ title, highlight, titleActions, description, links = [], children }) {
+export function VocabularyPageHeader({ title, highlight, titleActions, description, children }) {
   return (
     <div className="av-page-header">
       <div>
@@ -13,13 +14,6 @@ export function VocabularyPageHeader({ title, highlight, titleActions, descripti
           <AdminPageTitle title={title} highlight={highlight} />
           {titleActions}
         </div>
-        <nav aria-label="Breadcrumb" className="av-breadcrumb">
-          <Link to="/admin">Trang chủ</Link><span>/</span>
-          {links.map((link, index) => <span className="av-breadcrumb-item" key={`${link.label}-${index}`}>
-            {link.to ? <Link to={link.to} state={link.state}>{link.label}</Link> : <span aria-current="page">{link.label}</span>}
-            {index < links.length - 1 && <span>/</span>}
-          </span>)}
-        </nav>
         {description && <p className="av-page-description">{description}</p>}
       </div>
       {children && <div className="av-actions">{children}</div>}
@@ -38,22 +32,14 @@ export function VocabularySearch({ value, onSearch, placeholder }) {
 }
 
 export function VocabularySortHeader({ column, sortBy, sortDirection, onSort, children }) {
-  const active = sortBy === column;
-  const Icon = active ? (sortDirection === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
-  return <th scope="col" aria-sort={active ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}>
-    <button type="button" className={`av-sort${active ? " is-active" : ""}`} onClick={() => onSort(column)}
-      title={`Sắp xếp ${children}: ${active && sortDirection === "asc" ? "giảm dần" : "tăng dần"}`}>
-      {children}<Icon size={13} aria-hidden="true" />
-    </button>
-  </th>;
+  return <AdminSortHeader column={column} sortBy={sortBy} sortDirection={sortDirection} onSort={onSort}>{children}</AdminSortHeader>;
 }
 
 export function VocabularyVisibilityButton({ isActive, name, pending, disabled, onClick }) {
-  const Icon = pending ? LoaderCircle : isActive ? EyeOff : Eye;
   const label = isActive ? "Ẩn" : "Hiện";
-  return <button type="button" className="av-visibility-button" disabled={disabled} onClick={onClick}
-    title={`${label} ${name}`} aria-label={`${label} ${name}`} aria-busy={pending || undefined}>
-    <Icon size={15} aria-hidden="true" className={pending ? "av-spin" : undefined} />{label}
+  return <button type="button" className="av-visibility-button admin-row-action" data-action="visibility" disabled={disabled} onClick={onClick}
+    title={`${label} ${name}`} aria-label={`${label} ${name}`} role="switch" aria-checked={isActive} aria-busy={pending || undefined}>
+    <AdminVisibilityIcon active={isActive} pending={pending} /><span className="admin-action-label">{label}</span>
   </button>;
 }
 
@@ -63,26 +49,7 @@ export function VocabularyStatusFilter({ value, onChange }) {
   </select>;
 }
 
-export function VocabularyPagination({ page, pageSize, totalCount, onChange, disabled = false }) {
-  const count = Math.max(1, Math.ceil(totalCount / pageSize));
-  const pages = [...new Set([1, ...Array.from({ length: 5 }, (_, i) => page - 2 + i), count])]
-    .filter((value) => value >= 1 && value <= count).sort((a, b) => a - b);
-  const start = totalCount ? (page - 1) * pageSize + 1 : 0;
-  return <nav className="av-pagination" aria-label="Phân trang">
-    <span className="av-total">{start}–{Math.min(page * pageSize, totalCount)} / {totalCount} bản ghi</span>
-    <div className="av-pagination-controls">
-      <button type="button" className="av-page-button" aria-label="Trang trước" disabled={disabled || page <= 1} onClick={() => onChange(page - 1, pageSize)}><ChevronLeft size={16} /></button>
-      {pages.map((value, index) => <span className="av-page-item" key={value}>
-        {index > 0 && value - pages[index - 1] > 1 && <span className="av-page-gap">…</span>}
-        <button type="button" className={`av-page-button${page === value ? " is-active" : ""}`} aria-label={`Trang ${value}`} aria-current={page === value ? "page" : undefined} disabled={disabled} onClick={() => onChange(value, pageSize)}>{value}</button>
-      </span>)}
-      <button type="button" className="av-page-button" aria-label="Trang sau" disabled={disabled || page >= count} onClick={() => onChange(page + 1, pageSize)}><ChevronRight size={16} /></button>
-      <select aria-label="Số bản ghi mỗi trang" value={pageSize} disabled={disabled} onChange={(event) => onChange(1, Number(event.target.value))}>
-        {[10, 20, 50].map((size) => <option value={size} key={size}>{size} / trang</option>)}
-      </select>
-    </div>
-  </nav>;
-}
+export { default as VocabularyPagination } from "../../../components/admin/AdminPagination";
 
 export function VocabularyLoadState({ loading, error, onRetry }) {
   if (error) return <div className="av-state av-error" role="alert"><AlertCircle size={28} /><p>{error.message}</p><button type="button" className="av-button" onClick={onRetry}>Thử lại</button></div>;

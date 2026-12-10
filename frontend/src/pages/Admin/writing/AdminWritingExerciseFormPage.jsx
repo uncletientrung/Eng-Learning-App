@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Eye, RefreshCw, Save } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -167,7 +168,7 @@ export default function AdminWritingExerciseFormPage() {
         <div className="
           mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
           py-[13px] text-xs text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
-        " role="alert">
+        " role="alert"><Toast message={error} type="error" />
           <p>Không thể tải đề Writing để chỉnh sửa. {error}</p>
           <div className="flex flex-wrap gap-[5px]">
             <button type="button" className="
@@ -213,7 +214,7 @@ export default function AdminWritingExerciseFormPage() {
         <div className="
           mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
           py-[13px] text-xs text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
-        " role="alert">
+        " role="alert"><Toast message={error} type="error" />
           <p>{error}</p>
           {!editing && (
             <button type="button" className="

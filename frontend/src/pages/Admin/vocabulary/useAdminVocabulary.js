@@ -37,8 +37,8 @@ export function useAdminVocabularyQuery(kind = "sets") {
   const partOfSpeech = (params.get("partOfSpeech") || "").slice(0, 255);
   const isActive = ["true", "false"].includes(params.get("isActive")) ? params.get("isActive") : "";
   const columns = kind === "words"
-    ? ["id", "word", "phonetic", "partOfSpeech", "meaning", "example", "isActive"]
-    : ["id", "name", "description", "wordCount", "isActive"];
+    ? ["id", "word", "phonetic", "meaning", "example"]
+    : ["id", "name", "description", "wordCount"];
   const sortBy = columns.includes(params.get("sortBy")) ? params.get("sortBy") : "id";
   const sortDirection = params.get("sortDirection") === "desc" ? "desc" : "asc";
   const update = (changes) => setParams((previous) => {

@@ -10,6 +10,7 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { getCurrentUser, logout } from "../../services/authApi";
 import AdminSidebar from "./AdminSidebar";
 import "./AdminLayout.css";
+import "./AdminManagement.css";
 
 const writingNavigation = [
   { label: "Quản lý đề Writing", to: "/admin/writing", icon: FileText },
@@ -60,6 +61,19 @@ function currentTitle(pathname) {
     return "Quản lý Users";
   }
   if (pathname.startsWith("/admin/payments")) return "Quản lý thanh toán";
+  if (pathname.startsWith("/admin/topics")) {
+    if (pathname.endsWith("/create")) return "Thêm topic";
+    if (pathname.endsWith("/edit")) return "Chỉnh sửa topic";
+    return pathname === "/admin/topics" ? "Quản lý Topics" : "Chi tiết topic";
+  }
+  for (const [module, label] of [["reading", "Reading"], ["listening", "Listening"]]) {
+    if (pathname.startsWith(`/admin/${module}`)) {
+      if (pathname.includes("/submissions")) return `Bài nộp ${label}`;
+      if (pathname.endsWith("/create")) return `Thêm nội dung ${label}`;
+      if (pathname.endsWith("/edit")) return `Chỉnh sửa nội dung ${label}`;
+      return pathname === `/admin/${module}` ? `Quản lý ${label}` : `Chi tiết ${label}`;
+    }
+  }
   if (pathname.startsWith("/admin/vocabulary")) {
     if (pathname.includes("/words/")) return pathname.endsWith("/edit") ? "Chỉnh sửa từ vựng" : "Thêm từ vựng";
     if (pathname.endsWith("/create")) return "Thêm bộ từ vựng";
@@ -261,7 +275,7 @@ export default function AdminLayout() {
                 })}
               </nav>
           )}
-          <div className="mx-auto w-full max-w-[1440px] rounded-2xl border-3 border-[#111] bg-white p-6 max-[760px]:p-4">
+          <div className={`mx-auto w-full max-w-[1440px] rounded-2xl border-3 border-[#111] bg-white p-6 max-[760px]:p-4${/^\/admin\/(grammar|idioms|translation)(\/|$)/.test(location.pathname) ? "" : " admin-management"}`}>
             <Suspense fallback={<div className="grid min-h-[50vh] place-items-center text-sm font-bold text-[#737987]" role="status">Đang mở bài học…</div>}>
               <Outlet />
             </Suspense>

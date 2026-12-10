@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import Toast from "../../../components/ui/Toast";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Plus, Save, Trash2 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   createReadingQuestion,
-  createReadingOption,
-  createFillBlankAnswer,
   getReadingQuestions,
 } from "../../../services/readingAdminApi";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
@@ -328,7 +327,7 @@ export default function AdminReadingQuestionFormPage() {
           )}
         </section>
         {error && (
-          <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+          <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700"><Toast message={error} type="error" />
             {error}
           </div>
         )}

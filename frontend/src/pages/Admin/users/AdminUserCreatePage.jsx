@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useState } from "react";
 import { ArrowLeft, Save } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -60,7 +61,7 @@ export default function AdminUserCreatePage() {
       {error && <div className="
         mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
         py-[13px] text-xs text-[#a63240]
-      " role="alert">{error}</div>}
+      " role="alert"><Toast message={error} type="error" />{error}</div>}
 
       <form className="
         rounded-2xl border border-[#e4e7ed] bg-white p-5

@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import {
   ArrowLeft,
@@ -126,7 +127,7 @@ function AudioAnswer({ answer }) {
         </button>
       )}
       {error && (
-        <p className="mb-0 text-xs text-rose-700" role="alert">
+        <p className="mb-0 text-xs text-rose-700" role="alert"><Toast message={error} type="error" />
           {error}
         </p>
       )}
@@ -241,7 +242,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
     setError("");
     try {
       await deleteAdminSpeakingSubmission(submission.attemptId);
-      navigate("/admin/speaking/submissions");
+      navigate("/admin/speaking/submissions", { replace: true, state: { notice: "Đã xóa bài nộp Speaking." } });
     } catch (requestError) {
       setError(requestError.message);
       setDeleting(false);
@@ -277,7 +278,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
       <div
         className="rounded-xl border border-rose-200 bg-white p-4 text-sm text-rose-700"
         role="alert"
-      >
+      ><Toast message={error} type="error" />
         <p>{error}</p>
         <button
           type="button"
@@ -372,19 +373,12 @@ export default function AdminSpeakingSubmissionDetailPage() {
           </Link>
         </div>
       </header>
-      {notice && (
-        <p
-          className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800"
-          role="status"
-        >
-          {notice}
-        </p>
-      )}
+      <Toast message={notice} onClose={() => setNotice("")} />
       {error && (
         <p
           className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"
           role="alert"
-        >
+        ><Toast message={error} type="error" />
           {error}
         </p>
       )}

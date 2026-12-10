@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Plus, Save, Trash2 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -12,6 +13,11 @@ const noteAnswers = q => q.listeningNoteCompletionAnswers ?? q.noteCompletionAns
 const occupiedNumbers = q => Array.from({ length: q.questionType === "Note-Completion" ? Math.max(1, noteAnswers(q).length) : 1 }, (_, i) => Number(q.questionNumber) + i);
 
 export default function AdminListeningQuestionEditor() {
+  const { testId, exerciseId, questionId } = useParams();
+  return <AdminListeningQuestionEditorContent key={JSON.stringify([testId, exerciseId, questionId])} />;
+}
+
+function AdminListeningQuestionEditorContent() {
   const { testId, exerciseId, questionId } = useParams();
   const edit = Boolean(questionId);
   const navigate = useNavigate();
@@ -31,7 +37,6 @@ export default function AdminListeningQuestionEditor() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true); setReady(false); setError("");
     async function load() {
       try {
         const [exercise, result] = await Promise.all([getListeningExercise(testId, exerciseId), getListeningQuestions(exerciseId)]);
@@ -100,9 +105,9 @@ export default function AdminListeningQuestionEditor() {
           <div className="space-y-3">{isNote ? blanks.map((b,i) => <div key={i} className="flex items-end gap-3 rounded-xl border border-[#e4e7ed] p-3"><label className={`${label} flex-1`}>Câu {Number(question.questionNumber || min)+i} · Blank [{i+1}] *<input required value={b.correctAnswer} onChange={e => patchBlank(i,e.target.value)} className={field} placeholder="Nhập đáp án đúng..." /></label><button type="button" aria-label={`Xóa blank ${i+1}`} disabled={blanks.length <= 1} onClick={() => setBlanks(prev => prev.filter((_,j) => j!==i).map((x,j) => ({ ...x, blankNumber: j+1 })))} className="flex h-10 w-10 items-center justify-center rounded-lg border border-red-200 text-red-500 disabled:opacity-40"><Trash2 size={15} /></button></div>) : options.map((o,i) => <div key={o.optionKey} className="flex items-center gap-3 rounded-xl border border-[#e4e7ed] p-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f1f3f7] text-xs font-black">{o.optionKey}</span><input required value={o.optionText} onChange={e => patchOption(i,{ optionText: e.target.value })} placeholder={`Nội dung đáp án ${o.optionKey}`} className="min-h-10 min-w-0 flex-1 rounded-[10px] border border-[#e4e7ed] px-3 text-xs outline-none focus:border-[#4f7cf7]" /><label className="flex shrink-0 items-center gap-2 text-[11px] font-bold"><input type="checkbox" checked={o.isCorrect} onChange={e => patchOption(i,{ isCorrect: e.target.checked })} className="h-4 w-4 accent-[#4f7cf7]" /> Đúng</label><button type="button" aria-label={`Xóa option ${o.optionKey}`} disabled={options.length <= 2} onClick={() => setOptions(prev => prev.filter((_,j) => j!==i).map((x,j) => ({ ...x, optionKey: String.fromCharCode(65+j) })))} className="rounded-lg p-2 text-red-500 disabled:opacity-40"><Trash2 size={15} /></button></div>)}</div>
         </section>
       </fieldset>
-      {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</p>}
+      {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"><Toast message={error} type="error" />{error}</p>}
       <div className="flex justify-end gap-3 border-t border-[#e4e7ed] pt-5"><Link to={backUrl} className="inline-flex min-h-10 items-center rounded-[10px] border border-[#e4e7ed] px-5 text-xs font-bold hover:bg-slate-50">Hủy</Link><button type="submit" disabled={saving || !ready} className="inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-[#4f7cf7] px-5 text-xs font-extrabold text-white hover:bg-[#3d68d8] disabled:opacity-50"><Save size={15} /> {saving ? "Đang lưu..." : edit ? "Lưu thay đổi" : "Lưu Question và đáp án"}</button></div>
     </form>}
-    {!ready && error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</p>}
+    {!ready && error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"><Toast message={error} type="error" />{error}</p>}
   </div>;
 }

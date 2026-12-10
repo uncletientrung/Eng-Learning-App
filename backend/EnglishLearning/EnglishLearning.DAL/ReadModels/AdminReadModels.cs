@@ -49,6 +49,8 @@ public sealed class AdminPageDto<T>
 
 public sealed class AdminWritingExerciseQueryDto
 {
+    public string? SortBy { get; set; }
+    public string? SortDirection { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 10;
     public string? Search { get; set; }
@@ -87,6 +89,8 @@ public sealed class AdminWritingExerciseRequestDto
 
 public sealed class AdminWritingSubmissionQueryDto
 {
+    public string? SortBy { get; set; }
+    public string? SortDirection { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 10;
     public string? Search { get; set; }

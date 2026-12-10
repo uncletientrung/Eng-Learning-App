@@ -1,3 +1,5 @@
+import Toast from "../../../components/ui/Toast";
+import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useState } from "react";
 import { ArrowLeft, CalendarDays, Flame, Mail, Pencil, Phone, RefreshCw, ShieldCheck, ShieldOff, UserRound } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
@@ -155,14 +157,11 @@ export default function AdminUserDetailPage() {
       {error && <div className="
         mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
         py-[13px] text-xs text-[#a63240]
-      " role="alert"><p className="mb-2 mt-0">{error}</p><button type="button" className="
+      " role="alert"><Toast message={error} type="error" /><p className="mb-2 mt-0">{error}</p><button type="button" className="
         inline-flex items-center gap-2 rounded-[9px] border border-[#e4e7ed]
         bg-white px-3 py-2 font-extrabold text-[#1b1d22]
       " onClick={reload}><RefreshCw size={14} /> Thử lại</button></div>}
-      {notice && <div className="
-        mb-[13px] rounded-xl border border-[#b9e8cc] bg-[#effaf3] px-[15px]
-        py-[13px] text-xs text-[#187347]
-      " role="status">{notice}</div>}
+      <Toast message={notice} onClose={() => setNotice("")} />
       {!user && !error ? (
         <div className="
           rounded-2xl border border-[#e4e7ed] bg-white px-4 py-10 text-center text-xs
@@ -239,7 +238,7 @@ export default function AdminUserDetailPage() {
               <h3 className="m-0 text-sm font-black">Lịch sử mua gói</h3>
               <p className="mb-0 mt-1 text-xs text-[#6b7080]">Đơn đã tạo, trạng thái thanh toán và mã để đối soát.</p>
             </div>
-            {ordersError && <p role="alert" className="m-4 rounded-lg bg-[#fff4f5] p-3 text-xs text-[#a63240]">{ordersError}</p>}
+            {ordersError && <p role="alert" className="m-4 rounded-lg bg-[#fff4f5] p-3 text-xs text-[#a63240]"><Toast message={ordersError} type="error" />{ordersError}</p>}
             {ordersLoading ? (
               <p className="px-4 py-8 text-center text-xs text-[#6b7080]" role="status">Đang tải lịch sử...</p>
             ) : orders.length === 0 ? (
@@ -247,7 +246,16 @@ export default function AdminUserDetailPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs [&_th]:whitespace-nowrap [&_th]:bg-[#f1f3f7] [&_th]:px-3 [&_th]:py-3 [&_th]:font-black [&_th]:text-[#6b7080] [&_td]:border-t [&_td]:border-[#e4e7ed] [&_td]:px-3 [&_td]:py-3 [&_td]:align-middle">
-                  <thead><tr><th>Mã chuyển khoản</th><th>Gói</th><th>Số tiền</th><th>Ngày tạo</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                  <thead>
+                    <tr>
+                      <th>Mã chuyển khoản</th>
+                      <th>Gói</th>
+                      <th>Số tiền</th>
+                      <th>Ngày tạo</th>
+                      <th>Trạng thái</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     {orders.map((order) => (
                       <tr key={order.id}>
@@ -258,10 +266,10 @@ export default function AdminUserDetailPage() {
                         <td>{orderStatusLabel(order.status)}{order.reviewNote && <span className="mt-1 block max-w-[220px] text-[10px] text-[#6b7080]">{order.reviewNote}</span>}</td>
                         <td>
                           {order.status === "PENDING" && (
-                            <div className="flex gap-1">
+                            <AdminRowActions>
                               <button type="button" disabled={busyOrderId === order.id} onClick={() => reviewOrder(order, "PAID")} className="rounded-lg border border-[#b9e8cc] bg-[#effaf3] px-2 py-1.5 text-[10px] font-extrabold text-[#187347] disabled:opacity-55">Xác nhận</button>
                               <button type="button" disabled={busyOrderId === order.id} onClick={() => reviewOrder(order, "REJECTED")} className="rounded-lg border border-[#f1c1c5] bg-[#fff4f5] px-2 py-1.5 text-[10px] font-extrabold text-[#a63240] disabled:opacity-55">Từ chối</button>
-                            </div>
+                            </AdminRowActions>
                           )}
                         </td>
                       </tr>

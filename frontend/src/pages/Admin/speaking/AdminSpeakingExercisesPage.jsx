@@ -1,3 +1,8 @@
+import Toast from "../../../components/ui/Toast";
+import AdminSortHeader from "../../../components/admin/AdminSortHeader";
+import useAdminTableSort from "../../../components/admin/useAdminTableSort";
+import AdminPagination from "../../../components/admin/AdminPagination";
+import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Mic, Plus, RefreshCw, Search, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -15,6 +20,7 @@ export default function AdminSpeakingExercisesPage() {
   const [data, setData] = useState(null);
   const [topics, setTopics] = useState([]);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
   const [topicId, setTopicId] = useState("");
   const [speakingType, setSpeakingType] = useState("");
@@ -25,11 +31,14 @@ export default function AdminSpeakingExercisesPage() {
   const [busyId, setBusyId] = useState(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
 
+  const sorting = useAdminTableSort(() => { setPage(1); setError(""); });
+  const { sortBy, sortDirection } = sorting;
+
   useEffect(() => {
     let active = true;
-    getAdminSpeakingExercises({
+    getAdminSpeakingExercises({ sortBy, sortDirection,
       page,
-      pageSize: 10,
+      pageSize,
       search,
       topicId,
       speakingType,
@@ -39,7 +48,7 @@ export default function AdminSpeakingExercisesPage() {
       .catch((requestError) => { if (active) setError(requestError.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [page, search, topicId, speakingType, isActive, refreshVersion]);
+  }, [page, pageSize, sortBy, sortDirection, search, topicId, speakingType, isActive, refreshVersion]);
 
   useEffect(() => {
     let active = true;
@@ -51,7 +60,6 @@ export default function AdminSpeakingExercisesPage() {
 
   async function toggleActive(exercise) {
     setBusyId(exercise.id);
-    setLoading(true);
     setError("");
     setNotice("");
     try {
@@ -87,9 +95,6 @@ export default function AdminSpeakingExercisesPage() {
       setLoading(false);
     }
   }
-
-  const pageSize = data?.pageSize || 10;
-  const pageCount = Math.max(1, Math.ceil((data?.totalCount || 0) / pageSize));
   const controlClass = [
     "h-10 min-w-0 rounded-[10px] border border-[#d2d7e0] bg-white px-[11px] text-xs! text-[#1b1d22] placeholder:text-[#9aa0ad]",
     "focus-visible:outline-2 focus-visible:outline-offset-2",
@@ -107,11 +112,11 @@ export default function AdminSpeakingExercisesPage() {
           text-xs font-extrabold text-white no-underline hover:bg-[#3d68d8]
         "><Plus size={16} />Thêm đề Speaking</Link>
       </header>
-      {notice && <p className="rounded-xl border border-[#b9e8cc] bg-[#effaf3] px-4 py-3 text-xs text-[#187347]" role="status">{notice}</p>}
+      <Toast message={notice} onClose={() => setNotice("")} />
       {error && <div className="
         mb-3 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-4 py-3 text-xs
         text-[#a63240]
-      " role="alert"><p className="mt-0">{error}</p><button type="button" className="
+      " role="alert"><Toast message={error} type="error" /><p className="mt-0">{error}</p><button type="button" className="
         inline-flex items-center gap-2 rounded-lg border border-[#e4e7ed] bg-white
         px-3 py-2 font-bold
       " onClick={() => setRefreshVersion((version) => version + 1)}><RefreshCw size={14} />Thử lại</button></div>}
@@ -133,7 +138,7 @@ export default function AdminSpeakingExercisesPage() {
         ) : data?.items?.length ? (
           <>
             <div className="w-full overflow-x-auto">
-              <table className="
+              <table className="admin-data-table admin-table-speaking
                 w-full min-w-[900px] border-collapse text-left text-xs
                 [&_th]:whitespace-nowrap [&_th]:border-b [&_th]:border-[#e4e7ed]
                 [&_th]:bg-[#f1f3f7] [&_th]:px-[14px] [&_th]:py-[11px] [&_th]:text-xs!
@@ -143,7 +148,28 @@ export default function AdminSpeakingExercisesPage() {
                 [&_td]:align-middle [&_tbody_tr:last-child_td]:border-b-0
                 [&_tbody_tr:hover]:bg-[#f7f8fb]
               ">
-                <thead><tr><th>STT</th><th>ID</th><th>Tiêu đề</th><th>Chủ đề</th><th>Part</th><th>Câu hỏi</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <colgroup>
+                  <col style={{ width: "4%" }} />
+                  <col style={{ width: "5%" }} />
+                  <col style={{ width: "25%" }} />
+                  <col style={{ width: "14%" }} />
+                  <col style={{ width: "6%" }} />
+                  <col style={{ width: "7%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "29%" }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col">STT</th>
+                    <AdminSortHeader column="id" {...sorting}>ID</AdminSortHeader>
+                    <AdminSortHeader column="title" {...sorting}>Tiêu đề</AdminSortHeader>
+                    <th scope="col">Chủ đề</th>
+                    <th scope="col">Part</th>
+                    <AdminSortHeader column="questionCount" {...sorting}>Câu hỏi</AdminSortHeader>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col">Thao tác</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {data.items.map((exercise, index) => (
                   <tr key={exercise.id}>
@@ -154,13 +180,13 @@ export default function AdminSpeakingExercisesPage() {
                       text-xs! font-extrabold text-[#355fc8] no-underline hover:underline
                     " to={`/admin/speaking/${exercise.id}`}>{exercise.title}</Link><span className="mt-0.5 block text-[10px] text-[#6b7080]">{exercise.submissionCount} bài nộp</span></td>
                     <td>{exercise.topicName}</td>
-                    <td>{typeNames[exercise.speakingType] || exercise.speakingType}</td>
-                    <td>{exercise.questionCount}</td>
-                    <td><span className={`
+                    <td><span className="admin-badge">{typeNames[exercise.speakingType] || exercise.speakingType}</span></td>
+                    <td><span className="admin-badge">{exercise.questionCount} câu</span></td>
+                    <td><span className={`admin-badge
                       inline-flex min-h-[23px] items-center whitespace-nowrap rounded-full px-2 py-[3px] text-[9px] font-black ${exercise.isActive ? "bg-[#e7f7ee] text-[#188452]" : "bg-[#fce9eb] text-[#b63a48]"}
                     `}>{exercise.isActive ? "Hoạt động" : "Đã ẩn"}</span></td>
                     <td>
-                    <div className="flex items-center gap-1">
+                    <AdminRowActions>
                       <Link className="
                         inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
                         gap-[7px] rounded-[10px] border border-[#4f7cf7] bg-[#4f7cf7]
@@ -194,23 +220,13 @@ export default function AdminSpeakingExercisesPage() {
                         focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed
                         disabled:opacity-55
                       " disabled={busyId === exercise.id || exercise.submissionCount > 0} title={exercise.submissionCount ? "Không thể xóa đề đã có bài làm" : undefined} onClick={() => removeExercise(exercise)}><Trash2 size={13} /> Xóa</button>
-                    </div></td>
+                    </AdminRowActions></td>
                   </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <div className="
-              admin-table-pagination flex items-center justify-between gap-3 rounded-b-2xl
-              px-4 py-3 text-xs text-[#6b7080]
-            ">
-              <span>{data.totalCount} đề</span>
-              <div className="flex items-center gap-2">
-                <button type="button" className="rounded-lg border border-[#e4e7ed] bg-white px-3 py-2 disabled:opacity-40" disabled={page <= 1} onClick={() => { setLoading(true); setPage((value) => value - 1); }}>Trước</button>
-                <span>Trang {page} / {pageCount}</span>
-                <button type="button" className="rounded-lg border border-[#e4e7ed] bg-white px-3 py-2 disabled:opacity-40" disabled={page >= pageCount} onClick={() => { setLoading(true); setPage((value) => value + 1); }}>Sau</button>
-              </div>
-            </div>
+            <AdminPagination page={page} pageSize={pageSize} totalCount={(data?.totalCount || 0)} disabled={loading} onChange={(nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize); setLoading(true); }} />
           </>
         ) : (
           <div className="

@@ -12,7 +12,7 @@
   width: 80px;
   height: 100%;
   overflow: hidden auto;
-  padding: 18px 16px 14px;
+  padding: 12px 10px 10px;
   border-right: 1px solid var(--admin-sidebar-line);
   background: var(--admin-sidebar-bg);
   color: var(--admin-sidebar-ink);
@@ -35,14 +35,15 @@
 .admin-sidebar.is-expanded {
   flex-basis: 260px;
   width: 260px;
+  padding-inline: 14px;
 }
 
 .admin-sidebar-top {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding-bottom: 14px;
+  gap: 6px;
+  padding-bottom: 8px;
 }
 
 .admin-sidebar-brand {
@@ -51,14 +52,14 @@
   align-items: center;
   gap: 10px;
   color: var(--admin-sidebar-ink);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 900;
   text-decoration: none;
 }
 
 .admin-sidebar-brand img {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
   border: 1px solid var(--admin-sidebar-line);
   border-radius: 12px;
@@ -82,9 +83,9 @@
 
 .admin-sidebar-tools {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 12px;
+  gap: 4px;
 }
 
 .admin-sidebar.is-expanded .admin-sidebar-tools {
@@ -94,8 +95,8 @@
 .admin-sidebar-icon,
 .admin-sidebar-theme {
   display: inline-flex;
-  width: 34px;
-  height: 34px;
+  width: 26px;
+  height: 26px;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
@@ -134,9 +135,9 @@
 }
 
 .admin-sidebar-separator {
-  height: 2px;
+  height: 1px;
   flex-shrink: 0;
-  margin: 0 0 14px;
+  margin: 0 0 6px;
   border-radius: 2px;
   background: #1b1d22;
 }
@@ -146,9 +147,9 @@
 }
 
 .admin-sidebar-section {
-  margin: 5px 8px 8px;
+  margin: 4px 8px 6px;
   color: var(--admin-sidebar-muted);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 900;
   letter-spacing: 0.16em;
   white-space: nowrap;
@@ -161,23 +162,23 @@
 .admin-sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: clamp(1px, calc(0.625vh - 3px), 3px);
 }
 
 .admin-sidebar-item {
   display: flex;
   width: 100%;
-  min-height: 40px;
+  min-height: clamp(34px, calc(4.375vh + 4.25px), 48px);
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 8px 0;
+  gap: 10px;
+  padding: 6px 0;
   border: 0;
   border-radius: 13px;
   background: transparent;
   color: var(--admin-sidebar-ink);
   font: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -187,6 +188,8 @@
 
 .admin-sidebar-item svg {
   flex-shrink: 0;
+  width: 20px;
+  height: 20px;
 }
 
 .admin-sidebar.is-expanded .admin-sidebar-item {
@@ -204,27 +207,14 @@
   box-shadow: 0 10px 20px -12px #4f7cf7e6;
 }
 
-.admin-sidebar-coming-title {
-  margin-top: 16px;
-}
-
-.admin-sidebar-coming {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.admin-sidebar-coming:hover {
-  background: transparent;
-}
-
 .admin-sidebar-bottom {
   margin-top: auto;
-  padding-top: 16px;
+  padding-top: 8px;
 }
 
 .admin-sidebar-divider {
   height: 1px;
-  margin: 6px 8px;
+  margin: 4px 8px;
   background: var(--admin-sidebar-line);
 }
 
@@ -234,20 +224,20 @@
   align-items: center;
   gap: 8px;
   padding: 4px 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 
 .admin-sidebar.is-expanded .admin-sidebar-account {
   flex-direction: row;
   gap: 10px;
-  padding: 8px;
+  padding: 4px 8px;
 }
 
 .admin-sidebar-avatar {
   display: flex;
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
@@ -273,7 +263,7 @@
     width: 260px;
     height: 100dvh;
     visibility: hidden;
-    padding: 18px 16px 14px;
+    padding: 12px 14px 10px;
     transform: translateX(-100%);
     transition: transform 0.3s, visibility 0.3s, background-color 0.3s;
   }
@@ -329,9 +319,17 @@
     display: block;
   }
 
-  .admin-sidebar .admin-sidebar-coming {
-    justify-content: flex-start;
-  }
+}
+
+@media (max-height: 680px) {
+  .admin-sidebar { padding-block: 10px; }
+  .admin-sidebar-top { gap: 4px; padding-bottom: 6px; }
+  .admin-sidebar-brand img { width: 32px; height: 32px; }
+  .admin-sidebar-separator { margin-bottom: 4px; }
+  .admin-sidebar-section { margin-block: 2px 4px; }
+  .admin-sidebar-item { min-height: 32px; padding-block: 5px; font-size: 13px; }
+  .admin-sidebar-item svg { width: 18px; height: 18px; }
+  .admin-sidebar-bottom { padding-top: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

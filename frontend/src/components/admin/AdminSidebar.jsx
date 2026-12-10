@@ -1,8 +1,10 @@
 import {
-  Book,
+  BookText,
   BookOpen,
   CreditCard,
-  FileText,
+  Headphones,
+  PenLine,
+  SpellCheck,
   LayoutDashboard,
   Languages,
   LogOut,
@@ -20,19 +22,16 @@ import "./AdminSidebar.css";
 const navigation = [
   { label: "Dashboard", to: "/admin", icon: LayoutDashboard, end: true },
   { label: "Quản lý Vocabulary", to: "/admin/vocabulary", icon: BookOpen },
-  { label: "Quản lý Reading", to: "/admin/reading", icon: Book },
-  { label: "Quản lý Listening", to: "/admin/listening", icon: Book },
-  { label: "Quản lý Writing", to: "/admin/writing", icon: FileText },
+  { label: "Quản lý Reading", to: "/admin/reading", icon: BookText },
+  { label: "Quản lý Listening", to: "/admin/listening", icon: Headphones },
+  { label: "Quản lý Writing", to: "/admin/writing", icon: PenLine },
   { label: "Quản lý Speaking", to: "/admin/speaking", icon: Mic },
   { label: "Quản lý Translation", to: "/admin/translation", icon: Languages },
-  { label: "Quản lý Grammar", to: "/admin/grammar", icon: BookOpen },
+  { label: "Quản lý Grammar", to: "/admin/grammar", icon: SpellCheck },
   { label: "Quản lý Idioms", to: "/admin/idioms", icon: MessageSquareQuote },
   { label: "Quản lý Topics", to: "/admin/topics", icon: Tags },
   { label: "Quản lý Users", to: "/admin/users", icon: Users },
   { label: "Thanh toán", to: "/admin/payments", icon: CreditCard },
-];
-
-const comingSoon = [
 ];
 
 function AdminThemeButton({ dark, onToggle }) {
@@ -113,17 +112,6 @@ export default function AdminSidebar({ expanded, onToggleExpanded, mobileOpen, o
             </NavLink>
           ))}
         </nav>
-        <p className="admin-sidebar-section admin-sidebar-coming-title">SẮP RA MẮT</p>
-        <nav className="admin-sidebar-nav" aria-label="Các chức năng đang phát triển">
-          {comingSoon.map((label) => (
-            <div className="admin-sidebar-coming" key={label} title={label}>
-              <span className="admin-sidebar-coming-dot" />
-              <span>{label}</span>
-              <small>Sắp tới</small>
-            </div>
-          ))}
-        </nav>
-
         <div className="admin-sidebar-bottom">
           <div className="admin-sidebar-divider" />
           <div className="admin-sidebar-account">

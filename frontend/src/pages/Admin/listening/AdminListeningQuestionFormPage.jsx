@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Plus, Save, Trash2 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -101,6 +102,11 @@ const occupiedNumbers = q => Array.from(
 // ================= COMPONENT =================
 
 export default function AdminListeningQuestionFormPage() {
+  const { testId, exerciseId, questionId } = useParams();
+  return <AdminListeningQuestionFormPageContent key={JSON.stringify([testId, exerciseId, questionId])} />;
+}
+
+function AdminListeningQuestionFormPageContent() {
 
     const { testId, exerciseId, questionId } = useParams();
 
@@ -150,9 +156,6 @@ export default function AdminListeningQuestionFormPage() {
 
         let active = true;
 
-        setLoading(true);
-        setReady(false);
-        setError("");
 
         async function load() {
 
@@ -935,7 +938,7 @@ export default function AdminListeningQuestionFormPage() {
                         <p
                             role="alert"
                             className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"
-                        >
+                        ><Toast message={error} type="error" />
 
                             {error}
 
@@ -987,7 +990,7 @@ export default function AdminListeningQuestionFormPage() {
                 <p
                     role="alert"
                     className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"
-                >
+                ><Toast message={error} type="error" />
 
                     {error}
 

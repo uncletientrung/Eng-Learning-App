@@ -1,3 +1,8 @@
+import Toast from "../../../components/ui/Toast";
+import AdminSortHeader from "../../../components/admin/AdminSortHeader";
+import useAdminTableSort from "../../../components/admin/useAdminTableSort";
+import AdminPagination from "../../../components/admin/AdminPagination";
+import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useState } from "react";
 import { FilePlus2, Pencil, Plus, RefreshCw, Search, Trash2, ArrowUpRight } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
@@ -18,7 +23,7 @@ function StatusBadge({ status }) {
 
   return (
     <span
-      className={`
+      className={`admin-badge
         inline-flex min-h-5.75 items-center whitespace-nowrap
         rounded-full px-2 py-0.75 text-[9px] font-black
         ${statusClass}
@@ -34,6 +39,7 @@ export default function AdminWritingExercisesPage() {
   const [pageData, setPageData] = useState(null);
   const [topics, setTopics] = useState([]);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [topicId, setTopicId] = useState("");
@@ -44,6 +50,9 @@ export default function AdminWritingExercisesPage() {
   const [busyId, setBusyId] = useState(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
 
+  const sorting = useAdminTableSort(() => { setPage(1); setError(""); });
+  const { sortBy, sortDirection } = sorting;
+
   useEffect(() => {
     const timer = window.setTimeout(() => setSearchTerm(search.trim()), 250);
     return () => window.clearTimeout(timer);
@@ -51,12 +60,12 @@ export default function AdminWritingExercisesPage() {
 
   useEffect(() => {
     let active = true;
-    getAdminWritingExercises({ page, pageSize: 10, search: searchTerm, topicId, status })
+    getAdminWritingExercises({ sortBy, sortDirection, page, pageSize, search: searchTerm, topicId, status })
       .then((data) => { if (active) setPageData(data); })
       .catch((requestError) => { if (active) setError(requestError.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [page, searchTerm, topicId, status, refreshVersion]);
+  }, [page, pageSize, sortBy, sortDirection, searchTerm, topicId, status, refreshVersion]);
 
   useEffect(() => {
     let active = true;
@@ -73,7 +82,6 @@ export default function AdminWritingExercisesPage() {
   async function changeStatus(exercise) {
     const nextStatus = exercise.status === "PUBLISHED" ? "HIDDEN" : "PUBLISHED";
     setBusyId(exercise.id);
-    setLoading(true);
     setError("");
     setNotice("");
     try {
@@ -107,8 +115,6 @@ export default function AdminWritingExercisesPage() {
       setBusyId(null);
     }
   }
-
-  const pageCount = Math.max(1, Math.ceil((pageData?.totalCount || 0) / (pageData?.pageSize || 10)));
   const changeFilter = (setter, value) => {
     setLoading(true);
     setError("");
@@ -161,17 +167,7 @@ export default function AdminWritingExercisesPage() {
         </Link>
       </div>
 
-      {notice && (
-        <div
-          className="
-            mb-3.25 rounded-xl border border-[#b9e8cc]
-            bg-[#effaf3] px-3.75 py-3.25 text-xs text-[#187347]
-          "
-          role="status"
-        >
-          {notice}
-        </div>
-      )}
+      <Toast message={notice} onClose={() => setNotice("")} />
 
       {error && (
         <div
@@ -181,7 +177,7 @@ export default function AdminWritingExercisesPage() {
             [&_p]:mb-2 [&_p]:mt-0
           "
           role="alert"
-        >
+        ><Toast message={error} type="error" />
           <p>{error}</p>
           <button
             type="button"
@@ -299,7 +295,7 @@ export default function AdminWritingExercisesPage() {
           <>
             <div className="w-full overflow-x-auto">
               <table
-                className="
+                className="admin-data-table admin-table-writing
                   w-full border-collapse text-left text-xs
                   [&_th]:whitespace-nowrap [&_th]:border-b
                   [&_th]:border-[#e4e7ed] [&_th]:bg-[#f1f3f7]
@@ -314,22 +310,32 @@ export default function AdminWritingExercisesPage() {
                   [&_tbody_tr:hover]:bg-[#f7f8fb]
                 "
               >
+                <colgroup>
+                  <col style={{ width: "4%" }} />
+                  <col style={{ width: "5%" }} />
+                  <col style={{ width: "25%" }} />
+                  <col style={{ width: "14%" }} />
+                  <col style={{ width: "8%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "24%" }} />
+                </colgroup>
                 <thead>
                   <tr>
-                    <th>STT</th>
-                    <th>ID</th>
-                    <th>Tiêu đề</th>
-                    <th>Chủ đề</th>
-                    <th>Loại bài</th>
-                    <th>Trạng thái</th>
-                    <th>Ngày tạo</th>
-                    <th>Thao tác</th>
+                    <th scope="col">STT</th>
+                    <AdminSortHeader column="id" {...sorting}>ID</AdminSortHeader>
+                    <AdminSortHeader column="title" {...sorting}>Tiêu đề</AdminSortHeader>
+                    <th scope="col">Chủ đề</th>
+                    <AdminSortHeader column="writingType" {...sorting}>Loại bài</AdminSortHeader>
+                    <th scope="col">Trạng thái</th>
+                    <AdminSortHeader column="createdAt" {...sorting}>Ngày tạo</AdminSortHeader>
+                    <th scope="col">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
                   {pageData.items.map((exercise, index) => (
                     <tr key={exercise.id}>
-                      <td>{(page - 1) * 10 + index + 1}</td>
+                      <td>{(page - 1) * pageSize + index + 1}</td>
                       <td>#{exercise.id}</td>
                       <td>
                         <Link
@@ -348,7 +354,7 @@ export default function AdminWritingExercisesPage() {
                       </td>
                       <td>{exercise.topicName}</td>
                       <td>
-                        <span className="
+                        <span className="admin-badge
                           inline-flex whitespace-nowrap rounded-full bg-slate-100
                           px-2.5 py-1 text-[10px] font-bold text-slate-700
                         ">
@@ -358,7 +364,7 @@ export default function AdminWritingExercisesPage() {
                       <td><StatusBadge status={exercise.status} /></td>
                       <td>{dateFormat.format(new Date(exercise.createdAt))}</td>
                       <td>
-                        <div className="flex items-center gap-1">
+                        <AdminRowActions>
                           <Link
                             className="
                               inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
@@ -429,57 +435,14 @@ export default function AdminWritingExercisesPage() {
                             <Trash2 size={13} />
                             Xóa
                           </button>
-                        </div>
+                        </AdminRowActions>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <div
-              className="
-                admin-table-pagination flex items-center justify-between
-                gap-3 rounded-b-2xl px-4 py-3 text-xs text-[#6b7080]
-                max-[500px]:items-start max-[500px]:flex-col
-              "
-            >
-              <span>{pageData.totalCount} đề</span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  className="
-                    inline-flex min-h-7.5 shrink-0 cursor-pointer
-                    items-center justify-center gap-1.75 rounded-[10px]
-                    border border-[#e4e7ed] bg-white px-2 py-1.25
-                    text-[10px] font-extrabold text-[#1b1d22] no-underline
-                    hover:bg-[#f1f3f7] focus-visible:outline-2
-                    focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]
-                    disabled:cursor-not-allowed disabled:opacity-55
-                  "
-                  disabled={page <= 1 || loading}
-                  onClick={() => changePage(page - 1)}
-                >
-                  Trước
-                </button>
-                <span>Trang {page} / {pageCount}</span>
-                <button
-                  type="button"
-                  className="
-                    inline-flex min-h-7.5 shrink-0 cursor-pointer
-                    items-center justify-center gap-1.75 rounded-[10px]
-                    border border-[#e4e7ed] bg-white px-2 py-1.25
-                    text-[10px] font-extrabold text-[#1b1d22] no-underline
-                    hover:bg-[#f1f3f7] focus-visible:outline-2
-                    focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]
-                    disabled:cursor-not-allowed disabled:opacity-55
-                  "
-                  disabled={page >= pageCount || loading}
-                  onClick={() => changePage(page + 1)}
-                >
-                  Sau
-                </button>
-              </div>
-            </div>
+            <AdminPagination page={page} pageSize={pageSize} totalCount={(pageData?.totalCount || 0)} disabled={loading} onChange={(nextPage, nextSize) => { setPageSize(nextSize); changePage(nextPage); }} />
           </>
         ) : (
           <div

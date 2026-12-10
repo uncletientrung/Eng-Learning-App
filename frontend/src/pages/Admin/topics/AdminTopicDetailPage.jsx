@@ -1,5 +1,7 @@
+import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Eye, EyeOff, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import AdminVisibilityIcon from "../../../components/admin/AdminVisibilityIcon";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { deleteAdminTopic, getAdminTopic, updateAdminTopicStatus } from "../../../services/adminApi";
 import { getAdminImageSrc } from "../../../components/admin/adminUtils";
@@ -97,7 +99,7 @@ export default function AdminTopicDetailPage() {
             px-3.75 py-3.25 text-xs text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
           "
           role="alert"
-        >
+        ><Toast message={error} type="error" />
           <p>{error}</p>
           <button type="button" className={topicButtonClass.outline} onClick={reload}>
             <RefreshCw size={14} />
@@ -105,17 +107,7 @@ export default function AdminTopicDetailPage() {
           </button>
         </div>
       )}
-      {notice && (
-        <div
-          className="
-            mb-3.25 rounded-xl border border-[#b9e8cc] bg-[#effaf3]
-            px-3.75 py-3.25 text-xs text-[#187347]
-          "
-          role="status"
-        >
-          {notice}
-        </div>
-      )}
+      <Toast message={notice} onClose={() => setNotice("")} />
 
       {!topic ? (
         !error && (
@@ -135,7 +127,7 @@ export default function AdminTopicDetailPage() {
                 <span className="text-brand-dark">{topic.name}</span>
               </h3>
               <p className="mb-0 mt-1.25 text-[13px] text-[#6b7080]">
-                Topic #{topic.id} 
+                Topic #{topic.id}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -147,8 +139,8 @@ export default function AdminTopicDetailPage() {
                 <Pencil size={14} />
                 Chỉnh sửa
               </Link>
-              <button type="button" className={topicButtonClass.outline} disabled={busy} onClick={changeStatus}>
-                {topic.isActive ? <EyeOff size={14} /> : <Eye size={14} />}
+              <button type="button" className={topicButtonClass.outline} disabled={busy} onClick={changeStatus} role="switch" aria-checked={topic.isActive}>
+                <AdminVisibilityIcon active={topic.isActive} pending={busy} />
                 {topic.isActive ? "Ẩn topic" : "Hiện topic"}
               </button>
               <button

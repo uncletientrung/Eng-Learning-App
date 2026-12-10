@@ -133,11 +133,7 @@ public sealed class AdminRepository : IAdminRepository
             exercises = exercises.Where(exercise => exercise.Status == query.Status);
 
         var totalCount = await exercises.CountAsync(cancellationToken);
-        var items = await exercises
-            .OrderByDescending(exercise => exercise.CreatedAt)
-            .ThenByDescending(exercise => exercise.Id)
-            .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize)
+        var exercisesView = exercises
             .Select(exercise => new AdminWritingExerciseDto
             {
                 Id = exercise.Id,
@@ -155,7 +151,19 @@ public sealed class AdminRepository : IAdminRepository
                 SubmissionCount = _context.UserWritingAttempts.Count(
                     attempt => attempt.ExerciseId == exercise.Id &&
                         attempt.Status == "SUBMITTED")
-            })
+            });
+        var ordered = query.SortBy?.ToLowerInvariant() switch
+        {
+            "id" => exercisesView.AdminOrderBy(item => item.Id, query.SortDirection),
+            "title" => exercisesView.AdminOrderBy(item => item.Title, query.SortDirection),
+            "writingtype" => exercisesView.AdminOrderBy(item => item.WritingType, query.SortDirection),
+            "createdat" => exercisesView.AdminOrderBy(item => item.CreatedAt, query.SortDirection),
+            _ => exercisesView.OrderByDescending(item => item.CreatedAt)
+        };
+        var items = await ordered
+            .ThenByDescending(item => item.Id)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
             .ToListAsync(cancellationToken);
 
         return new AdminPageDto<AdminWritingExerciseDto>
@@ -247,6 +255,8 @@ public sealed class AdminRepository : IAdminRepository
 
         exercise.Status = status;
         exercise.UpdatedAt = DateTime.UtcNow;
+        // Explicitly retain created_at instead of triggering its ON UPDATE default.
+        _context.Entry(exercise).Property(item => item.CreatedAt).IsModified = true;
         await _context.SaveChangesAsync(cancellationToken);
         return true;
     }
@@ -342,11 +352,7 @@ public sealed class AdminRepository : IAdminRepository
                 (attempt.CompletedAt ?? attempt.StartedAt) < query.To.Value.Date.AddDays(1));
 
         var totalCount = await submissions.CountAsync(cancellationToken);
-        var items = await submissions
-            .OrderByDescending(attempt => attempt.CompletedAt ?? attempt.StartedAt)
-            .ThenByDescending(attempt => attempt.Id)
-            .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize)
+        var submissionsView = submissions
             .Select(attempt => new AdminWritingSubmissionDto
             {
                 AttemptId = attempt.Id,
@@ -362,7 +368,17 @@ public sealed class AdminRepository : IAdminRepository
                 Status = attempt.Status == "IN_PROGRESS" ? "PENDING" : "COMPLETED",
                 StartedAt = attempt.StartedAt,
                 CompletedAt = attempt.CompletedAt
-            })
+            });
+        var ordered = query.SortBy?.ToLowerInvariant() switch
+        {
+            "username" => submissionsView.AdminOrderBy(item => item.FullName, query.SortDirection),
+            "exercisetitle" => submissionsView.AdminOrderBy(item => item.ExerciseTitle, query.SortDirection),
+            _ => submissionsView.OrderByDescending(item => item.CompletedAt ?? item.StartedAt)
+        };
+        var items = await ordered
+            .ThenByDescending(item => item.AttemptId)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
             .ToListAsync(cancellationToken);
 
         return new AdminPageDto<AdminWritingSubmissionDto>

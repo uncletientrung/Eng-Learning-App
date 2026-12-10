@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import {
   ArrowLeft,
@@ -29,6 +30,11 @@ const label =
     "block text-[11px] font-extrabold text-[#1b1d22]";
 
 export default function AdminListeningExerciseFormPage() {
+  const { testId, exerciseId } = useParams();
+  return <AdminListeningExerciseFormPageContent key={JSON.stringify([testId, exerciseId])} />;
+}
+
+function AdminListeningExerciseFormPageContent() {
 
   const { testId, exerciseId } = useParams();
 
@@ -59,10 +65,6 @@ export default function AdminListeningExerciseFormPage() {
   useEffect(() => {
     let active = true;
 
-    setLoading(true);
-    setReady(false);
-    setError("");
-    setAudioError("");
 
     async function load() {
       try {
@@ -138,19 +140,8 @@ export default function AdminListeningExerciseFormPage() {
 
   }, [testId, exerciseId, edit]);
   useEffect(() => {
-    if (!audioFile) {
-      setAudioPreview("");
-      return;
-    }
-
-    const url = URL.createObjectURL(audioFile);
-
-    setAudioPreview(url);
-
-    return () => {
-      URL.revokeObjectURL(url);
-    };
-  }, [audioFile]);
+    return () => { if (audioPreview) URL.revokeObjectURL(audioPreview); };
+  }, [audioPreview]);
   // ================= HANDLE CHANGE =================
 
   const change = ({ target: { name, value } }) => {
@@ -170,6 +161,7 @@ export default function AdminListeningExerciseFormPage() {
     setAudioError("");
     setError("");
     setAudioFile(file);
+    setAudioPreview(URL.createObjectURL(file));
   };
 
   // ================= VALIDATION =================
@@ -210,6 +202,7 @@ export default function AdminListeningExerciseFormPage() {
         }));
 
         setAudioFile(null);
+        setAudioPreview("");
       }
 
       const payload = {
@@ -305,7 +298,7 @@ export default function AdminListeningExerciseFormPage() {
             <p
                 role="alert"
                 className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"
-            >
+            ><Toast message={error} type="error" />
               {error}
             </p>
         )}
@@ -492,7 +485,7 @@ export default function AdminListeningExerciseFormPage() {
                         />
 
                         {audioError && (
-                            <p className="mt-2 text-xs text-red-500">
+                            <p className="mt-2 text-xs text-red-500"><Toast message={audioError} type="error" />
                               {audioError}
                             </p>
                         )}

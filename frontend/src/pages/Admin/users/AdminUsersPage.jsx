@@ -1,3 +1,8 @@
+import Toast from "../../../components/ui/Toast";
+import AdminSortHeader from "../../../components/admin/AdminSortHeader";
+import useAdminTableSort from "../../../components/admin/useAdminTableSort";
+import AdminPagination from "../../../components/admin/AdminPagination";
+import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Pencil, RefreshCw, Search, ShieldCheck, ShieldOff, UserPlus } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
@@ -5,11 +10,10 @@ import { getCurrentUser } from "../../../services/authApi";
 import { getAdminUsers, updateAdminUserStatus } from "../../../services/adminApi";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 
-const pageSize = 10;
 
 function StatusBadge({ isActive }) {
   return (
-    <span className={`
+    <span className={`admin-badge
       inline-flex min-h-[23px] items-center whitespace-nowrap rounded-full px-2
       py-[3px] text-[9px] font-black ${isActive ? "bg-[#e7f7ee] text-[#188452]" : "bg-[#fce9eb] text-[#b63a48]"}
     `}>
@@ -46,6 +50,7 @@ export default function AdminUsersPage() {
   const currentUserId = Number(getCurrentUser()?.id);
   const [pageData, setPageData] = useState(null);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [role, setRole] = useState("");
@@ -56,6 +61,9 @@ export default function AdminUsersPage() {
   const [busyId, setBusyId] = useState(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
 
+  const sorting = useAdminTableSort(() => { setPage(1); setError(""); });
+  const { sortBy, sortDirection } = sorting;
+
   useEffect(() => {
     const timer = window.setTimeout(() => setSearchTerm(search.trim()), 250);
     return () => window.clearTimeout(timer);
@@ -63,7 +71,7 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     let active = true;
-    getAdminUsers({ page, pageSize, search: searchTerm, role, status })
+    getAdminUsers({ sortBy, sortDirection, page, pageSize, search: searchTerm, role, status })
       .then((data) => {
         if (active) {
           setPageData(data);
@@ -77,9 +85,7 @@ export default function AdminUsersPage() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [page, searchTerm, role, status, refreshVersion]);
-
-  const pageCount = Math.max(1, Math.ceil((pageData?.totalCount || 0) / pageSize));
+  }, [page, pageSize, sortBy, sortDirection, searchTerm, role, status, refreshVersion]);
   const refresh = () => {
     setLoading(true);
     setError("");
@@ -133,15 +139,12 @@ export default function AdminUsersPage() {
         " to="/admin/users/create"><UserPlus size={15} /> Thêm người dùng</Link>
       </div>
 
-      {notice && <div className="
-        mb-[13px] rounded-xl border border-[#b9e8cc] bg-[#effaf3] px-[15px]
-        py-[13px] text-xs text-[#187347]
-      " role="status">{notice}</div>}
+      <Toast message={notice} onClose={() => setNotice("")} />
       {error && (
         <div className="
           mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
           py-[13px] text-xs text-[#a63240]
-        " role="alert">
+        " role="alert"><Toast message={error} type="error" />
           <p className="mb-2 mt-0">{error}</p>
           <button type="button" className="
             inline-flex min-h-[39px] items-center justify-center gap-[7px]
@@ -208,7 +211,7 @@ export default function AdminUsersPage() {
         ) : pageData?.items?.length ? (
           <>
             <div className="w-full overflow-x-auto">
-              <table className="
+              <table className="admin-data-table admin-table-users
                 w-full border-collapse text-left text-xs [&_th]:whitespace-nowrap
                 [&_th]:border-b [&_th]:border-[#e4e7ed] [&_th]:bg-[#f1f3f7] [&_th]:px-[14px]
                 [&_th]:py-[11px] [&_th]:text-xs! [&_th]:font-black
@@ -216,7 +219,32 @@ export default function AdminUsersPage() {
                 [&_td]:border-[#e4e7ed] [&_td]:px-[14px] [&_td]:py-3 [&_td]:align-middle
                 [&_tbody_tr:last-child_td]:border-b-0 [&_tbody_tr:hover]:bg-[#f7f8fb]
               ">
-                <thead><tr><th>STT</th><th>ID</th><th>Người dùng</th><th>Email</th><th>Điện thoại</th><th>Vai trò</th><th>Gói Premium</th><th>Trạng thái</th><th>Hoạt động</th><th>Thao tác</th></tr></thead>
+                <colgroup>
+                  <col style={{ width: "4%" }} />
+                  <col style={{ width: "4%" }} />
+                  <col style={{ width: "13%" }} />
+                  <col style={{ width: "14%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "6%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "9%" }} />
+                  <col style={{ width: "20%" }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col">STT</th>
+                    <AdminSortHeader column="id" {...sorting}>ID</AdminSortHeader>
+                    <AdminSortHeader column="name" {...sorting}>Người dùng</AdminSortHeader>
+                    <AdminSortHeader column="email" {...sorting}>Email</AdminSortHeader>
+                    <AdminSortHeader column="phone" {...sorting}>Điện thoại</AdminSortHeader>
+                    <th scope="col">Vai trò</th>
+                    <AdminSortHeader column="premium" {...sorting}>Gói Premium</AdminSortHeader>
+                    <th scope="col">Trạng thái</th>
+                    <AdminSortHeader column="activity" {...sorting}>Hoạt động</AdminSortHeader>
+                    <th scope="col">Thao tác</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {pageData.items.map((user, index) => {
                     const activity = user.activity || {};
@@ -237,7 +265,7 @@ export default function AdminUsersPage() {
                         </td>
                         <td className="whitespace-nowrap">{user.email}</td>
                         <td className="whitespace-nowrap">{user.phone}</td>
-                        <td><span className="rounded-full bg-[#f1f3f7] px-2 py-1 text-[9px] font-black text-[#525b6b]">{user.role}</span></td>
+                        <td><span className="admin-badge rounded-full bg-[#f1f3f7] px-2 py-1 text-[9px] font-black text-[#525b6b]">{user.role}</span></td>
                         <td>
                           <span className={`block whitespace-nowrap font-extrabold ${premium.active ? "text-[#188452]" : "text-[#525b6b]"}`}>{premium.name}</span>
                           {premium.expiry && <span className="mt-0.5 block whitespace-nowrap text-[10px] text-[#6b7080]">{premium.expiry}</span>}
@@ -245,7 +273,7 @@ export default function AdminUsersPage() {
                         <td><StatusBadge isActive={user.isActive} /></td>
                         <td><span className="block font-extrabold text-[#1b1d22]">{attemptCount} lượt làm</span><span className="mt-0.5 block text-[10px] text-[#6b7080]">{progressCount} mục tiến độ · {user.currentStreak} ngày streak</span><span className="mt-0.5 block text-[10px] text-[#6b7080]">Học gần nhất: {formatDate(user.lastStudyDate)}</span></td>
                         <td>
-                          <div className="flex items-center gap-1">
+                          <AdminRowActions>
                             <Link className="
                               inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
                               gap-[7px] rounded-[10px] border border-[#4f7cf7] bg-[#4f7cf7]
@@ -266,7 +294,7 @@ export default function AdminUsersPage() {
                               border bg-white px-2 py-[5px] text-[10px] font-extrabold
                               disabled:cursor-not-allowed disabled:opacity-55 ${user.isActive ? "border-[#f1c1c5] text-[#a63240] hover:bg-[#fff4f5]" : "border-[#b9e8cc] text-[#187347] hover:bg-[#effaf3]"}
                             `} disabled={busyId === user.id} onClick={() => changeStatus(user)}>{user.isActive ? <><ShieldOff size={13} /> Khóa</> : <><ShieldCheck size={13} /> Mở khóa</>}</button>}
-                          </div>
+                          </AdminRowActions>
                         </td>
                       </tr>
                     );
@@ -274,27 +302,7 @@ export default function AdminUsersPage() {
                 </tbody>
               </table>
             </div>
-            <div className="
-              flex items-center justify-between gap-3 rounded-b-2xl px-4 py-3 text-xs
-              text-[#6b7080] max-[500px]:items-start max-[500px]:flex-col
-            ">
-              <span>{pageData.totalCount} người dùng</span>
-              <div className="flex items-center gap-[6px]">
-                <button type="button" className="
-                  inline-flex min-h-[30px] items-center justify-center rounded-[10px] border
-                  border-[#e4e7ed] bg-white px-2 py-[5px] text-[10px] font-extrabold
-                  text-[#1b1d22] hover:bg-[#f1f3f7] disabled:cursor-not-allowed
-                  disabled:opacity-55
-                " disabled={page <= 1 || loading} onClick={() => changePage(page - 1)}>Trước</button>
-                <span>Trang {page} / {pageCount}</span>
-                <button type="button" className="
-                  inline-flex min-h-[30px] items-center justify-center rounded-[10px] border
-                  border-[#e4e7ed] bg-white px-2 py-[5px] text-[10px] font-extrabold
-                  text-[#1b1d22] hover:bg-[#f1f3f7] disabled:cursor-not-allowed
-                  disabled:opacity-55
-                " disabled={page >= pageCount || loading} onClick={() => changePage(page + 1)}>Sau</button>
-              </div>
-            </div>
+            <AdminPagination page={page} pageSize={pageSize} totalCount={(pageData?.totalCount || 0)} disabled={loading} onChange={(nextPage, nextSize) => { setPageSize(nextSize); changePage(nextPage); }} />
           </>
         ) : (
           <div className="px-[15px] py-[35px] text-center text-xs text-[#6b7080]">
