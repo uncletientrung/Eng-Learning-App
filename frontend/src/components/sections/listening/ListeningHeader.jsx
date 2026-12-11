@@ -5,7 +5,7 @@ import AudioPlayer from "./AudioPlayer";
 import PartNavigation from "../../sections/reading/reading-test/PartNavigation.jsx";
 import {Link} from "react-router-dom";
 const ListeningHeader = ({    testid,
-                             answers,
+                             answersByExercise,
                              fontSize,
                              setFontSize,
                              timeSeconds,
@@ -30,13 +30,11 @@ const ListeningHeader = ({    testid,
             document.exitFullscreen?.();
         }
     };
-
     const formatTime = (secs) => {
         const m = Math.floor(secs / 60);
         const s = Math.floor(secs % 60);
         return `${m}:${s.toString().padStart(2, "0")}`;
     };
-
     return (
         <header className="flex flex-col shrink-0 z-30 overflow-hidden bg-[#faf7ee] border-[3px] border-[#1a1a12] rounded-[18px] shadow-[0_4px_0_rgba(0,0,0,0.15)]">
             {/* Top Row */}
@@ -48,15 +46,11 @@ const ListeningHeader = ({    testid,
                     {/* PARTNAVIGATION */}
                 <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto py-[3px]">
                     {parts.map((part, index) => {
-                        let answeredCount = 0;
-                        for (let i = 0; i < part.questionCount; i++) {
-                            const qId = part.startQ + i;
-                            const ans = answers[qId];
-                            if (Array.isArray(ans) ? ans.length > 0 : (ans && String(ans).trim())) {
-                                answeredCount++;
-                            }
-                        }
-
+                        const answers = answersByExercise[part.exerciseId] ?? {};
+                        const answeredNumbers = part.questionNumbers.filter(n => {
+                            const ans = answers[n];
+                            return Array.isArray(ans) ? ans.some(v => String(v ?? "").trim() !== "") : String(ans ?? "").trim() !== "";})
+                        const answeredCount = answeredNumbers.length
                         return (
                             <div key={part.id} className="flex items-center gap-1 shrink-0">
                                 {index > 0 && (
@@ -64,6 +58,7 @@ const ListeningHeader = ({    testid,
                                 )}
 
                                 <PartNavigation
+                                    answeredNumbers={answeredNumbers}
                                     partNumber={part.id}
                                     questionCount={part.questionCount}
                                     startNumber={part.startQ}
@@ -72,7 +67,15 @@ const ListeningHeader = ({    testid,
                                     onPartClick={() => onPartChange(part.id)}
                                     onQuestionClick={(n) => {
                                         const el = document.getElementById(`question-${n}`);
-                                        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+                                        if (el)
+                                        { el.scrollIntoView(
+                                                {
+                                                    behavior: "smooth",
+                                                    block: "center"
+                                                } );
+                                            const input = el.querySelector('input[type="text"]');
+                                            input?.focus({ preventScroll: true });
+                                        }
                                     }}
                                 />
                             </div>
@@ -110,7 +113,6 @@ const ListeningHeader = ({    testid,
                     </button>
                 </div>
             </div>
-
             <AudioPlayer src={audioSrc} />
         </header>
     );

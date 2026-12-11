@@ -2,7 +2,7 @@ const GapInput = ({ qid, answers, onChange }) => {
     const val = answers[qid] || "";
 
     return (
-        <span className="inline-flex items-center gap-1 mx-1 max-w-full align-middle">
+        <span id={`question-${qid}`} className="inline-flex items-center gap-1 mx-1 max-w-full align-middle">
       <span className="flex items-center justify-center min-w-[20px] h-[18px] px-1 text-[11px] font-bold border-2 border-[#1a1a12] bg-white rounded-[6px] select-none">
         {qid}
       </span>

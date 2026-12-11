@@ -606,3 +606,47 @@ export const uploadListeningAudio = async (file) => {
     const data = await response.json();
     return data;
 };
+
+
+//load dữ liệu bài thi listening
+export const getListeningQuestionsTest = async (exercises, signal) => {
+    const token = sessionStorage.getItem("accessToken");
+    const results = await Promise.all(
+        exercises.map(async exercise => {
+            const response = await fetch(
+                `${BASE}/api/listening-exercises/${exercise.id}/listening-questions`, {
+                    signal,
+                    headers: token ? { Authorization: `Bearer ${token}` } : {}
+                }
+            );
+            if (!response.ok) {
+                throw new Error("Không lấy được câu hỏi Listening.");
+            }
+            const data = await response.json();
+            const items = Array.isArray(data) ? data : data?.items;
+            if (!Array.isArray(items))
+            {
+                throw new Error("Dữ liệu câu hỏi không hợp lệ.");
+            }
+            return items.map(q => ({...q, exerciseId: exercise.id}));
+        })
+    );
+    return results.flat();
+};
+export const submitTest = async (userId,Payload) =>{
+    const response = await fetch(`http://localhost:5167/api/users/${userId}/listening-attempts`,
+        {
+            method: 'POST',
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`
+            }    ,
+            body: JSON.stringify(Payload)
+        }
+    )
+
+    if (!response.ok) {
+        throw new Error("Không thể lưu kết quả Reading");
+    }
+    return await response.json();
+}

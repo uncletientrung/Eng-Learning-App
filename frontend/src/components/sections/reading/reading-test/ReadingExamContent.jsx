@@ -30,33 +30,15 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
     const [fontSize, setFontSize] = useState(16);
     const [reviewData, setReviewData] = useState({});
     const hasAnswers = (answers) => {
-        return Object.values(answers).some(answer =>
-            Array.isArray(answer)
-                ? answer.some(value => String(value ?? "").trim() !== "")
-                : String(answer ?? "").trim() !== ""
+        return Object.values(answers).some(answer => Array.isArray(answer) ? answer.some(value => String(value ?? "").trim() !== "") : String(answer ?? "").trim() !== ""
         );
     };
-
-
-    const activeExercise = ReadingTest?.readingExercises?.find(
-        (e) => String(e.passage) === String(activePart)
-    );
-
-    const currentquestion = (dataquestion ?? []).filter(
-        q => String(q.exerciseId) === String(activeExercise?.id)
-    )
+    const activeExercise = ReadingTest?.readingExercises?.find((e) => String(e.passage) === String(activePart));
+    const currentquestion = (dataquestion ?? []).filter(q => String(q.exerciseId) === String(activeExercise?.id))
     const parts = (ReadingTest?.readingExercises ?? [])
-        .filter(e =>
-            part == null || String(e.passage) === String(part)
-        )
-        .map(e => ({
-            id: e.passage,
-            questions: (dataquestion ?? [])
-                .filter(q => String(q.exerciseId) === String(e.id))
-                .sort((a, b) => a.questionNumber - b.questionNumber)
-        }));
+        .filter(e => part == null || String(e.passage) === String(part))
+        .map(e => ({id: e.passage, questions: (dataquestion ?? []).filter(q => String(q.exerciseId) === String(e.id)).sort((a, b) => a.questionNumber - b.questionNumber)}));
     const navigate = useNavigate();
-
     const handleAnswerChange = (questionId, value) => {
         if (reviewMode) return;
         if (!isRestored || submissionLock.current || submittedRef.current) return;
@@ -278,13 +260,11 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
     useEffect(() => {
         if (reviewMode) return;
         if (!isRestored || submittedRef.current) return;
-
         try {
             if (!hasAnswers(answers)) {
                 localStorage.removeItem(storageKey);
                 return;
             }
-
             localStorage.setItem(storageKey, JSON.stringify({
                 answers,
                 timeLeft,

@@ -86,20 +86,16 @@ const ExamHeader = ({
                 {/* Part Navigation */}
                 <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto py-[3px]">
                     {parts.map((part, index) => {
-                        let answeredCount = 0;
+                        const answeredNumbers = part.questions
+                            .filter(q => {
+                                const ans = answers[q.id];
 
-                        for (let i = 0; i < part.questions.length; i++) {
-                            const qId = part.questions[i].id;
-                            const ans = answers[qId];
-
-                            if (
-                                Array.isArray(ans)
-                                    ? ans.length > 0
-                                    : ans && String(ans).trim()
-                            ) {
-                                answeredCount++;
-                            }
-                        }
+                                return Array.isArray(ans)
+                                    ? ans.some(v => String(v ?? "").trim() !== "")
+                                    : String(ans ?? "").trim() !== "";
+                            })
+                            .map(q => Number(q.questionNumber));
+                        const answeredCount = answeredNumbers.length;
 
                         return (
                             <div key={part.id} className="flex items-center gap-1 shrink-0">
@@ -111,15 +107,21 @@ const ExamHeader = ({
                                     questionCount={part.questions.length}
                                     startNumber={part.questions[0]?.questionNumber ?? 1}
                                     answeredCount={answeredCount}
+                                    answeredNumbers={answeredNumbers}
                                     isActive={currentPart === part.id}
                                     onPartClick={() => onPartChange?.(part.id)}
                                     onQuestionClick={(n) => {
                                         const el = document.getElementById(`question-${n}`);
                                         if (el)
+                                        {
                                             el.scrollIntoView({
                                                 behavior: "smooth",
                                                 block: "center",
                                             });
+                                            const input = el.querySelector('input[type="text"]');
+
+                                            input?.focus({ preventScroll: true });
+                                       }
                                     }}
                                 />
                             </div>
