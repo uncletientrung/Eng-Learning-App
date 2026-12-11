@@ -29,22 +29,70 @@ function UpgradeDialog({ skill, onClose, onUpgrade }) {
       }}
       aria-labelledby="skill-upgrade-title"
       aria-describedby="skill-upgrade-description"
-      className="fixed inset-0 m-auto w-[min(100%-32px,440px)] rounded-[16px] border-4 border-black bg-white p-6 text-center text-[#111] shadow-[8px_8px_0_#000] backdrop:bg-black/60 sm:p-8"
+      className="fixed inset-0 m-auto w-[min(100%-32px,440px)] rounded-[26px] border-7 border-black bg-white p-6 text-center text-[#171717] shadow-[0_24px_80px_rgba(0,0,0,0.28)] backdrop:bg-black/55 backdrop:backdrop-blur-sm sm:p-8"
     >
-      <button type="button" onClick={() => dialogRef.current?.close()} aria-label="Đóng" className="absolute right-4 top-4 rounded-full p-1 hover:bg-slate-100">
+      <button type="button" onClick={() => dialogRef.current?.close()} aria-label="Đóng" className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-[#f5f2ec] text-[#222] transition-colors hover:bg-[#eae5dc]">
         <X size={22} />
       </button>
-      <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-xl border-[3px] border-black bg-[#ffc83d]">
-        <Crown size={30} aria-hidden="true" />
+      <div
+        className="tid-pro-frame mx-auto inline-flex shrink-0 items-center gap-2 rounded-full border border-amber-300/80 bg-gradient-to-r from-[#fff7e0] via-[#fffdf4] to-[#fff7e0] px-5 py-2 backdrop-blur-sm transition-transform duration-300 hover:-translate-y-[1px]"
+        style={{ fontFamily: 'var(--font-nunito), var(--font-inter), sans-serif' }}
+      >
+        <Crown
+          size={19}
+          aria-hidden="true"
+          className="relative z-10 text-amber-500 fill-amber-400 drop-shadow-[0_1px_1px_rgba(120,53,15,0.45)]"
+        />
+        <span className="tid-pro-text relative z-10 text-[15px] uppercase tracking-[0.1em] font-bold">
+          Premium
+        </span>
       </div>
-      <h2 id="skill-upgrade-title" className="text-2xl font-black">Mở khóa {skill.title}</h2>
-      <p id="skill-upgrade-description" className="mt-3 text-sm font-semibold leading-relaxed text-slate-600">
+      <h2 id="skill-upgrade-title" className="mt-5 font-baloo text-2xl font-extrabold">Mở khóa {skill.title}</h2>
+      <p id="skill-upgrade-description" className="mt-3 text-sm font-semibold leading-relaxed text-[#6b665e]">
         Gói hiện tại chưa bao gồm kỹ năng này hoặc đã hết hạn. Chọn gói Premium phù hợp để tiếp tục học.
       </p>
-      <button type="button" onClick={onUpgrade} className="mt-6 w-full rounded-lg border-[3px] border-black bg-[#ffc83d] px-5 py-3 font-black shadow-[3px_3px_0_#000] transition-transform hover:-translate-y-0.5">
-        Xem các gói Premium
+      <button
+        type="button"
+        onClick={onUpgrade}
+        className="tid-pro-frame mt-6 inline-flex items-center gap-2 rounded-full border border-amber-300/80 bg-gradient-to-r from-[#fff7e0] via-[#fffdf4] to-[#fff7e0] px-5 py-3 backdrop-blur-sm transition-transform duration-300 hover:-translate-y-[1px]"
+        style={{ fontFamily: 'var(--font-nunito), var(--font-inter), sans-serif' }}
+      >
+        <Crown
+          size={19}
+          aria-hidden="true"
+          className="relative z-10 text-amber-500 fill-amber-400 drop-shadow-[0_1px_1px_rgba(120,53,15,0.45)]"
+        />
+        <span className="tid-pro-text relative z-10 text-[15px] uppercase tracking-[0.1em] font-bold">
+          Nâng cấp Premium
+        </span>
       </button>
     </dialog>
+    // <dialog
+    //   ref={dialogRef}
+    //   onClose={(event) => {
+    //     if (!event.currentTarget.open) onClose()
+    //   }}
+    //   onClick={(event) => {
+    //     if (event.target === event.currentTarget) event.currentTarget.close()
+    //   }}
+    //   aria-labelledby="skill-upgrade-title"
+    //   aria-describedby="skill-upgrade-description"
+    //   className="fixed inset-0 m-auto w-[min(100%-32px,440px)] rounded-[16px] border-4 border-black bg-white p-6 text-center text-[#111] shadow-[8px_8px_0_#000] backdrop:bg-black/60 sm:p-8"
+    // >
+    //   <button type="button" onClick={() => dialogRef.current?.close()} aria-label="Đóng" className="absolute right-4 top-4 rounded-full p-1 hover:bg-slate-100">
+    //     <X size={22} />
+    //   </button>
+    //   <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-xl border-[3px] border-black bg-[#ffc83d]">
+    //     <Crown size={30} aria-hidden="true" />
+    //   </div>
+    //   <h2 id="skill-upgrade-title" className="text-2xl font-black">Mở khóa {skill.title}</h2>
+    //   <p id="skill-upgrade-description" className="mt-3 text-sm font-semibold leading-relaxed text-slate-600">
+    //     Gói hiện tại chưa bao gồm kỹ năng này hoặc đã hết hạn. Chọn gói Premium phù hợp để tiếp tục học.
+    //   </p>
+    //   <button type="button" onClick={onUpgrade} className="mt-6 w-full rounded-lg border-[3px] border-black bg-[#ffc83d] px-5 py-3 font-black shadow-[3px_3px_0_#000] transition-transform hover:-translate-y-0.5">
+    //     Xem các gói Premium
+    //   </button>
+    // </dialog>
   )
 }
 
@@ -78,17 +126,17 @@ function SkillCards({ onOpenReadingModal, onMascotSmile }) {
   ))
 
   const handleSkillClick = (skill) => {
+    if (!token) {
+      navigate('/login', { state: { from: skill.path } })
+      return
+    }
+
     if (isLocked(skill)) {
       setUpgradeSkill(skill)
       return
     }
 
     if (skill.premiumSkill && token && currentAccess?.status !== 'ready') return
-
-    if (!token) {
-      navigate('/login', { state: { from: skill.path } })
-      return
-    }
 
     if (skill.action === 'open-reading-modal') {
       onOpenReadingModal()
@@ -129,7 +177,7 @@ function SkillCards({ onOpenReadingModal, onMascotSmile }) {
             <SkillCard
               key={skill.title}
               skill={skill}
-              locked={isLocked(skill)}
+              locked={Boolean(token && isLocked(skill))}
               EventOnClick={handleSkillClick}
               onMouseEnter={() => onMascotSmile(true)}
               onMouseLeave={() => onMascotSmile(false)}

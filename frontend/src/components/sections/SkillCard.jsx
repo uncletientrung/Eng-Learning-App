@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { Crown, LockKeyhole } from 'lucide-react'
+import { LockKeyhole } from 'lucide-react'
 import SkillCardDecorations from './SkillCardDecorations'
 
 function SkillCard({ skill, locked, EventOnClick, onMouseEnter, onMouseLeave }) {
@@ -43,26 +43,29 @@ function SkillCard({ skill, locked, EventOnClick, onMouseEnter, onMouseLeave }) 
               <Icon size={28} strokeWidth={1.8} />
             </div>
           </foreignObject>
-          {locked && (
-            <foreignObject x="174" y="26" width="48" height="48">
-              <div className="flex h-full w-full items-center justify-center rounded-[10px] border-[3px] border-black bg-[#ffc83d] text-black shadow-sm">
-                <Crown size={27} strokeWidth={2.2} />
-              </div>
-            </foreignObject>
-          )}
           <text x="18" y="135" fill="white" fontSize="30" fontWeight="800" letterSpacing="-.6">{skill.title}</text>
           <foreignObject x="18" y="150" width="204" height="100">
-            <p style={{ margin: 0, fontSize: 15, fontWeight: 650, lineHeight: 1.6, color: 'rgba(255,255,255,.92)' }}>{skill.description}</p>
+            <p style={{ margin: 0, fontSize: 15, fontWeight: 650, lineHeight: 1.6, color: 'rgba(255,255,255,.92)' }}>
+              {skill.description}
+            </p>
           </foreignObject>
           <g className="skill-card__badge">
             {locked ? (
-              <>
-                <rect x="32" y="449" width="176" height="42" rx="21" fill="#ffc83d" stroke="#111" strokeWidth="3" />
-                <foreignObject x="45" y="457" width="25" height="25">
-                  <LockKeyhole size={23} strokeWidth={2.5} color="#111" />
-                </foreignObject>
-                <text x="135" y="470" textAnchor="middle" dominantBaseline="central" fill="#111" fontSize="18" fontWeight="800">Mở khóa</text>
-              </>
+              <foreignObject x="46" y="449" width="148" height="42">
+                <div
+                  className="tid-pro-frame skill-card-unlock flex h-full w-full items-center justify-center gap-2 rounded-full border border-black bg-gradient-to-r from-[#fff7e0] via-[#fffdf4] to-[#fff7e0] backdrop-blur-sm"
+                  style={{ fontFamily: 'var(--font-nunito), var(--font-inter), sans-serif', background: '#f4cc3e'} }
+                >
+                  <LockKeyhole
+                    size={19}
+                    aria-hidden="true"
+                    className="relative z-10 text-black drop-shadow-[0_1px_1px_rgba(120,53,15,0.45)]"
+                  />
+                  <span className="relative z-10 text-[15px] uppercase tracking-[0.1em] font-extrabold">
+                    Mở khóa
+                  </span>
+                </div>
+              </foreignObject>
             ) : (
               <>
                 <rect x="46" y="449" width="148" height="42" rx="21" fill={artwork.badge} />
