@@ -1,26 +1,32 @@
 import API_URL from '../constant/apiConfig';
+import { getAccessToken, logout } from './authApi';
 
-export async function getWritingExercises() {
-  const response = await fetch(
-    `${API_URL}/writing-exercises`
-  );
-
-  if (!response.ok) {
-    throw new Error(`Lỗi HTTP: ${response.status}`);
+async function getAuthorizedWritingData(path) {
+  const token = getAccessToken();
+  if (!token) {
+    throw new Error('Vui lòng đăng nhập để xem bài Writing.');
   }
 
-  return response.json();
+  const response = await fetch(`${API_URL}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    if (response.status === 401) {
+      logout();
+      throw new Error('Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.');
+    }
+    throw new Error(data?.message || `Lỗi HTTP: ${response.status}`);
+  }
+
+  return data;
 }
 
-export async function getWritingExerciseById(id) {
-  const response = await fetch(
-    `${API_URL}/writing-exercises/${id}`
-  );
+export function getWritingExercises() {
+  return getAuthorizedWritingData('/writing-exercises');
+}
 
-  if (!response.ok) {
-    throw new Error(`Lỗi HTTP: ${response.status}`);
-  }
-
-  return response.json();
+export function getWritingExerciseById(id) {
+  return getAuthorizedWritingData(`/writing-exercises/${id}`);
 }
 

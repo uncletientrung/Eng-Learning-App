@@ -2,6 +2,7 @@ import {useParams, useSearchParams} from "react-router-dom";
 import ReadingExam from "../../components/sections/reading/reading-test/ReadingExam.jsx";
 import PartSelectionPage from "../../components/sections/PartSelectionPage.jsx";
 import {useEffect, useState} from "react";
+import { getAccessToken } from "../../services/authApi";
 
 const ReadingExamPage = () =>{
     const [ReadingTest, setReadingTest] = useState(null);
@@ -13,7 +14,7 @@ const ReadingExamPage = () =>{
     const attemptId = sp.get("attemptId");
     useEffect(() => {
         const fetchdata = async () => {
-            const token = sessionStorage.getItem("accessToken");
+            const token = getAccessToken();
             const response = await fetch(`http://localhost:5167/api/reading-tests/${examid}`,{
                 headers:{Authorization: `Bearer ${token}`}
             });

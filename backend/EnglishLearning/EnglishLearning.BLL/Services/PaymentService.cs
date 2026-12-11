@@ -64,6 +64,10 @@ public sealed class PaymentService : IPaymentService
         if (overview is null)
             return null;
 
+        overview.PremiumExpiresAtUtc = MarkAsUtc(overview.PremiumExpiresAtUtc);
+        foreach (var order in overview.Orders)
+            MarkOrderDatesAsUtc(order);
+
         overview.AllowedSkills = overview.IsAdmin
             ? PremiumSkillCodes.All
             : overview.IsPremium
@@ -82,7 +86,10 @@ public sealed class PaymentService : IPaymentService
         if (normalizedStatus is not (null or PaymentOrder.PendingStatus or PaymentOrder.PaidStatus or PaymentOrder.RejectedStatus))
             throw new ArgumentException("Trạng thái đơn thanh toán không hợp lệ.");
 
-        return await _repository.GetAdminOrdersAsync(normalizedStatus, cancellationToken);
+        var orders = await _repository.GetAdminOrdersAsync(normalizedStatus, cancellationToken);
+        foreach (var order in orders)
+            MarkOrderDatesAsUtc(order);
+        return orders;
     }
 
     public async Task<List<AdminPaymentOrderDto>> GetUserOrdersForAdminAsync(
@@ -91,7 +98,10 @@ public sealed class PaymentService : IPaymentService
     {
         if (userId <= 0)
             throw new ArgumentException("ID người dùng không hợp lệ.");
-        return await _repository.GetUserOrdersForAdminAsync(userId, cancellationToken);
+        var orders = await _repository.GetUserOrdersForAdminAsync(userId, cancellationToken);
+        foreach (var order in orders)
+            MarkOrderDatesAsUtc(order);
+        return orders;
     }
 
     public async Task<PaymentOrderReviewResult> ReviewOrderAsync(
@@ -120,18 +130,36 @@ public sealed class PaymentService : IPaymentService
             cancellationToken);
     }
 
-    private static PaymentOrderDto ToDto(PaymentOrder order) => new()
+    private static PaymentOrderDto ToDto(PaymentOrder order)
     {
-        Id = order.Id,
-        PlanCode = order.PlanCode,
-        PlanName = order.PlanName,
-        Amount = order.Amount,
-        DurationDays = order.DurationDays,
-        TransferContent = order.TransferContent,
-        Status = order.Status,
-        CreatedAtUtc = order.CreatedAtUtc,
-        ExpiresAtUtc = order.CreatedAtUtc.AddMinutes(PaymentOrder.PaymentWindowMinutes),
-        PaidAtUtc = order.PaidAtUtc,
-        ReviewNote = order.ReviewNote
-    };
+        var dto = new PaymentOrderDto
+        {
+            Id = order.Id,
+            PlanCode = order.PlanCode,
+            PlanName = order.PlanName,
+            Amount = order.Amount,
+            DurationDays = order.DurationDays,
+            TransferContent = order.TransferContent,
+            Status = order.Status,
+            CreatedAtUtc = order.CreatedAtUtc,
+            ExpiresAtUtc = order.CreatedAtUtc.AddMinutes(PaymentOrder.PaymentWindowMinutes),
+            PaidAtUtc = order.PaidAtUtc,
+            ReviewNote = order.ReviewNote
+        };
+        MarkOrderDatesAsUtc(dto);
+        return dto;
+    }
+
+    private static void MarkOrderDatesAsUtc(PaymentOrderDto order)
+    {
+        order.CreatedAtUtc = MarkAsUtc(order.CreatedAtUtc);
+        order.ExpiresAtUtc = MarkAsUtc(order.ExpiresAtUtc);
+        order.PaidAtUtc = MarkAsUtc(order.PaidAtUtc);
+    }
+
+    private static DateTime MarkAsUtc(DateTime value) =>
+        DateTime.SpecifyKind(value, DateTimeKind.Utc);
+
+    private static DateTime? MarkAsUtc(DateTime? value) =>
+        value.HasValue ? MarkAsUtc(value.Value) : null;
 }

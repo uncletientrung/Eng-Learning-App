@@ -121,7 +121,7 @@ function FeatureList({ features, checkColor }) {
 
 function PaymentDetail({ label, value, onCopy, copied }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-[#e9e5dd] py-3 last:border-b-0">
+    <div className="flex items-center justify-between gap-3 border-b border-[#e9e5dd] py-2 last:border-b-0">
       <span className="text-[13px] font-semibold text-[#6b665e]">{label}</span>
       <div className="flex items-center gap-2 text-right">
         <span className="select-all text-[14px] font-extrabold text-[#171717]">{value}</span>
@@ -163,10 +163,12 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
   const [copyError, setCopyError] = useState('')
   const [now, setNow] = useState(0)
   const orderId = order?.id
-  const expiresAt = order?.expiresAtUtc ? new Date(order.expiresAtUtc).getTime() : null
-  const remainingSeconds = expiresAt === null || now === 0
+  const isPending = order?.status === 'PENDING'
+  const expiresAt = isPending && order?.expiresAtUtc ? new Date(order.expiresAtUtc).getTime() : null
+  const remainingSeconds = !isPending || expiresAt === null || now === 0
     ? null
     : Math.max(0, Math.ceil((expiresAt - now) / 1000))
+  const isExpired = order?.status === 'EXPIRED' || (isPending && remainingSeconds === 0)
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -179,7 +181,7 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
   }, [])
 
   useEffect(() => {
-    if (!orderId) return undefined
+    if (!orderId || !isPending) return undefined
 
     const updateClock = () => setNow(Date.now())
     const startTimer = window.setTimeout(updateClock, 0)
@@ -188,7 +190,7 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
       window.clearTimeout(startTimer)
       window.clearInterval(timer)
     }
-  }, [orderId])
+  }, [orderId, isPending])
 
   const copyValue = async (label, value) => {
     try {
@@ -215,9 +217,9 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
         if (event.target === event.currentTarget) event.currentTarget.close()
       }}
       aria-labelledby="payment-dialog-title"
-      className="fixed inset-0 m-auto max-h-[92dvh] w-[min(100%-24px,480px)] overflow-y-auto rounded-[26px] border-0 bg-white p-0 text-[#171717] shadow-[0_24px_80px_rgba(0,0,0,0.28)] backdrop:bg-black/55 backdrop:backdrop-blur-sm"
+      className="fixed inset-0 m-auto max-h-[92dvh] w-[min(100%-24px,800px)] overflow-y-auto rounded-[26px] border-0 bg-white p-0 text-[#171717] shadow-[0_24px_80px_rgba(0,0,0,0.28)] backdrop:bg-black/55 backdrop:backdrop-blur-sm"
     >
-      <div className="relative px-5 pb-5 pt-6 sm:px-7 sm:pb-6">
+      <div className="relative px-4 pb-4 pt-5 sm:px-6 sm:pb-5 sm:pt-6">
         <button
           type="button"
           onClick={() => dialogRef.current?.close()}
@@ -233,8 +235,10 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
         <h2 id="payment-dialog-title" className="mt-1 pr-10 font-baloo text-[21px] font-extrabold leading-tight sm:text-[23px]">
           {order?.planName || plan.name} · {order ? formatAmount(order.amount) : plan.price.trim()}
         </h2>
-        <p className="mt-3 text-center text-[14px] leading-6 text-[#6b665e]">
-          Mở app ngân hàng, quét QR, sau đó kiểm tra và nhập số tiền cùng nội dung đơn hàng bên dưới.
+        <p className="mt-2 text-center text-[14px] leading-5 text-[#6b665e]">
+          {isPending
+            ? 'Mở app ngân hàng, quét QR, sau đó nhập số tiền và nội dung chuyển khoản bên dưới.'
+            : 'Thông tin giao dịch và thanh toán của đơn hàng.'}
         </p>
 
         {loading && (
@@ -250,45 +254,78 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
             </button>
           </div>
         )}
-        {order && remainingSeconds !== 0 && (
+        {order && !isExpired && (
           <>
+            {order.status === 'PAID' && (
+              <p className="mt-3 rounded-xl bg-[#eaf7ed] px-3 py-2 text-center text-[13px] font-extrabold text-[#23643a]">
+                Đã thanh toán{order.paidAtUtc ? ` · ${formatDateTime(order.paidAtUtc)}` : ''}
+              </p>
+            )}
+            {order.status === 'REJECTED' && (
+              <div className="mt-3 rounded-xl bg-[#fff4f5] px-3 py-2 text-center text-[13px] font-extrabold text-[#a63240]">
+                <p className="m-0">Đơn đã bị từ chối</p>
+                {order.reviewNote && <p className="mb-0 mt-1 font-semibold">{order.reviewNote}</p>}
+              </div>
+            )}
             {remainingSeconds !== null && (
-              <p className="mt-4 rounded-xl bg-[#fff7e6] px-3 py-2 text-center text-[13px] font-extrabold text-[#795b19]">
+              <p className="mt-3 rounded-xl bg-[#fff7e6] px-3 py-2 text-center text-[13px] font-extrabold text-[#795b19]">
                 Hoàn tất thanh toán trong {Math.floor(remainingSeconds / 60)}:{String(remainingSeconds % 60).padStart(2, '0')}
               </p>
             )}
-            <div className="mx-auto mt-4 w-full max-w-[276px] overflow-hidden rounded-[20px] border-2 border-[#222] bg-white p-2 shadow-[0_10px_28px_rgba(0,0,0,0.10)]">
-              <img
-                src="/assets/qr-payment.jpg"
-                alt="Mã QR VietQR nhận thanh toán qua MB Bank"
-                className="block h-auto w-full rounded-[14px]"
-              />
-            </div>
-
-            <div className="mt-4 rounded-[18px] bg-[#faf9f6] px-4 py-1">
-              <PaymentDetail label="Số tài khoản" value="0352447642" onCopy={copyValue} copied={copiedLabel === 'Số tài khoản'} />
-              <PaymentDetail label="Ngân hàng" value="MBBank" onCopy={copyValue} copied={copiedLabel === 'Ngân hàng'} />
-              <PaymentDetail label="Chủ tài khoản" value="Nguyễn Tiến Trung" onCopy={copyValue} copied={copiedLabel === 'Chủ tài khoản'} />
-              <PaymentDetail label="Số tiền" value={formatAmount(order.amount)} onCopy={copyValue} copied={copiedLabel === 'Số tiền'} />
-              <div className="border-t border-dashed border-[#d9d3c8] py-3">
-                <PaymentDetail label="Nội dung chuyển khoản" value={order.transferContent} onCopy={copyValue} copied={copiedLabel === 'Nội dung chuyển khoản'} />
-                <p className="mt-1 text-[12px] font-bold leading-5 text-[#e84d42]">
-                  Nhập đúng mã đơn để admin đối soát giao dịch.
+            <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] sm:items-center">
+              <div className="flex flex-col items-center">
+                <div className="w-full max-w-[190px] overflow-hidden rounded-[18px] border-2 border-[#222] bg-white p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.10)] sm:max-w-[250px]">
+                  <img
+                    src="/assets/qr-payment.jpg"
+                    alt="Mã QR VietQR nhận thanh toán qua MB Bank"
+                    className="block h-auto w-full rounded-[14px]"
+                  />
+                </div>
+                <p className="mb-0 mt-2 text-center text-[11px] leading-4 text-[#777166]">
+                  QR điền sẵn tài khoản nhận tiền.
+                </p>
+              </div>
+              <div>
+                <div className="rounded-[18px] bg-[#faf9f6] px-3 py-1 sm:px-4">
+                  <div className="flex items-center justify-between gap-3 border-b border-[#e9e5dd] py-2">
+                    <span className="text-[13px] font-semibold text-[#6b665e]">Trạng thái</span>
+                    <span className={`rounded-full px-2.5 py-1 text-[12px] font-extrabold ${
+                      order.status === 'PAID'
+                        ? 'bg-[#eaf7ed] text-[#23643a]'
+                        : order.status === 'REJECTED'
+                          ? 'bg-[#fff4f5] text-[#a63240]'
+                          : 'bg-[#fff7e6] text-[#795b19]'
+                    }`}>
+                      {paymentStatusLabel(order.status)}
+                    </span>
+                  </div>
+                  <PaymentDetail label="Số tài khoản" value="0352447642" onCopy={copyValue} copied={copiedLabel === 'Số tài khoản'} />
+                  <PaymentDetail label="Ngân hàng" value="MBBank" onCopy={copyValue} copied={copiedLabel === 'Ngân hàng'} />
+                  <PaymentDetail label="Chủ tài khoản" value="Nguyễn Tiến Trung" onCopy={copyValue} copied={copiedLabel === 'Chủ tài khoản'} />
+                  <PaymentDetail label="Số tiền" value={formatAmount(order.amount)} onCopy={copyValue} copied={copiedLabel === 'Số tiền'} />
+                  <div className="border-t border-dashed border-[#d9d3c8] py-2">
+                    <PaymentDetail label="Nội dung chuyển khoản" value={order.transferContent} onCopy={copyValue} copied={copiedLabel === 'Nội dung chuyển khoản'} />
+                    <p className="mb-0 mt-1 text-[11px] font-bold leading-4 text-[#e84d42]">
+                      Nhập đúng mã đơn để admin đối soát.
+                    </p>
+                  </div>
+                </div>
+                <p className="mb-0 mt-2 text-center text-[11px] leading-4 text-[#777166]">
+                  {order.status === 'PENDING'
+                    ? `Đơn #${order.id} chờ xác nhận sau khi admin đối chiếu giao dịch.`
+                    : `Mã đơn #${order.id} · ${paymentStatusLabel(order.status)}.`}
                 </p>
               </div>
             </div>
-            <p className="mt-4 rounded-xl bg-[#fff7e6] px-3 py-2 text-center text-[12px] leading-5 text-[#795b19]">
-              QR điền sẵn tài khoản nhận tiền. Vui lòng tự kiểm tra đúng số tài khoản, nhập số tiền và mã đơn ở trên.
-            </p>
-            <p className="mt-3 text-center text-[12px] leading-5 text-[#777166]">
-              Đơn #{order.id} đang chờ thanh toán. Sau khi chuyển khoản, admin sẽ đối chiếu sao kê và xác nhận thủ công.
-            </p>
           </>
         )}
-        {order && remainingSeconds === 0 && (
-          <p role="status" className="mt-5 rounded-2xl bg-[#fff4f5] p-5 text-center text-sm font-bold text-[#a63240]">
-            Đơn thanh toán đã hết hạn sau 10 phút. Đơn đã được xóa khỏi lịch sử; vui lòng chọn gói để tạo đơn mới.
-          </p>
+        {order && isExpired && (
+          <div role="status" className="mt-5 rounded-2xl bg-[#fff4f5] p-5 text-center text-sm font-bold text-[#a63240]">
+            <p className="m-0">Trạng thái: Hết hạn</p>
+            <p className="mb-0 mt-2">
+              Đơn thanh toán đã hết hạn sau 10 phút và không thể sử dụng lại mã chuyển khoản. Vui lòng chọn gói để tạo đơn mới.
+            </p>
+          </div>
         )}
 
         {copyError && (
@@ -410,6 +447,7 @@ function PremiumPage() {
     loading: false,
     error: '',
   })
+  const [loadingOrderId, setLoadingOrderId] = useState(null)
   const overviewLoading = isAuthenticated &&
     (overviewState.userId !== currentUserId || overviewState.loading)
   const overview = overviewState.data
@@ -475,6 +513,42 @@ function PremiumPage() {
     orderRequestId.current += 1
     creatingOrder.current = false
     setPaymentState(null)
+  }
+
+  async function showOrderDetails(order) {
+    setLoadingOrderId(order.id)
+    try {
+      const data = await getMyPaymentOverview()
+      setOverviewState({ userId: currentUserId, data, loading: false, error: '' })
+      const latestOrder = data.orders?.find((item) => item.id === order.id)
+      const detailOrder = latestOrder || (order.status === 'PENDING' ? { ...order, status: 'EXPIRED' } : null)
+
+      if (!detailOrder) {
+        setOverviewState({
+          userId: currentUserId,
+          data,
+          loading: false,
+          error: 'Không tìm thấy giao dịch này trong lịch sử thanh toán.',
+        })
+        return
+      }
+
+      setPaymentState({
+        plan: { code: detailOrder.planCode, name: detailOrder.planName, price: formatAmount(detailOrder.amount) },
+        order: detailOrder,
+        loading: false,
+        error: '',
+      })
+    } catch (error) {
+      setOverviewState((previous) => ({
+        ...previous,
+        userId: currentUserId,
+        loading: false,
+        error: error.message,
+      }))
+    } finally {
+      setLoadingOrderId(null)
+    }
   }
 
   return (
@@ -551,7 +625,7 @@ function PremiumPage() {
                 ) : overview?.orders?.length ? (
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-left text-xs [&_th]:whitespace-nowrap [&_th]:bg-[#f1f3f7] [&_th]:px-3 [&_th]:py-2 [&_th]:font-black [&_td]:border-t [&_td]:border-[#e4e7ed] [&_td]:px-3 [&_td]:py-2.5">
-                      <thead><tr><th>Mã đơn</th><th>Gói</th><th>Số tiền</th><th>Ngày tạo</th><th>Trạng thái</th></tr></thead>
+                      <thead><tr><th>Mã đơn</th><th>Gói</th><th>Số tiền</th><th>Ngày tạo</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead>
                       <tbody>
                         {overview.orders.slice(0, 10).map((order) => (
                           <tr key={order.id}>
@@ -560,6 +634,16 @@ function PremiumPage() {
                             <td className="whitespace-nowrap font-bold">{formatAmount(order.amount)}</td>
                             <td className="whitespace-nowrap">{formatDateTime(order.createdAtUtc)}</td>
                             <td>{paymentStatusLabel(order.status)}</td>
+                            <td>
+                              <button
+                                type="button"
+                                onClick={() => showOrderDetails(order)}
+                                disabled={loadingOrderId !== null}
+                                className="whitespace-nowrap rounded-lg border-2 border-[#111] bg-[#ffe08a] px-3 py-1.5 font-bold text-[#111] transition-colors hover:bg-[#ffcf4d]"
+                              >
+                                {loadingOrderId === order.id ? 'Đang tải...' : 'Xem chi tiết'}
+                              </button>
+                            </td>
                           </tr>
                         ))}
                       </tbody>

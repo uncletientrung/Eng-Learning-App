@@ -1,4 +1,5 @@
 import ReadingExamContent from "./ReadingExamContent.jsx";
+import { getCurrentUser } from "../../../../services/authApi";
 
 const ReadingExam = ({ ReadingTest, part, mode, attemptId}) => {
 
@@ -8,7 +9,7 @@ const ReadingExam = ({ ReadingTest, part, mode, attemptId}) => {
     const reviewMode = mode === "review";
     let user;
     try {
-        user = JSON.parse(sessionStorage.getItem("authUser") || "null");
+        user = getCurrentUser();
     } catch {
         user = null;
     }

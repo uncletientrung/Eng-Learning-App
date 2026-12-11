@@ -1,11 +1,12 @@
 import ListeningExamContent from "./ListeningExamContent.jsx";
+import { getCurrentUser } from "../../services/authApi";
 
 const ListeningExam = ({ ListeningTest, mode, part }) => {
     if (ListeningTest?.id == null || !Array.isArray(ListeningTest.listeningExercises))
     {
         return <div>Đang tải đề...</div>;
     }
-    const user = JSON.parse(sessionStorage.getItem("authUser") || "null");
+    const user = getCurrentUser();
     const userId = user?.userId ?? user?.id;
     if (userId == null) {
         return <div>Vui lòng đăng nhập để làm bài.</div>;

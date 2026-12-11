@@ -1,10 +1,10 @@
+import { getAccessToken } from "./authApi";
+
 const BASE = (
     import.meta.env.VITE_BACKEND_ENDPOINT || "http://localhost:5167"
 ).replace(/\/+$/, "");
 
 // Gửi JWT cho các API backend, giữ nguyên URL và payload.
-const token = sessionStorage.getItem("accessToken");
-
 const responseError = async (response, message) => {
   const text = await response.text();
   let detail = text;
@@ -31,7 +31,7 @@ export const getListeningTests = async (signal) => {
       {
           signal,
           headers: {
-              authorization: `Bearer ${token}`,
+              authorization: `Bearer ${getAccessToken()}`,
           }
       }
   );
@@ -50,7 +50,7 @@ export const getListeningTest = async (testId) => {
       `${BASE}/api/listening-tests/${testId}`,
       {
           headers:{
-              authorization:`Bearer ${token}`
+              authorization:`Bearer ${getAccessToken()}`
           }
       }
   );
@@ -69,7 +69,7 @@ export const createListeningTest = async (payload) => {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-        authorization:`Bearer ${token}`
+        authorization:`Bearer ${getAccessToken()}`
     },
     body: JSON.stringify(payload)
   });
@@ -90,7 +90,7 @@ export const updateListeningTest = async (testId, payload) => {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-            authorization:`Bearer ${token}`
+            authorization:`Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(payload)
       }
@@ -112,7 +112,7 @@ export const deleteListeningTest = async (testId) => {
       {
         method: "DELETE",
           headers: {
-            authorization:`Bearer ${token}`
+            authorization:`Bearer ${getAccessToken()}`
           }
       }
   );
@@ -133,7 +133,7 @@ export const getListeningExercises = async (testId) => {
       `${BASE}/api/listening-tests/${testId}/listening-exercises`,
       {
           headers:{
-              authorization:`Bearer ${token}`
+              authorization:`Bearer ${getAccessToken()}`
           }
       }
   );
@@ -152,7 +152,7 @@ export const getListeningExercise = async (testId, exerciseId) => {
       `${BASE}/api/listening-tests/${testId}/listening-exercises/${exerciseId}`,
       {
           headers: {
-              authorization: `Bearer ${token}`
+              authorization: `Bearer ${getAccessToken()}`
           }
       }
   );
@@ -173,7 +173,7 @@ export const createListeningExercise = async (testId, payload) => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-            authorization:`Bearer ${token}`
+            authorization:`Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({
           ...payload,
@@ -202,7 +202,7 @@ export const updateListeningExercise = async (
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-            authorization:`Bearer ${token}`
+            authorization:`Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(payload)
       }
@@ -224,7 +224,7 @@ export const deleteListeningExercise = async (testId, exerciseId) => {
       {
         method: "DELETE",
           headers: {
-            authorization:`Bearer ${token}`
+            authorization:`Bearer ${getAccessToken()}`
           }
       }
   );
@@ -246,7 +246,7 @@ export const getListeningQuestions = async (exerciseId, signal) => {
       {
         signal: signal,
           headers: {
-            authorization:`Bearer ${token}`
+            authorization:`Bearer ${getAccessToken()}`
           }
       }
   );
@@ -265,7 +265,7 @@ export const getListeningQuestion = async (exerciseId, questionId) => {
       `${BASE}/api/listening-exercises/${exerciseId}/listening-questions/${questionId}`,
       {
           headers: {
-              authorization:`Bearer ${token}`
+              authorization:`Bearer ${getAccessToken()}`
           }
       }
   );
@@ -286,7 +286,7 @@ export const createListeningQuestion = async (exerciseId, payload) => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-            authorization:`Bearer ${token}`
+            authorization:`Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({
           ...payload,
@@ -315,7 +315,7 @@ export const updateListeningQuestion = async (
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-            authorization:`Bearer ${token}`
+            authorization:`Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({
           ...payload,
@@ -341,7 +341,7 @@ export const deleteListeningQuestion = async (exerciseId, questionId) => {
       {
         method: "DELETE",
           headers: {
-            authorization:`Bearer ${token}`
+            authorization:`Bearer ${getAccessToken()}`
           }
       }
   );
@@ -362,7 +362,7 @@ export const getListeningOptions = async (questionId) => {
       `${BASE}/api/listening-questions/${questionId}/listening-question-options`,
       {
           headers: {
-              authorization: `Bearer ${token}`
+              authorization: `Bearer ${getAccessToken()}`
           }
       }
   );
@@ -381,7 +381,7 @@ export const getListeningOption = async (questionId, optionId) => {
       `${BASE}/api/listening-questions/${questionId}/listening-question-options/${optionId}`,
       {
           headers: {
-              authorization: `Bearer ${token}`
+              authorization: `Bearer ${getAccessToken()}`
           }
       }
   );
@@ -402,7 +402,7 @@ export const createListeningOption = async (questionId, payload) => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-            authorization:`Bearer ${token}`
+            authorization:`Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(
             (Array.isArray(payload) ? payload : [payload]).map(option => ({
@@ -433,7 +433,7 @@ export const updateListeningOption = async (
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-            authorization:`Bearer ${token}`
+            authorization:`Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(payload)
       }
@@ -455,7 +455,7 @@ export const deleteListeningOption = async (questionId, optionId) => {
       {
         method: "DELETE",
           headers: {
-            authorization:`Bearer ${token}`
+            authorization:`Bearer ${getAccessToken()}`
           }
       }
   );
@@ -476,7 +476,7 @@ export const getListeningFillBlankAnswers = async (questionId) => {
       `${BASE}/api/listening-questions/${questionId}/listening-fill-blank`,
       {
           headers: {
-              authorization: `Bearer ${token}`
+              authorization: `Bearer ${getAccessToken()}`
           }
       }
   );
@@ -495,7 +495,7 @@ export const getListeningFillBlankAnswer = async (questionId, answerId) => {
       `${BASE}/api/listening-questions/${questionId}/listening-fill-blank/${answerId}`,
       {
           headers: {
-              authorization: `Bearer ${token}`
+              authorization: `Bearer ${getAccessToken()}`
           }
       }
   );
@@ -516,7 +516,7 @@ export const createListeningFillBlankAnswer = async (payload) => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-            authorization:`Bearer ${token}`
+            authorization:`Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(payload)
       }
@@ -542,7 +542,7 @@ export const updateListeningFillBlankAnswer = async (
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-            authorization:`Bearer ${token}`
+            authorization:`Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(payload)
       }
@@ -567,7 +567,7 @@ export const deleteListeningFillBlankAnswer = async (
       {
         method: "DELETE",
           headers: {
-            authorization:`Bearer ${token}`
+            authorization:`Bearer ${getAccessToken()}`
           }
       }
   );
@@ -610,13 +610,13 @@ export const uploadListeningAudio = async (file) => {
 
 //load dữ liệu bài thi listening
 export const getListeningQuestionsTest = async (exercises, signal) => {
-    const token = sessionStorage.getItem("accessToken");
+    const token = getAccessToken();
     const results = await Promise.all(
         exercises.map(async exercise => {
             const response = await fetch(
                 `${BASE}/api/listening-exercises/${exercise.id}/listening-questions`, {
                     signal,
-                    headers: token ? { Authorization: `Bearer ${token}` } : {}
+                    headers: token ? { Authorization: `Bearer ${getAccessToken()}` } : {}
                 }
             );
             if (!response.ok) {
@@ -639,7 +639,7 @@ export const submitTest = async (userId,Payload) =>{
             method: 'POST',
             headers: {
                 "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`
+                Authorization: `Bearer ${getAccessToken()}`
             }    ,
             body: JSON.stringify(Payload)
         }

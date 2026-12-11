@@ -8,11 +8,12 @@ import ListeningResultMascot from './ListeningResultMascot';
 import {useNavigate, useParams} from "react-router-dom";
 import {useEffect, useState} from "react";
 import ResultHero from "../../reading/Result/ResultHero.jsx";
+import { getCurrentUser } from "../../../../services/authApi";
 
 const ListeningResultPage = () => {
     const navigate = useNavigate();
     const {submissionid} = useParams();
-    const user = JSON.parse(sessionStorage.getItem('authUser'));
+    const user = getCurrentUser();
     const userid= user.userId;
     const [attempts, setAttempts] = useState(null);
     const onRetry = () =>{

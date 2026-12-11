@@ -2,6 +2,32 @@ import API_URL from "../constant/apiConfig";
 
 const ACCESS_TOKEN_KEY = "accessToken";
 const USER_KEY = "authUser";
+const AUTH_STORAGE_MIGRATED_KEY = "authStorageMigrated";
+
+function migrateLegacyAuthStorage() {
+  if (localStorage.getItem(AUTH_STORAGE_MIGRATED_KEY) === "true") {
+    sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+    sessionStorage.removeItem(USER_KEY);
+    return;
+  }
+
+  const legacyToken = sessionStorage.getItem(ACCESS_TOKEN_KEY);
+  const legacyUser = sessionStorage.getItem(USER_KEY);
+
+  if (!localStorage.getItem(ACCESS_TOKEN_KEY) && legacyToken) {
+    localStorage.setItem(ACCESS_TOKEN_KEY, legacyToken);
+  }
+  if (!localStorage.getItem(USER_KEY) && legacyUser) {
+    localStorage.setItem(USER_KEY, legacyUser);
+  }
+
+  sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+  sessionStorage.removeItem(USER_KEY);
+  localStorage.setItem(AUTH_STORAGE_MIGRATED_KEY, "true");
+}
+
+migrateLegacyAuthStorage();
+
 export async function Register(fullname,email,password) {
 
   const response = await fetch(`${API_URL}/auth/register`, {
@@ -26,8 +52,8 @@ export async function GoogleLogin(){
       }
       )
   const data = await response.json();
-  sessionStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken);
-  sessionStorage.setItem(USER_KEY, JSON.stringify(data.user));
+  localStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken);
+  localStorage.setItem(USER_KEY, JSON.stringify(data.user));
   window.dispatchEvent(new Event("auth-changed"));
   return data;
 }
@@ -50,24 +76,26 @@ export async function login(email, password) {
     throw new Error("Phản hồi đăng nhập không có access token.");
   }
 
-  sessionStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken);
-  sessionStorage.setItem(USER_KEY, JSON.stringify(data.user));
+  localStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken);
+  localStorage.setItem(USER_KEY, JSON.stringify(data.user));
   window.dispatchEvent(new Event("auth-changed"));
   return data;
 }
 
 export function getAccessToken() {
-  return sessionStorage.getItem(ACCESS_TOKEN_KEY);
+  return localStorage.getItem(ACCESS_TOKEN_KEY);
 }
 
 export function logout() {
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
   sessionStorage.removeItem(ACCESS_TOKEN_KEY);
   sessionStorage.removeItem(USER_KEY);
   window.dispatchEvent(new Event("auth-changed"));
 }
 
 export function getCurrentUser() {
-  try { return JSON.parse(sessionStorage.getItem(USER_KEY) || "null"); }
+  try { return JSON.parse(localStorage.getItem(USER_KEY) || "null"); }
   catch { return null; }
 }
 
@@ -86,9 +114,19 @@ export function getAuthenticatedToken() {
 
 export function subscribeAuth(callback) {
   window.addEventListener("auth-changed", callback);
-  window.addEventListener("storage", callback);
+  const handleStorage = (event) => {
+    if (event.storageArea !== localStorage) return;
+    if (event.key === null || (event.key === ACCESS_TOKEN_KEY && event.newValue === null)) {
+      sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+      sessionStorage.removeItem(USER_KEY);
+    }
+    if (event.key === null || event.key === ACCESS_TOKEN_KEY || event.key === USER_KEY) {
+      callback();
+    }
+  };
+  window.addEventListener("storage", handleStorage);
   return () => {
     window.removeEventListener("auth-changed", callback);
-    window.removeEventListener("storage", callback);
+    window.removeEventListener("storage", handleStorage);
   };
 }

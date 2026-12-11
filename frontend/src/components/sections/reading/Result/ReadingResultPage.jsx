@@ -5,6 +5,7 @@ import ScoreCard from "../../../ui/ScoreCard.jsx";
 import QuestionTypeTable from "../../QuestionTypeTable.jsx";
 import {useNavigate, useParams, useSearchParams} from "react-router-dom";
 import {useEffect, useState} from "react";
+import { getAccessToken } from "../../../../services/authApi";
 
 const ReadingResultPage = ({
                                score = { correct: 0, wrong: 3, skipped: 37, total: 40, band: 1.0 },
@@ -79,7 +80,7 @@ const ReadingResultPage = ({
     };
 
     useEffect(() => {
-        const token = sessionStorage.getItem("accessToken");
+        const token = getAccessToken();
         const fetchdata = async () => {
             const response = await fetch(`http://localhost:5167/api/users/1/reading-attempts/${submissionid}`,
                 {

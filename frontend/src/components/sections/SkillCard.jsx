@@ -38,7 +38,7 @@ function SkillCard({ skill, locked, EventOnClick, onMouseEnter, onMouseLeave }) 
           <g transform="translate(0 70)">
             <image href={skill.image} width="240" height="430" preserveAspectRatio="none" clipPath={`url(#${mascotClipId})`} opacity={locked ? 0.75 : 1} />
           </g>
-          <foreignObject x="18" y="26" width="48" height="48">
+          <foreignObject x="18" y="35" width="48" height="48">
             <div className="flex h-full w-full items-center justify-center rounded-[10px] bg-white/90 text-slate-600 shadow-sm">
               <Icon size={28} strokeWidth={1.8} />
             </div>

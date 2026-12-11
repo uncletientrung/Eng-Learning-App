@@ -9,6 +9,7 @@ import EmptyAnswerDialog from "./EmptyAnswerDialog.jsx";
 import ResetDraftDialog from "../ResetDraftDialog.jsx";
 import { gradeReading } from "../../../../utils/readingGrader.js";
 import ExamHeader from "./ExamHeader.jsx";
+import { getAccessToken } from "../../../../services/authApi";
 const EXAM_DURATION = 60 * 60;
 const BASE = (import.meta.env.VITE_BACKEND_ENDPOINT || "http://localhost:5167").replace(/\/+$/, "");
 
@@ -119,7 +120,7 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
                 userReadingAnswers: readingAnswers
             };
 
-            const token = sessionStorage.getItem("accessToken");
+            const token = getAccessToken();
             const response = await fetch(
                 `${BASE}/api/users/${userId}/reading-attempts`,
                 {
@@ -162,7 +163,7 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
         let active = true;
         const fetchData = async () => {
             try {
-                const token = sessionStorage.getItem("accessToken");
+                const token = getAccessToken();
                 const exercises = part == null
                     ? ReadingTest.readingExercises
                     : ReadingTest.readingExercises.filter(e => String(e.passage) === String(part));
@@ -193,7 +194,7 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
         if (!reviewMode || !attemptId) return;
 
         const fetchReview = async () => {
-            const token = sessionStorage.getItem("accessToken");
+            const token = getAccessToken();
 
             const response = await fetch(
                 `${BASE}/api/users/${userId}/reading-attempts/${attemptId}`,

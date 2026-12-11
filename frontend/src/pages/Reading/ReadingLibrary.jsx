@@ -6,6 +6,7 @@ import Pagination from '../../components/layout/Pagination.jsx';
 
 import {Link} from "react-router-dom";
 import {useEffect, useState} from "react";
+import { getAccessToken } from "../../services/authApi";
 
 const ReadingLibrary = () => {
     const [readingtests, setReadingtests] = useState([]);
@@ -15,7 +16,7 @@ const ReadingLibrary = () => {
     const pageSize = 6; // Mỗi trang 6 bài Reading
     useEffect(() => {
        const fetchdata = async () =>{
-           const token = sessionStorage.getItem("accessToken");
+           const token = getAccessToken();
            const response = await fetch("http://localhost:5167/api/reading-tests",
                {
                    headers:{

@@ -62,39 +62,15 @@ async function authorizedAudioRequest(path) {
 }
 
 export async function getSpeakingExercises() {
-  const response = await fetch(
-    `${API_URL}/speaking-exercises`
-  );
-
-  if (!response.ok) {
-    throw new Error(`Lỗi HTTP: ${response.status}`);
-  }
-
-  return response.json();
+  return authorizedRequest('/speaking-exercises');
 }
 
 export async function getSpeakingExercisesWithQuestions() {
-  const response = await fetch(
-    `${API_URL}/speaking-exercises/with-questions`
-  );
-
-  if (!response.ok) {
-    throw new Error(`Lỗi HTTP: ${response.status}`);
-  }
-
-  return response.json();
+  return authorizedRequest('/speaking-exercises/with-questions');
 }
 
 export async function getSpeakingExerciseById(id) {
-  const response = await fetch(
-    `${API_URL}/speaking-exercises/${id}`
-  );
-
-  if (!response.ok) {
-    throw new Error(`Lỗi HTTP: ${response.status}`);
-  }
-
-  return response.json();
+  return authorizedRequest(`/speaking-exercises/${id}`);
 }
 
 export function createSpeakingAttempt(exerciseId, startNewAttempt = false) {

@@ -123,6 +123,35 @@ public sealed class PaymentServiceTests
     }
 
     [Fact]
+    public async Task GetMyOverviewAsync_MarksPersistedPaymentTimesAsUtc()
+    {
+        var createdAt = new DateTime(2026, 12, 11, 17, 32, 0, DateTimeKind.Unspecified);
+        _repository
+            .Setup(repository => repository.GetUserOverviewAsync(12, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserPaymentOverviewDto
+            {
+                PremiumExpiresAtUtc = createdAt.AddDays(30),
+                Orders =
+                [
+                    new PaymentOrderDto
+                    {
+                        CreatedAtUtc = createdAt,
+                        ExpiresAtUtc = createdAt.AddMinutes(10),
+                        PaidAtUtc = createdAt.AddMinutes(5)
+                    }
+                ]
+            });
+
+        var overview = await _service.GetMyOverviewAsync(12, CancellationToken.None);
+
+        Assert.NotNull(overview);
+        Assert.Equal(DateTimeKind.Utc, overview.PremiumExpiresAtUtc?.Kind);
+        Assert.Equal(DateTimeKind.Utc, overview.Orders[0].CreatedAtUtc.Kind);
+        Assert.Equal(DateTimeKind.Utc, overview.Orders[0].ExpiresAtUtc.Kind);
+        Assert.Equal(DateTimeKind.Utc, overview.Orders[0].PaidAtUtc?.Kind);
+    }
+
+    [Fact]
     public async Task GetMyOverviewAsync_DoesNotGrantSkillsWhenPremiumIsInactive()
     {
         _repository

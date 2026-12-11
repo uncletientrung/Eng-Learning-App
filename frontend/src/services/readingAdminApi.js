@@ -1,9 +1,11 @@
 
+import { getAccessToken } from "./authApi";
+
 // ================= READING TEST =================
 
 // Lấy tất cả Reading Test
 export const getReadingTests = async () => {
-    const token = sessionStorage.getItem("accessToken");
+    const token = getAccessToken();
     const response = await fetch("http://localhost:5167/api/reading-tests",
         {
             headers: {
@@ -21,7 +23,7 @@ export const getReadingTests = async () => {
 
 // Lấy Reading Test theo ID
 export const getReadingTest = async (testId) => {
-    const token = sessionStorage.getItem("accessToken");
+    const token = getAccessToken();
     const response = await fetch(`http://localhost:5167/api/reading-tests/${testId}`,
         {
             headers: {
@@ -39,7 +41,7 @@ export const getReadingTest = async (testId) => {
 
 // Thêm Reading Test
 export const createReadingTest = async (payload) => {
-    const token = sessionStorage.getItem("accessToken");
+    const token = getAccessToken();
     const response = await fetch("http://localhost:5167/api/reading-tests", {
         method: "POST",
         headers: {
@@ -59,7 +61,7 @@ export const createReadingTest = async (payload) => {
 
 // Cập nhật Reading Test
 export const updateReadingTest = async (testId, payload) => {
-    const token = sessionStorage.getItem("accessToken");
+    const token = getAccessToken();
     const response = await fetch(`http://localhost:5167/api/reading-tests/${testId}`, {
         method: "PUT",
         headers: {
@@ -81,7 +83,7 @@ export const updateReadingTest = async (testId, payload) => {
 
 // Xóa Reading Test
 export const deleteReadingTest = async (testId) => {
-    const token = sessionStorage.getItem("accessToken");
+    const token = getAccessToken();
     const response = await fetch(`http://localhost:5167/api/reading-tests/${testId}`, {
         method: "DELETE",
         headers: {
@@ -99,7 +101,7 @@ export const deleteReadingTest = async (testId) => {
 
 // ================= READING EXERCISE =================
 export const getReadingExercises = async (testId) => {
-    const token = sessionStorage.getItem("accessToken");
+    const token = getAccessToken();
     const response = await fetch(
         `http://localhost:5167/api/reading-tests/${testId}/reading-exercises`
         ,
@@ -117,7 +119,7 @@ export const getReadingExercises = async (testId) => {
     return data;
 };
 export const getReadingExercise = async (testId,exerciseId) => {
-    const token = sessionStorage.getItem("accessToken");
+    const token = getAccessToken();
     const response = await fetch(
         `http://localhost:5167/api/reading-tests/${testId}/reading-exercises/${exerciseId}`,
         {
@@ -137,7 +139,7 @@ export const getReadingExercise = async (testId,exerciseId) => {
 
 // Thêm Reading Exercise
 export const createReadingExercise = async (testId, payload) => {
-    const token = sessionStorage.getItem("accessToken");
+    const token = getAccessToken();
     const response = await fetch(`http://localhost:5167/api/reading-tests/${testId}/reading-exercises`, {
         method: "POST",
         headers: {
@@ -158,7 +160,7 @@ export const createReadingExercise = async (testId, payload) => {
     return data;
 };
 export const updateReadingExercise = async (testid,exerciseid, payload) => {
-    const token = sessionStorage.getItem("accessToken");
+    const token = getAccessToken();
     const response = await fetch(
         `http://localhost:5167/api/reading-tests/${testid}/reading-exercises/${exerciseid}`,
         {
@@ -184,7 +186,7 @@ export const updateReadingExercise = async (testid,exerciseid, payload) => {
 
 // Lấy danh sách Question thuộc Exercise
 export const getReadingQuestions = async (exerciseId, signal) => {
-    const token = sessionStorage.getItem("accessToken");
+    const token = getAccessToken();
     const response = await fetch(`http://localhost:5167/api/reading-exercises/${exerciseId}/reading-questions`, {
         signal: signal,
         headers:{
@@ -202,7 +204,7 @@ export const getReadingQuestions = async (exerciseId, signal) => {
 
 // Thêm Reading Question
 export const createReadingQuestion = async (exerciseId, payload) => {
-    const token = sessionStorage.getItem("accessToken");
+    const token = getAccessToken();
     const response = await fetch(`http://localhost:5167/api/reading-exercises/${exerciseId}/reading-questions`, {
         method: "POST",
         headers: {
@@ -228,7 +230,7 @@ export const createReadingQuestion = async (exerciseId, payload) => {
 
 
 export const updateReadingQuestion = async (exerciseId,optionid, payload) => {
-    const token = sessionStorage.getItem("accessToken");
+    const token = getAccessToken();
     const response = await fetch(`http://localhost:5167/api/reading-exercises/${exerciseId}/reading-questions/${optionid}`, {
         method: "PUT",
         headers: {
@@ -242,7 +244,7 @@ export const updateReadingQuestion = async (exerciseId,optionid, payload) => {
     }
 }
 export const deleteReadingQuestion = async (exerciseId,questionid) => {
-    const token = sessionStorage.getItem("accessToken");
+    const token = getAccessToken();
     const response = await fetch(`http://localhost:5167/api/reading-exercises/${exerciseId}/reading-questions/${questionid}`, {
         method: "DELETE",
         headers: {
@@ -262,7 +264,7 @@ export const deleteReadingQuestion = async (exerciseId,questionid) => {
 
 // Thêm Fill Blank Answer
 export const createFillBlankAnswer = async (payload) => {
-    const token = sessionStorage.getItem("accessToken");
+    const token = getAccessToken();
     const response = await fetch(`http://localhost:5167/api/reading-questions/${payload.questionId}/reading-fill-blank`, {
         method: "POST",
         headers: {

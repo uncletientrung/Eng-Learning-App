@@ -6,6 +6,7 @@ import ReviewActionButtons from "../../components/sections/reading/Result/Review
 import ReviewQuestionCard from "../../components/sections/reading/Result/Review/ReviewQuestionCard";
 import {useEffect, useRef, useState} from "react";
 import {useParams, useSearchParams} from "react-router-dom";
+import { getAccessToken } from "../../services/authApi";
 
 const ReviewPage = ({
                         title = "Reading",
@@ -44,7 +45,7 @@ const ReviewPage = ({
     const band = calculateReadingBand(attempts?.correctAnswersNum,attempts?.totalQuestions)
     useEffect(() => {
         const fetchData = async () => {
-            const token = sessionStorage.getItem("accessToken");
+            const token = getAccessToken();
             const response = await fetch(`http://localhost:5167/api/users/1/reading-attempts/${submissionid}`,{
                 headers: {
                     Authorization: `Bearer ${token}`
