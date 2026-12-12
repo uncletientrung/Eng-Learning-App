@@ -1,3 +1,4 @@
+import Toast from "../../../ui/Toast";
 import { useEffect, useRef, useState} from 'react';
 import ReadingPanel from "./ReadingPanel.jsx";
 import TrueFalseNGQuestions from "./TrueFalseNGQuestions.jsx";
@@ -363,7 +364,7 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
     };
 
     if (loadError) {
-        return <div role="alert" className="min-h-screen flex items-center justify-center text-red-700">{loadError}</div>;
+        return <div role="alert" className="min-h-screen flex items-center justify-center text-red-700"><Toast message={loadError} type="error" />{loadError}</div>;
     }
     if (dataquestion == null || (!isRestored && !pendingDraft && !submittedRef.current)) {
         return <div className="min-h-screen flex items-center justify-center">Đang tải đề...</div>;
@@ -393,7 +394,7 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
                         disabled={!isRestored || !dataquestion?.length}
                     />
                     {(draftError || submitError) && (
-                        <div role="alert" className="shrink-0 rounded-xl border-2 border-[#1a1a12] bg-[#faf7ee] px-4 py-2 text-sm font-semibold text-red-700">
+                        <div role="alert" className="shrink-0 rounded-xl border-2 border-[#1a1a12] bg-[#faf7ee] px-4 py-2 text-sm font-semibold text-red-700"><Toast message={submitError || draftError} type="error" />
                             {submitError || draftError}
                         </div>
                     )}

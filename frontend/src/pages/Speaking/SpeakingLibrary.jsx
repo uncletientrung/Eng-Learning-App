@@ -1,3 +1,4 @@
+import Toast from "../../components/ui/Toast";
 import { useMemo, useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -346,7 +347,7 @@ function SpeakingLibrary() {
             </p>
           )}
           {openingError && !draftChoice && (
-            <p role="alert" className="py-2 text-sm font-bold text-red-700">
+            <p role="alert" className="py-2 text-sm font-bold text-red-700"><Toast message={openingError} type="error" />
               {openingError}
             </p>
           )}
@@ -355,7 +356,7 @@ function SpeakingLibrary() {
               Đang tải dữ liệu...
             </p>
           ) : error ? (
-            <p className="py-6 text-red-600">{error}</p>
+            <p className="py-6 text-red-600"><Toast message={error} type="error" />{error}</p>
           ) : practiceStatus !== 'ALL' && attemptStatusLoading ? (
             <p className="py-6 text-slate-500">
               {practiceStatus === 'PRACTICED'
@@ -363,7 +364,7 @@ function SpeakingLibrary() {
                 : 'Đang tải trạng thái bài luyện...'}
             </p>
           ) : practiceStatus !== 'ALL' && attemptStatusError ? (
-            <p className="py-6 text-red-600">{attemptStatusError}</p>
+            <p className="py-6 text-red-600"><Toast message={attemptStatusError} type="error" />{attemptStatusError}</p>
           ) : (
             <>
               {practiceStatus === 'PRACTICED' ? (
@@ -409,7 +410,7 @@ function SpeakingLibrary() {
                 Dữ liệu đã xóa không thể khôi phục.
               </p>
               {openingError && (
-                <p role="alert" className="mt-3 text-sm font-bold text-red-700">
+                <p role="alert" className="mt-3 text-sm font-bold text-red-700"><Toast message={openingError} type="error" />
                   {openingError}
                 </p>
               )}

@@ -1,3 +1,4 @@
+import Toast from "../ui/Toast";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { getAuthenticatedToken, subscribeAuth } from "../../services/authApi";
@@ -53,7 +54,7 @@ export default function RequireSubscription({ skill }) {
       <main className="grid min-h-screen place-items-center bg-slate-50 p-6">
         <section className="max-w-lg rounded-xl border border-red-200 bg-white p-6 text-center shadow-sm">
           <h1 className="text-xl font-bold text-slate-900">Không thể kiểm tra gói học</h1>
-          <p role="alert" className="mt-2 text-sm text-red-700">{accessState.message}</p>
+          <p role="alert" className="mt-2 text-sm text-red-700"><Toast message={accessState.message} type="error" />{accessState.message}</p>
           <button
             type="button"
             className="mt-5 rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white"

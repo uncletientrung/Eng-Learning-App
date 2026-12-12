@@ -1,3 +1,4 @@
+import Toast from "../../components/ui/Toast";
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Headphones, Search } from 'lucide-react';
@@ -94,7 +95,7 @@ export default function ListeningLibrary() {
                 {loading ? (
                     <p role="status" className="py-12 text-center text-sm text-slate-400">Đang tải đề Listening...</p>
                 ) : error ? (
-                    <p role="alert" className="py-12 text-center text-sm text-red-600">{error}</p>
+                    <p role="alert" className="py-12 text-center text-sm text-red-600"><Toast message={error} type="error" />{error}</p>
                 ) : filteredTests.length === 0 ? (
                     <p className="py-12 text-center text-sm text-slate-400">Không tìm thấy đề Listening phù hợp.</p>
                 ) : (

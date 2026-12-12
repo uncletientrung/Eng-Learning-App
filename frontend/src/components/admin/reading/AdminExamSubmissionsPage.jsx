@@ -1,3 +1,4 @@
+import Toast from "../../ui/Toast";
 import AdminSortHeader from "../AdminSortHeader";
 import useAdminTableSort from "../useAdminTableSort";
 import AdminPagination from "../AdminPagination";
@@ -69,7 +70,7 @@ function ResultDialog({ title, module, attemptId, onClose }) {
         </header>
         <div className="overflow-y-auto p-6">
           {loading ? <p role="status" className="py-10 text-center text-xs text-slate-500">Đang tải chi tiết...</p> : error ? (
-            <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}<button type="button" className={`${smallButton} ml-3`} onClick={() => { setLoading(true); setError(""); setDetail(null); setRetry(v => v + 1); }}>Thử lại</button></div>
+            <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700"><Toast message={error} type="error" />{error}<button type="button" className={`${smallButton} ml-3`} onClick={() => { setLoading(true); setError(""); setDetail(null); setRetry(v => v + 1); }}>Thử lại</button></div>
           ) : detail && (
             <>
               <div className="mb-5 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
@@ -207,7 +208,7 @@ function ExamSubmissionsContent({ module }) {
       </form>
       <section className="overflow-hidden rounded-2xl border border-[#e4e7ed] bg-white shadow-[0_7px_22px_#17203308]">
         {loading ? <div role="status" className="px-4 py-12 text-center text-xs text-slate-500">Đang tải bài nộp {title}...</div> : error ? (
-          <div role="alert" className="p-6 text-center text-xs text-red-700"><p>{error}</p><button type="button" onClick={() => { setLoading(true); setError(""); setRefresh(v => v + 1); }} className={`${smallButton} mt-3`}>Thử lại</button></div>
+          <div role="alert" className="p-6 text-center text-xs text-red-700"><Toast message={error} type="error" /><p>{error}</p><button type="button" onClick={() => { setLoading(true); setError(""); setRefresh(v => v + 1); }} className={`${smallButton} mt-3`}>Thử lại</button></div>
         ) : !rows.length ? (
           <div className="flex flex-col items-center px-4 py-12 text-xs text-[#6b7080]"><ClipboardList size={28} className="mb-3 text-slate-400"/><strong className="mb-1 text-[#1b1d22]">Không tìm thấy bài nộp {title}</strong>Thử đổi bộ lọc hoặc kiểm tra lại dữ liệu.</div>
         ) : (

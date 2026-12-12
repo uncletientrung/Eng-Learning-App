@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -136,7 +137,7 @@ export default function AdminGrammarLessonPage() {
     </div>
       <p className="mb-1 text-xs font-black uppercase tracking-[.16em] text-[#89909e]">{category?.name || "Grammar"}</p><AdminPageTitle title={isCreate ? "Thêm bài học" : "Chỉnh sửa bài học"} />
     </div>
-    {error && <div className="mb-3 shrink-0 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] p-3 text-sm text-[#a63240]" role="alert">{error}</div>}
+    {error && <div className="mb-3 shrink-0 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] p-3 text-sm text-[#a63240]" role="alert"><Toast message={error} type="error" />{error}</div>}
     {loading ? <div className="min-h-0 flex-1 rounded-2xl border border-[#e4e7ed] bg-white p-8 text-center text-sm text-[#737987]">Đang tải bài học…</div> : (lesson || isCreate) && <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className={`grid shrink-0 gap-3 rounded-2xl border border-[#e4e7ed] bg-white p-4 shadow-sm sm:grid-cols-[1fr_160px_200px] sm:p-5 [.is-dark_&]:border-[#2a2f39] [.is-dark_&]:bg-[#1f232b] ${isCreate ? "lg:grid-cols-[1fr_220px_140px_180px]" : ""}`}>
         <label className="grid gap-1.5 text-xs font-extrabold text-[#6b7080]">Tên bài học<input className={`${input} ${titleError ? "border-[#d64a56] focus:border-[#d64a56] focus:ring-[#d64a56]/15" : ""}`} value={title} onChange={(e) => { setTitle(e.target.value); setTitleError(""); }} maxLength={255} aria-invalid={Boolean(titleError)} aria-describedby={titleError ? "grammar-title-error" : undefined}/></label>

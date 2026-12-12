@@ -1,3 +1,4 @@
+import Toast from "../../../../components/ui/Toast";
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -124,7 +125,7 @@ function TypeChips({ questions }) {
 
 function RequestStatus({ request }) {
   if (request.loading) return <p className="h-loading" role="status"><LoaderCircle size={22} />Đang tải lịch sử...</p>;
-  return <div className="h-error" role="alert"><p>{request.error}</p><button type="button" onClick={request.retry}><RotateCcw size={16} />Thử lại</button></div>;
+  return <div className="h-error" role="alert"><Toast message={request.error} type="error" /><p>{request.error}</p><button type="button" onClick={request.retry}><RotateCcw size={16} />Thử lại</button></div>;
 }
 
 function StatsPanel({ attempts, skill, onOpen }) {

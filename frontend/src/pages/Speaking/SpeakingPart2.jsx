@@ -1,3 +1,4 @@
+import Toast from "../../components/ui/Toast";
 
 import { useEffect, useState, useCallback } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -232,7 +233,7 @@ export default function SpeakingPart2() {
   }
 
   if (errorMessage) {
-    return <div className="p-8 text-red-600">{errorMessage}</div>
+    return <div className="p-8 text-red-600"><Toast message={errorMessage} type="error" />{errorMessage}</div>
   }
 
   if (!speakingExercise) {
@@ -301,7 +302,7 @@ export default function SpeakingPart2() {
         />
 
         {(practiceError || speakingAttempt.attemptError || recorder.recordingError) && (
-          <div role="alert" className="-mt-5! w-fit max-w-[90%] rounded-xl border-2 border-red-700 bg-red-50 px-4 py-3 text-sm font-bold text-red-700">
+          <div role="alert" className="-mt-5! w-fit max-w-[90%] rounded-xl border-2 border-red-700 bg-red-50 px-4 py-3 text-sm font-bold text-red-700"><Toast message={practiceError || speakingAttempt.attemptError || recorder.recordingError} type="error" />
             <p>{practiceError || speakingAttempt.attemptError || recorder.recordingError}</p>
             {speakingAttempt.attemptError
               .toLowerCase()

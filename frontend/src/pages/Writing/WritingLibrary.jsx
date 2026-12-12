@@ -1,3 +1,4 @@
+import Toast from "../../components/ui/Toast";
 import { useMemo, useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -338,7 +339,7 @@ function WritingLibrary() {
             </p>
           )}
           {draftError && !draftChoice && (
-            <p role="alert" className="py-2 text-sm font-bold text-red-700">
+            <p role="alert" className="py-2 text-sm font-bold text-red-700"><Toast message={draftError} type="error" />
               {draftError}
             </p>
           )}
@@ -348,7 +349,7 @@ function WritingLibrary() {
               Đang tải dữ liệu...
             </p>
           ) : error ? (
-            <p className="py-6 text-red-600">{error}</p>
+            <p className="py-6 text-red-600"><Toast message={error} type="error" />{error}</p>
           ) : practiceStatus === 'PRACTICED' ? (
             <WritingHistoryList
               attempts={filteredHistory}
@@ -362,7 +363,7 @@ function WritingLibrary() {
           ) : practiceStatus === 'NOT_STARTED' && unattemptedLoading ? (
             <p className="py-6 text-slate-500">Đang tải trạng thái bài luyện...</p>
           ) : practiceStatus === 'NOT_STARTED' && unattemptedError ? (
-            <p className="py-6 text-red-600">{unattemptedError}</p>
+            <p className="py-6 text-red-600"><Toast message={unattemptedError} type="error" />{unattemptedError}</p>
           ) : (
             <>
               <WritingTestList
@@ -398,7 +399,7 @@ function WritingLibrary() {
                 từ bản nháp hoặc làm mới để xóa bản nháp hiện tại.
               </p>
               {draftError && (
-                <p role="alert" className="mt-3 text-sm font-bold text-red-700">
+                <p role="alert" className="mt-3 text-sm font-bold text-red-700"><Toast message={draftError} type="error" />
                   {draftError}
                 </p>
               )}

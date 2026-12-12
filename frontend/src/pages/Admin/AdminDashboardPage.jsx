@@ -1,3 +1,4 @@
+import Toast from "../../components/ui/Toast";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   BookOpen,
@@ -193,7 +194,7 @@ export default function AdminDashboardPage() {
   );
 
   if (!dashboard) {
-    return <div className="admin-dashboard-error" role="alert"><p>{error || "Không thể tải số liệu quản trị."}</p>{retryButton}</div>;
+    return <div className="admin-dashboard-error" role="alert"><Toast message={error || "Không thể tải số liệu quản trị."} type="error" /><p>{error || "Không thể tải số liệu quản trị."}</p>{retryButton}</div>;
   }
 
   const stats = [
@@ -220,7 +221,7 @@ export default function AdminDashboardPage() {
         ))}
       </section>
 
-      {error && <div className="admin-dashboard-error" role="alert"><p>{error}</p>{retryButton}</div>}
+      {error && <div className="admin-dashboard-error" role="alert"><Toast message={error} type="error" /><p>{error}</p>{retryButton}</div>}
 
       <section
         className="admin-dashboard-board"

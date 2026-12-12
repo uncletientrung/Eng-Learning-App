@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import AdminSortHeader from "../../../components/admin/AdminSortHeader";
 import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminPagination from "../../../components/admin/AdminPagination";
@@ -5,7 +6,6 @@ import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
-  CheckCircle2,
   Pencil,
   Plus,
   RefreshCw,
@@ -236,14 +236,10 @@ export default function AdminReadingExercisePage() {
         </div>
 
         {notice && (
-            <div role="status" className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700">
-              <CheckCircle2 size={16} /> {notice}
-            </div>
+            <Toast message={notice} onClose={() => setNotice("")} />
         )}
         {error && (
-            <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
-              {error}
-            </div>
+            <Toast message={error} type="error" onClose={() => setError("")} />
         )}
 
         <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -461,9 +457,7 @@ export default function AdminReadingExercisePage() {
                     </p>
                   </div>
                   {editError && (
-                      <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-xs text-red-600">
-                        {editError}
-                      </p>
+                      <Toast message={editError} type="error" onClose={() => setEditError("")} />
                   )}
                   <div className="flex justify-end gap-2">
                     <button
@@ -509,9 +503,7 @@ export default function AdminReadingExercisePage() {
                     </p>
                 )}
                 {deleteError && (
-                    <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-600">
-                      {deleteError}
-                    </p>
+                    <Toast message={deleteError} type="error" onClose={() => setDeleteError("")} />
                 )}
                 <div className="mt-6 flex justify-end gap-2">
                   <button

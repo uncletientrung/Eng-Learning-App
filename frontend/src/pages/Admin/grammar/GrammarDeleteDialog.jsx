@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Trash2, X } from "lucide-react";
 
@@ -60,7 +61,7 @@ export default function GrammarDeleteDialog({ target, details, busy, error, onCl
             {" "}Thao tác này không thể hoàn tác.
           </p>
         </div> : <p id="grammar-delete-description" className="m-0 text-sm leading-6 text-[#515866] [.is-dark_&]:text-[#c4c9d2]">Chỉ bài học này sẽ bị xóa. Thao tác này không thể hoàn tác.</p>}
-        {error && <p className="m-0 rounded-lg border border-[#f1c1c5] bg-[#fff4f5] px-3 py-2 text-sm text-[#a63240]" role="alert">{error}</p>}
+        {error && <Toast message={error} type="error" />}
       </div>
       <footer className="flex justify-end gap-2 border-t border-[#e9ecf1] bg-[#f7f8fa] px-5 py-4 [.is-dark_&]:border-[#343944] [.is-dark_&]:bg-[#171a20]">
         <button type="button" className="rounded-lg border border-[#dfe3ea] bg-white px-4 py-2.5 text-xs font-extrabold text-[#424956] hover:bg-[#f1f3f7] disabled:opacity-50 [.is-dark_&]:border-[#343944] [.is-dark_&]:bg-[#20242c] [.is-dark_&]:text-[#e5e7eb]" disabled={busy} onClick={requestClose}>Hủy</button>

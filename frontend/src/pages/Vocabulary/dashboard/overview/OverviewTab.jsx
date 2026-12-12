@@ -6,6 +6,7 @@ import DashboardCountdown from "./DashboardCountdown";
 import DashboardCalendar from "./DashboardCalendar";
 import DashboardSkills from "./DashboardSkills";
 import useVocabularyStreak from "./useVocabularyStreak";
+import Toast from "../../../../components/ui/Toast";
 
 const quotes = [
   "Hít thở sâu trước khi bắt đầu — bình tĩnh cũng là một kỹ năng.",
@@ -23,6 +24,7 @@ export default function OverviewTab({ preferences, onBandChange, onExamDateChang
     try { input.showPicker(); } catch { input.focus(); input.click(); }
   };
   return <div className="td-overview"><div className="td-ov-grid">
+    <Toast message={error} type="error" />
     <DashboardHero band={preferences.band ?? 6.5} onBandChange={onBandChange} hasGoal={preferences.band !== null} />
     <DashboardStreak today={today} streak={streak} loading={loading} error={error} onRetry={retry} />
     <DashboardVocabulary />

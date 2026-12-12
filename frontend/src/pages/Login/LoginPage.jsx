@@ -1,3 +1,4 @@
+import Toast from "../../components/ui/Toast";
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {login, Register} from '../../services/authApi';
@@ -21,16 +22,7 @@ const LoginPage = () => {
     useEffect(() => {
         if (!location.state?.toast) return;
         setToast(location.state.toast);
-        const timeout = window.setTimeout(() => setToast(''), 4500);
-        return () => window.clearTimeout(timeout);
     }, [location.state?.toast]);
-    useEffect(() => {
-        if (!toast) return;
-
-        const timeout = setTimeout(() => setToast(''), 4500);
-
-        return () => clearTimeout(timeout);
-    }, [toast]);
 
     useEffect(() => {
         const mascot = mascotRef.current;
@@ -149,19 +141,19 @@ const LoginPage = () => {
             const password = formData.get("password");
             const confirmPassword = formData.get("confirmPassword");
             if(password !== confirmPassword) {
-                setToast("Xác nhận mật khẩu không trùng")
+                setError("Xác nhận mật khẩu không trùng")
                 return;
             }
             else if(password.length<8 || password.length>50)
             {
-                setToast("Mật khẩu không được nhỏ 8 ký tự hoặc lớn hơn 50 ký tự")
+                setError("Mật khẩu không được nhỏ 8 ký tự hoặc lớn hơn 50 ký tự")
                 return;
             }
             try{
                 await Register(fullname, email, password);
 
                     navigate('/login', { replace: true,state: {
-                            toast: "Đăng ký thành công"
+                            toast: "Đăng ký thành công", toastType: "success"
                         } });
                     setIsLogin(true);
             }
@@ -190,7 +182,7 @@ const LoginPage = () => {
     return (
         <div className="min-h-screen w-full bg-[#fafaf7] flex flex-col items-center justify-center relative overflow-hidden font-sans px-4 py-10">
 
-            {toast && <div role="status" aria-live="polite" className="fixed right-4 top-4 z-50 max-w-sm rounded-xl border border-amber-200 bg-white px-5 py-4 text-sm font-semibold text-slate-800 shadow-lg">{toast}</div>}
+            <Toast message={toast} type={location.state?.toastType || 'info'} onClose={() => setToast('')} />
 
 
 
@@ -362,9 +354,7 @@ const LoginPage = () => {
 
                             <div className="pt-2">
                                 {error && (
-                                    <p role="alert" className="mb-3 text-sm font-semibold text-red-600">
-                                        {error}
-                                    </p>
+                                    <Toast message={error} type="error" onClose={() => setError("")} />
                                 )}
                                 <button type="submit" disabled={submitting} className="w-full bg-[#5a6d38] hover:bg-[#1e3006] text-white font-black py-4 rounded-2xl shadow-lg shadow-[#5a6d38]/20 flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-70 text-sm uppercase tracking-widest h-[52px]">
                                     {submitting ? 'Đang đăng nhập...' : isLogin ? 'Đăng nhập ngay' : 'Đăng ký ngay'}

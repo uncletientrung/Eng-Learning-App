@@ -1,3 +1,4 @@
+import Toast from "../../components/ui/Toast";
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -140,7 +141,7 @@ export default function Theory() {
                     {topicsLoading ? (
                         <div className="rounded-[20px] border-4 border-[#111] bg-white p-8 text-center font-semibold" role="status">Đang tải chủ đề ngữ pháp...</div>
                     ) : topicsError ? (
-                        <div className="rounded-[20px] border-4 border-[#111] bg-white p-8 text-center" role="alert">
+                        <div className="rounded-[20px] border-4 border-[#111] bg-white p-8 text-center" role="alert"><Toast message={topicsError} type="error" />
                             <p className="font-semibold text-[#9b2c2c]">{topicsError}</p>
                             <Link to="/grammar" className="mt-4 inline-flex items-center gap-2 font-bold text-[#526b36] hover:underline">
                                 <ArrowLeft size={16} aria-hidden="true" /> Quay lại danh sách
@@ -199,7 +200,7 @@ export default function Theory() {
 
                             <section ref={contentRef} className="min-w-0 scroll-mt-28 rounded-[20px] border-4 border-[#111] bg-white p-5 shadow-[6px_6px_0_rgba(0,0,0,0.15)] sm:p-8" aria-label="Nội dung bài học">
                                 {lessonsError ? (
-                                    <p className="py-12 text-center font-semibold text-[#9b2c2c]" role="alert">{lessonsError}</p>
+                                    <p className="py-12 text-center font-semibold text-[#9b2c2c]" role="alert"><Toast message={lessonsError} type="error" />{lessonsError}</p>
                                 ) : lessonsLoading ? (
                                     <p className="py-12 text-center font-semibold text-[#555]" role="status">Đang tải nội dung ngữ pháp...</p>
                                 ) : activeLesson ? (

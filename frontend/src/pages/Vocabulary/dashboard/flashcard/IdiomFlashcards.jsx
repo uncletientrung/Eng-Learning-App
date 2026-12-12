@@ -1,3 +1,4 @@
+import Toast from "../../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
@@ -37,7 +38,7 @@ export default function IdiomFlashcards({ topicId }) {
     return () => controller.abort();
   }, [topicId, topicName]);
 
-  if (error) return <section role="alert"><p>{error}</p><Link to="/vocabulary/dashboard?tab=botu&cat=idioms">Quay lại thành ngữ</Link></section>;
+  if (error) return <section role="alert"><Toast message={error} type="error" /><p>{error}</p><Link to="/vocabulary/dashboard?tab=botu&cat=idioms">Quay lại thành ngữ</Link></section>;
   if (!idioms) return <p role="status">Đang tải flashcard...</p>;
   if (!idioms.length) return <section className="vf-unavailable"><h1>Chủ đề chưa có thành ngữ</h1><Link to="/vocabulary/dashboard?tab=botu&cat=idioms"><ArrowLeft size={18} /> Quay lại</Link></section>;
   return <IdiomFlashcardSession topicId={topicId} topicName={topicName || "Thành ngữ"} idioms={idioms} />;

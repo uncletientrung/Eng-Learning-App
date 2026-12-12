@@ -1,3 +1,4 @@
+import Toast from "../ui/Toast";
 import SkillCard from './SkillCard'
 import { skills } from '../../data/skills'
 import { useNavigate } from 'react-router-dom'
@@ -167,7 +168,7 @@ function SkillCards({ onOpenReadingModal, onMascotSmile }) {
           <p role="status" className="mb-4 text-center text-sm font-bold text-white">Đang kiểm tra gói học...</p>
         )}
         {token && currentAccess?.status === 'error' && (
-          <div role="alert" className="mb-4 text-center text-sm font-bold text-white">
+          <div role="alert" className="mb-4 text-center text-sm font-bold text-white"><Toast message={currentAccess.message} type="error" />
             Không thể kiểm tra gói học: {currentAccess.message}{' '}
             <button type="button" onClick={() => setAttempt((value) => value + 1)} className="underline">Thử lại</button>
           </div>

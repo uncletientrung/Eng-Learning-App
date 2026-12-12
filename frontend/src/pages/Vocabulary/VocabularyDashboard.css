@@ -131,15 +131,15 @@
     radial-gradient(ellipse 22% 30% at 65% 54%, #fff 0%, #ffffffb3 45%, transparent 100%),
     radial-gradient(ellipse 22% 22% at 78% 68%, #fff 0%, transparent 100%),
     radial-gradient(ellipse 42% 22% at 50% 72%, #fff 0%, transparent 100%);
-  animation: vocabulary-cloud-float 9s ease-in-out infinite alternate;
+  animation: vocabulary-cloud-float 4.5s ease-in-out infinite alternate;
 }
 
-.vocabulary-dashboard .vd-sky > span:nth-child(1) { left: 7%; top: 1%; animation-delay: -3s; }
-.vocabulary-dashboard .vd-sky > span:nth-child(2) { left: 41%; top: -2%; width: clamp(100px, 10vw, 170px); animation-duration: 12s; animation-delay: -7s; }
-.vocabulary-dashboard .vd-sky > span:nth-child(3) { right: 12%; top: 3%; animation-duration: 11s; animation-delay: -5s; }
-.vocabulary-dashboard .vd-sky > span:nth-child(4) { left: -3%; top: 55%; animation-duration: 14s; animation-delay: -9s; }
-.vocabulary-dashboard .vd-sky > span:nth-child(5) { right: -3%; top: 73%; animation-duration: 10s; animation-delay: -4s; }
-.vocabulary-dashboard .vd-sky > span:nth-child(6) { left: 46%; bottom: 1%; animation-duration: 13s; animation-delay: -8s; }
+.vocabulary-dashboard .vd-sky > span:nth-child(1) { left: 7%; top: 1%; animation-delay: -1.5s; }
+.vocabulary-dashboard .vd-sky > span:nth-child(2) { left: 41%; top: -2%; width: clamp(100px, 10vw, 170px); animation-duration: 6s; animation-delay: -3.5s; }
+.vocabulary-dashboard .vd-sky > span:nth-child(3) { right: 12%; top: 3%; animation-duration: 5.5s; animation-delay: -2.5s; }
+.vocabulary-dashboard .vd-sky > span:nth-child(4) { left: -3%; top: 55%; animation-duration: 7s; animation-delay: -4.5s; }
+.vocabulary-dashboard .vd-sky > span:nth-child(5) { right: -3%; top: 73%; animation-duration: 5s; animation-delay: -2s; }
+.vocabulary-dashboard .vd-sky > span:nth-child(6) { left: 46%; bottom: 1%; animation-duration: 6.5s; animation-delay: -4s; }
 
 @keyframes vocabulary-cloud-float {
   from { transform: translate3d(-14px, 3px, 0); }

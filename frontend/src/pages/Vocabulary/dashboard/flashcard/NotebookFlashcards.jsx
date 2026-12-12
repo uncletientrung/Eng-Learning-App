@@ -25,14 +25,14 @@ export default function NotebookFlashcards({ folderId }) {
   const { progress, loaded, error: progressError } = useVocabularyProgress();
   const folder = personalFolder || set;
   if (!folder && loading) return <p role="status">Đang tải bộ từ...</p>;
-  if (!folder && error) return <section role="alert"><p>{error}</p><button type="button" onClick={retry}>Thử lại</button> <Link to="/vocabulary/dashboard?tab=botu">Về bộ từ</Link></section>;
+  if (!folder && error) return <section role="alert"><Toast message={error} type="error" /><p>{error}</p><button type="button" onClick={retry}>Thử lại</button> <Link to="/vocabulary/dashboard?tab=botu">Về bộ từ</Link></section>;
   if (!folder || !folder.words.length) {
     const backLink = folder?.createByUserId != null
       ? `/vocabulary/dashboard?tab=notebook&folder=${encodeURIComponent(folderId)}`
       : "/vocabulary/dashboard?tab=botu";
     return <section className="vf-unavailable"><h1>{folder ? "Bộ từ chưa có từ vựng" : "Không tìm thấy bộ từ"}</h1><Link to={backLink}><ArrowLeft size={18} />Về bộ từ</Link></section>;
   }
-  if (progressError && !loaded) return <section role="alert"><p>{progressError}</p><button type="button" onClick={() => loadProgress(true)}>Thử lại</button></section>;
+  if (progressError && !loaded) return <section role="alert"><Toast message={progressError} type="error" /><p>{progressError}</p><button type="button" onClick={() => loadProgress(true)}>Thử lại</button></section>;
   if (!loaded) return <p role="status">Đang tải tiến độ học...</p>;
   return <FlashcardSession key={`${folder.id}:${folder.words.map((word) => word.id).join(",")}`} folder={folder} progress={progress} />;
 }
@@ -211,7 +211,7 @@ function FlashcardSession({ folder, progress, idiomMode = false }) {
       </section>
     </div>
     {!completed && <Toast message={message} type={messageType} onClose={() => setMessage("")} />}
-    {audioError && !completed && <p className="vf-message" role="status">{audioError}</p>}
+    {!completed && <Toast message={audioError} type="error" />}
     {editing && <WordActionDialog mode="edit" word={word} folderId={folder.id} onClose={() => setEditing(false)} onSuccess={(text) => { setMessageType("success"); setMessage(text); }} />}
     {stats && <FlashcardStatsDialog title={stats} words={statsWords} onClose={() => setStats(null)} onSelect={(id) => { if (!ids.includes(id)) { setStudyIds(folder.words.map((item) => item.id)); setReviewed([]); setPosition(folder.words.findIndex((item) => item.id === id)); } else setPosition(ids.indexOf(id)); setFlipped(false); setCompleted(false); }} />}
   </div>;

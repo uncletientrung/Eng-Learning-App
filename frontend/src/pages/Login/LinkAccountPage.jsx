@@ -1,3 +1,4 @@
+import Toast from "../../components/ui/Toast";
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
@@ -153,7 +154,7 @@ const LinkAccountPage = () => {
             // Nếu API trả JWT, có thể thay bằng logic lưu phiên hiện có.
             navigate('/login', {
                 replace: true,
-                state: { toast: 'Liên kết Google thành công. Bạn có thể đăng nhập bằng Google.' }
+                state: { toast: 'Liên kết Google thành công. Bạn có thể đăng nhập bằng Google.', toastType: 'success' }
             });
         } catch (err) {
             setError(err.message || 'Liên kết tài khoản thất bại.');
@@ -267,7 +268,7 @@ const LinkAccountPage = () => {
                                 <p className="text-[11px] font-medium text-slate-500 pl-1">Sử dụng mật khẩu tài khoản IELTS, không phải mật khẩu Google.</p>
                             </div>
 
-                            {error && <p role="alert" className="rounded-xl border border-red-100 bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-700">{error}</p>}
+                            {error && <Toast message={error} type="error" onClose={() => setError("")} />}
 
                             <button type="submit" disabled={submitting || !password} className="w-full bg-[#5a6d38] hover:bg-[#1e3006] text-white font-black py-4 rounded-2xl shadow-lg shadow-[#5a6d38]/20 flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60 text-sm uppercase tracking-widest h-[52px]">
                                 {submitting ? 'Đang liên kết...' : 'Xác nhận liên kết'}

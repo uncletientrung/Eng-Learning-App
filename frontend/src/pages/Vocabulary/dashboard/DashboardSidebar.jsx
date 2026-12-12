@@ -40,7 +40,7 @@ export default function DashboardSidebar({ expanded, onToggleExpanded, mobileOpe
         </nav>
         <div className="vd-sidebar-bottom">
           <div className="vd-divider" />
-          <div className="vd-account"><div className="vd-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</div><span>{name}</span><ReviewNotifications /></div>
+          <div className="vd-account"><Link to="/profile" className="vd-avatar" aria-label="Thông tin người dùng" title="Thông tin người dùng">{name.charAt(0).toUpperCase()}</Link><span>{name}</span><ReviewNotifications /></div>
           <button type="button" title="Đăng xuất" aria-label="Đăng xuất" onClick={onLogout} className="vd-nav-item vd-exit"><LogOut size={20} /><span>Đăng xuất</span></button>
         </div>
       </aside>

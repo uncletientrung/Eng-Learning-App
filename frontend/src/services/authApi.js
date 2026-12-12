@@ -99,6 +99,29 @@ export function getCurrentUser() {
   catch { return null; }
 }
 
+async function profileRequest(method, body, signal) {
+  const token = getAccessToken();
+  const response = await fetch(`${API_URL}/me/profile`, {
+    method, signal,
+    headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    if (response.status === 401 && getAccessToken() === token) logout();
+    throw new Error(data?.message || Object.values(data?.errors || {}).flat()[0] || "Không thể cập nhật thông tin tài khoản. Vui lòng thử lại.");
+  }
+  if (getAccessToken() !== token) throw new Error("Phiên đăng nhập đã thay đổi. Vui lòng mở lại trang.");
+  if (!signal?.aborted) {
+    localStorage.setItem(USER_KEY, JSON.stringify({ ...getCurrentUser(), ...data }));
+    window.dispatchEvent(new Event("auth-changed"));
+  }
+  return data;
+}
+
+export const getMyProfile = (signal) => profileRequest("GET", undefined, signal);
+export const updateMyProfile = (profile) => profileRequest("PUT", profile);
+
 export function getTokenExpiresAt(token = getAccessToken()) {
   try {
     const encoded = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");

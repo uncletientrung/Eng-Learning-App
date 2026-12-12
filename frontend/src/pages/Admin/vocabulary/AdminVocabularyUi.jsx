@@ -52,7 +52,7 @@ export function VocabularyStatusFilter({ value, onChange }) {
 export { default as VocabularyPagination } from "../../../components/admin/AdminPagination";
 
 export function VocabularyLoadState({ loading, error, onRetry }) {
-  if (error) return <div className="av-state av-error" role="alert"><AlertCircle size={28} /><p>{error.message}</p><button type="button" className="av-button" onClick={onRetry}>Thử lại</button></div>;
+  if (error) return <div className="av-state av-error" role="alert"><Toast message={error.message} type="error" /><AlertCircle size={28} /><p>{error.message}</p><button type="button" className="av-button" onClick={onRetry}>Thử lại</button></div>;
   return loading ? <div className="av-state" role="status"><LoaderCircle className="av-spin" size={25} /><p>Đang tải dữ liệu...</p></div> : null;
 }
 
@@ -61,11 +61,7 @@ export function VocabularyEmpty({ filtered, children }) {
 }
 
 export function VocabularyNotice({ message, error = false, onClose }) {
-  if (onClose) return <Toast message={message} type={error ? "error" : "success"} onClose={onClose} />;
-  if (!message) return null;
-  return <div className={`av-notice${error ? " is-error" : ""}`} role={error ? "alert" : "status"}>
-    <span>{message}</span>{onClose && <button type="button" aria-label="Đóng thông báo" onClick={onClose}><X size={16} /></button>}
-  </div>;
+  return <Toast message={message} type={error ? "error" : "success"} onClose={onClose} />;
 }
 
 export function VocabularyDeleteDialog({ item, onCancel, onDelete }) {

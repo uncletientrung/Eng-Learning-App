@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, CircleX, Info, TriangleAlert, X } from "lucide-react";
 import "./Toast.css";
 
@@ -7,6 +8,7 @@ let nextToastId = 0;
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
+  const [host, setHost] = useState(() => document.body);
   const viewport = useRef(null);
   const publish = useCallback((toast) => {
     const item = { ...toast, id: ++nextToastId };
@@ -15,16 +17,25 @@ export function ToastProvider({ children }) {
   const remove = useCallback((id) => setToasts((previous) => previous.filter((toast) => toast.id !== id)), []);
 
   useLayoutEffect(() => {
+    if (!toasts.length) return;
+    const updateHost = () => setHost([...document.querySelectorAll("dialog:modal")].at(-1) || document.body);
+    updateHost();
+    const observer = new MutationObserver(updateHost);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
+    return () => observer.disconnect();
+  }, [toasts.length]);
+
+  useLayoutEffect(() => {
     const element = viewport.current;
     if (toasts.length && !element.matches(":popover-open")) element.showPopover();
     else if (!toasts.length && element.matches(":popover-open")) element.hidePopover();
-  }, [toasts.length]);
+  }, [toasts.length, host]);
 
   return <ToastContext value={publish}>
     {children}
-    <div ref={viewport} popover="manual" className="app-toast-viewport" role="region" aria-label="Thông báo">
+    {createPortal(<div ref={viewport} popover="manual" className="app-toast-viewport" role="region" aria-label="Thông báo">
       {toasts.map((toast) => <ToastMessage key={toast.id} {...toast} onRemove={remove} />)}
-    </div>
+    </div>, host)}
   </ToastContext>;
 }
 

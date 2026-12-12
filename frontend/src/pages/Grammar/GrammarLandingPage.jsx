@@ -1,3 +1,4 @@
+import Toast from "../../components/ui/Toast";
 import { getGrammarCategories } from '../../services/grammarAPI'
 import { getRandomIcons } from "../../utils/iconLibrary";
 import { Link } from 'react-router-dom';
@@ -67,7 +68,7 @@ export default function GrammarReferencePage() {
                                 Đang tải danh sách chủ đề ngữ pháp...
                             </p>
                         ) : error ? (
-                            <p className="rounded-2xl border-2 border-[#111] bg-[#fff0f0] px-4 py-6 text-center font-semibold text-[#9b2c2c]" role="alert">
+                            <p className="rounded-2xl border-2 border-[#111] bg-[#fff0f0] px-4 py-6 text-center font-semibold text-[#9b2c2c]" role="alert"><Toast message={error} type="error" />
                                 {error}
                             </p>
                         ) : grammarCategories.length === 0 ? (

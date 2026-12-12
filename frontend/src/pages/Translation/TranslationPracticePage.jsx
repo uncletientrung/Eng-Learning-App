@@ -1,3 +1,4 @@
+import Toast from "../../components/ui/Toast";
 import { ArrowLeft, ArrowRight, BookOpen, Check, Eye, History, Menu } from "lucide-react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -15,7 +16,7 @@ function TranslationPracticeLoader({ parentId, exerciseId }) {
                 <ArrowLeft size={18} /> Danh sách bài tập
             </Link>
             {error ? (
-                <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-700" role="alert">
+                <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-700" role="alert"><Toast message={error} type="error" />
                     <p>{error}</p>
                     <button type="button" className="mt-3 font-bold underline" onClick={retry}>Thử tải lại</button>
                 </div>
@@ -226,7 +227,8 @@ function TranslationPractice({ parentId, exerciseId, data }) {
 
                         <aside className="flex min-w-0 flex-col rounded-[22px] border-4 bg-white p-5 shadow-[0_16px_36px_rgba(0,0,0,0.12)] sm:p-8 lg:col-start-2 lg:row-start-1 self-stretch mb-5">
                             <textarea id="translation-answer" value={answer} onChange={(event) => { setAnswer(event.target.value); setSubmissionResult(null); }} onKeyDown={handleAnswerKeyDown} placeholder="Gõ bản dịch của bạn tại đây..." rows={7} className="min-h-40 w-full flex-1 resize-y rounded-2xl border-[1.5px] border-[#cfd6bd] bg-[#fbfcf8] px-5 py-4 text-[17px] leading-relaxed text-[#1f2a1c] outline-none transition-colors focus:border-[#a9b18c]" />
-                            {submissionResult && <div className={`mt-4 rounded-2xl border p-4 text-sm ${submissionResult.passed ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-900"}`} role="status">
+                            {submissionResult?.error && <Toast message={submissionResult.message} type="error" />}
+                            {submissionResult && !submissionResult.error && <div className={`mt-4 rounded-2xl border p-4 text-sm ${submissionResult.passed ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-900"}`} role="status">
                                 <p className="font-bold">{submissionResult.message}{Number.isFinite(submissionResult.score) ? ` · ${submissionResult.score}/100` : ""}</p>
                                 {submissionResult.feedback && <p className="mt-2 leading-relaxed">{submissionResult.feedback}</p>}
                                 {submissionResult.issues?.length > 0 && <ul className="mt-3 space-y-2">{submissionResult.issues.map((issue, issueIndex) => <li key={`${issueIndex}-${issue.originalText}`} className="rounded-xl bg-white/70 p-3"><p><span className="font-bold">Bạn viết:</span> {issue.originalText}</p><p><span className="font-bold">Gợi ý sửa:</span> {issue.correction}</p><p className="mt-1 text-xs leading-relaxed">{issue.explanation}</p></li>)}</ul>}
@@ -260,7 +262,7 @@ function TranslationPractice({ parentId, exerciseId, data }) {
                                     </div>
                                     <div ref={historyScrollRef} className="min-h-0 flex-1 overflow-hidden overflow-y-auto max-h-[360px]">
                                         {historyPanelData?.loading && <p className="text-sm text-[#667259]" role="status">Đang tải lịch sử...</p>}
-                                        {historyPanelData?.error && <div className="text-sm text-red-700" role="alert"><p>{historyPanelData.error}</p><button type="button" onClick={() => loadSubmissionHistory(historyPanelQuestion.id)} className="mt-2 font-bold underline">Thử lại</button></div>}
+                                        {historyPanelData?.error && <div className="text-sm text-red-700" role="alert"><Toast message={historyPanelData.error} type="error" /><p>{historyPanelData.error}</p><button type="button" onClick={() => loadSubmissionHistory(historyPanelQuestion.id)} className="mt-2 font-bold underline">Thử lại</button></div>}
                                         {historyPanelData?.items?.length === 0 && <p className="text-sm text-[#667259]">Chưa có bài nộp nào.</p>}
                                         {historyPanelData?.items?.[historyPage] && (() => {
                                             const attempt = historyPanelData.items[historyPage];

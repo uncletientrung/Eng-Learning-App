@@ -1,3 +1,4 @@
+import Toast from "../../../../components/ui/Toast";
 import { Link } from "react-router-dom";
 import { useDueFolders, dueFolderLink } from "./useDueFolders";
 import { loadProgress } from "./flashcardProgress";
@@ -81,7 +82,7 @@ export default function FlashcardTab({ onChooseSet }) {
   const { folders: dueFolders, loading, error } = useDueFolders();
   const totalDue = dueFolders.reduce((total, folder) => total + folder.dueWords.length, 0);
   if (loading && !dueFolders.length) return <p role="status">Đang tải lịch ôn tập...</p>;
-  if (error && !dueFolders.length) return <section role="alert"><p>{error}</p><button type="button" onClick={() => loadProgress(true)}>Thử lại</button></section>;
+  if (error && !dueFolders.length) return <section role="alert"><Toast message={error} type="error" /><p>{error}</p><button type="button" onClick={() => loadProgress(true)}>Thử lại</button></section>;
   return (
     <div className={`vd-flashcard-layout${dueFolders.length ? " has-due" : ""}`}>
       {dueFolders.length > 0 && <section className="vd-review-page td-pop" aria-labelledby="vd-review-title">

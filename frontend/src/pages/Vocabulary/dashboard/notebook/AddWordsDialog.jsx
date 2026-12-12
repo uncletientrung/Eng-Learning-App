@@ -1,3 +1,4 @@
+import Toast from "../../../../components/ui/Toast";
 import { useEffect, useRef, useState } from "react";
 import { BookPlus, Plus, X } from "lucide-react";
 import DictionaryWordRow from "./DictionaryWordRow";
@@ -54,7 +55,7 @@ export default function AddWordsDialog({ folderName, onSave, onClose }) {
           }}><Plus size={18} />Thêm một từ nữa</button>
         </div>
         <footer className="vd-add-words-footer">
-          {error && <p role="alert" className="vd-word-save-error">{error}</p>}
+          {error && <Toast message={error} type="error" onClose={() => setError("")} />}
           <span className="vd-add-words-summary">{filled.filter((draft) => draft.selection).length} từ đã chọn nghĩa</span>
           <button type="button" className="vd-word-cancel" onClick={onClose} disabled={saving}>Hủy</button>
           <button type="submit" className="vd-word-save" disabled={!canSave || saving}>{saving ? "Đang lưu..." : `Lưu${canSave ? ` ${filled.length} từ` : " từ vựng"}`}</button>

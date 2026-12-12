@@ -1,3 +1,4 @@
+import Toast from "../../ui/Toast";
 import { useEffect, useRef, useState } from 'react'
 import { Mic, Pause, Play } from 'lucide-react'
 import { getSpeakingAnswerAudio } from '../../../services/speakingAPI'
@@ -144,14 +145,14 @@ export default function SpeakingAnswerBubble({
               </span>
             </div>
           ) : audioError ? (
-            <p role="alert" className="mt-2 text-xs font-bold text-red-700">
+            <p role="alert" className="mt-2 text-xs font-bold text-red-700"><Toast message={audioError} type="error" />
               {audioError}
             </p>
           ) : (
             <p className="mt-2 text-xs text-[#52633b]">Đang tải bản ghi...</p>
           )}
           {audioSource && audioError && (
-            <p role="alert" className="mt-2 text-xs font-bold text-red-700">{audioError}</p>
+            <p role="alert" className="mt-2 text-xs font-bold text-red-700"><Toast message={audioError} type="error" />{audioError}</p>
           )}
         </div>
       </div>

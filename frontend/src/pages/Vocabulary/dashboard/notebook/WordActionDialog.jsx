@@ -1,3 +1,4 @@
+import Toast from "../../../../components/ui/Toast";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import DefinitionCombobox from "./DefinitionCombobox";
@@ -56,7 +57,7 @@ export default function WordActionDialog({ mode, word, folderId, onClose, onSucc
           </>}
         </div>
         <footer className="vd-add-words-footer">
-          {error && <p className="vd-word-save-error" role="alert">{error}</p>}
+          {error && <Toast message={error} type="error" onClose={() => setError("")} />}
           <button type="button" className="vd-word-cancel" onClick={onClose}>Hủy</button>
           <button type="submit" className="vd-word-save" disabled={saving || (editing ? !draft.word.trim() || !draft.type.trim() || !draft.meaning.trim() : !targetId)}>{saving ? "Đang lưu..." : editing ? "Lưu thay đổi" : "Chuyển từ"}</button>
         </footer>

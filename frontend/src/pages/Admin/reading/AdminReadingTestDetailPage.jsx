@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import {useEffect, useMemo, useState} from "react";
 import {ArrowLeft, ArrowUpRight, Pencil, Plus, RefreshCw, Search, Trash2, X} from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
@@ -119,8 +120,8 @@ export default function AdminReadingTestDetailPage() {
           </div>
         </div>
 
-        {notice && <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700">{notice}</div>}
-        {error && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</div>}
+        <Toast message={notice} onClose={() => setNotice("")} />
+        {error && <Toast message={error} type="error" onClose={() => setError("")} />}
 
         <section className="overflow-hidden rounded-2xl border border-[#e4e7ed] bg-white shadow-[0_7px_22px_#17203308]">
           <div className="border-b border-slate-100 px-5 py-4">
@@ -251,9 +252,7 @@ export default function AdminReadingTestDetailPage() {
                 </p>
 
                 {deleteError && (
-                    <div role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-xs text-red-600">
-                      {deleteError}
-                    </div>
+                    <Toast message={deleteError} type="error" onClose={() => setDeleteError("")} />
                 )}
 
                 <div className="flex justify-end gap-2">

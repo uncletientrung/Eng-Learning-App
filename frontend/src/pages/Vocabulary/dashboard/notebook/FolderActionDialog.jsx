@@ -1,3 +1,4 @@
+import Toast from "../../../../components/ui/Toast";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { deleteNotebookFolder, renameNotebookFolder, useNotebookFolders } from "./notebookStorage";
@@ -33,7 +34,7 @@ export default function FolderActionDialog({ folder, mode, onClose, onSuccess })
           {renaming ? <label className="vd-folder-rename-label">Tên thư mục<input aria-label="Tên thư mục mới" required maxLength={80} value={name} onChange={(event) => { setName(event.target.value); setError(""); }} /></label> : <p className="vd-folder-delete-description">Xóa thư mục <strong>“{currentFolder?.name || folder.name}”</strong> cùng {currentFolder?.words.length ?? folder.words.length} từ vựng bên trong? Thao tác này không thể hoàn tác.</p>}
         </div>
         <footer className="vd-add-words-footer">
-          {error && <p role="alert" className="vd-word-save-error">{error}</p>}
+          {error && <Toast message={error} type="error" onClose={() => setError("")} />}
           <button type="button" className="vd-word-cancel" onClick={onClose}>Hủy</button>
           <button type="submit" className={`vd-word-save${renaming ? "" : " vd-folder-delete-confirm"}`} disabled={saving || (renaming && !name.trim())}>{saving ? "Đang lưu..." : renaming ? "Lưu tên" : "Xóa thư mục"}</button>
         </footer>

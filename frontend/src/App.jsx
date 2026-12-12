@@ -43,6 +43,7 @@ import AdminReadingSubmissionsPage from "./pages/Admin/reading/AdminReadingSubmi
 import AdminListeningSubmissionsPage from "./pages/Admin/listening/AdminListeningSubmissionsPage.jsx";
 
 const VocabularyDashboard = lazy(() => import('./pages/Vocabulary/VocabularyDashboard'))
+const ProfilePage = lazy(() => import('./pages/Profile/ProfilePage'))
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout"))
 const AdminDashboardPage = lazy(() => import("./pages/Admin/AdminDashboardPage"))
 const AdminWritingExercisesPage = lazy(() => import("./pages/admin/writing/AdminWritingExercisesPage"))
@@ -84,6 +85,7 @@ function App() {
       <Route path="/" element={<Home />} />
       <Route element={<RequireAuth />}>
         <Route path="/premium" element={<MainLayout><PremiumPage /><QuickNavigation /></MainLayout>} />
+        <Route path="/profile" element={<MainLayout><Suspense fallback={<div className="min-h-screen bg-[#acd2ed] pt-32 text-center" role="status">Đang tải thông tin người dùng...</div>}><ProfilePage /></Suspense></MainLayout>} />
       </Route>
       <Route path="/login" element={<LoginPage/>}/>
       <Route path="/auth/google/callback" element={<CallBackGooglePage/>}/>

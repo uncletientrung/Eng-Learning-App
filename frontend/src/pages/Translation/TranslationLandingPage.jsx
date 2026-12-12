@@ -1,3 +1,4 @@
+import Toast from "../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -62,7 +63,7 @@ export default function TranslationLandingPage() {
                     </div>
 
                     {error ? (
-                        <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-700" role="alert">
+                        <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-700" role="alert"><Toast message={error} type="error" />
                             <p>{error}</p>
                             <button className="mt-3 rounded-full border-2 border-[#111] bg-white px-4 py-1.5 text-sm font-bold text-black shadow-[2px_2px_0_#1a1a1a] transition-transform hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffc926] focus-visible:ring-offset-2" type="button" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>
                                 Thử tải lại

@@ -114,10 +114,14 @@
 .vocabulary-dashboard .vd-folder-word-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
+  overflow: hidden;
+  border: 1px solid var(--d-line);
+  border-radius: 28px;
+  background: var(--d-surf);
 }
 
 .vocabulary-dashboard .vd-folder-word-row {
@@ -130,6 +134,10 @@
   padding: 22px 30px;
   border-bottom: 1px solid var(--d-line);
   color: var(--d-ink);
+}
+
+.vocabulary-dashboard .vd-folder-word-row:last-child {
+  border-bottom: 0;
 }
 
 .vocabulary-dashboard .vd-folder-word-row::before {

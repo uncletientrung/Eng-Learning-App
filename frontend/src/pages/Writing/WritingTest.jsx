@@ -1,3 +1,4 @@
+import Toast from "../../components/ui/Toast";
 import { useState, useRef, useEffect } from 'react'
 import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
@@ -117,7 +118,7 @@ function WritingTest() {
   }
 
   if (error) {
-    return <div className="p-8 text-red-600">{error}</div>
+    return <div className="p-8 text-red-600"><Toast message={error} type="error" />{error}</div>
   }
 
   if (!test) {

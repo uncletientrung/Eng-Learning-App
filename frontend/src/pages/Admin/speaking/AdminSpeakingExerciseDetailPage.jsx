@@ -23,7 +23,7 @@ export default function AdminSpeakingExerciseDetailPage() {
   }, [id]);
 
   if (loading) return <p className="rounded-xl bg-white p-8 text-center text-sm" role="status">Đang tải chi tiết đề...</p>;
-  if (error || !exercise) return <p className="rounded-xl border border-rose-200 bg-white p-4 text-sm text-rose-700" role="alert"><Toast message={error} type="error" />{error || "Không tìm thấy đề Speaking."}</p>;
+  if (error || !exercise) return <p className="rounded-xl border border-rose-200 bg-white p-4 text-sm text-rose-700" role="alert"><Toast message={error || "Không tìm thấy đề Speaking."} type="error" />{error || "Không tìm thấy đề Speaking."}</p>;
   return (
     <div className="mx-auto w-full max-w-[1100px]">
       <Toast message={location.state?.notice} />

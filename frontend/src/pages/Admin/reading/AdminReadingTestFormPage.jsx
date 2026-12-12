@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 
 import { useEffect, useState } from "react";
 import { ArrowLeft, Save } from "lucide-react";
@@ -201,12 +202,7 @@ export default function AdminReadingTestFormPage() {
 
             {/* ERROR */}
             {error && (
-                <div
-                    role="alert"
-                    className="mb-4 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-4 py-3 text-xs text-[#a63240]"
-                >
-                  {error}
-                </div>
+                <Toast message={error} type="error" onClose={() => setError("")} />
             )}
 
             {/* ACTION BUTTONS */}

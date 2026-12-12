@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useCallback, useEffect, useState } from "react";
 import { BookOpen, ChevronDown, Eye, EyeOff, FileText, Pencil, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
@@ -147,6 +148,7 @@ export default function AdminGrammarPage() {
     lessonCount: (data?.lessons || []).filter((lesson) => cascadeIds.has(lesson.categoryId)).length,
   };
   return <section className="min-h-full p-4 sm:p-6 lg:p-8">
+    <Toast message={location.state?.notice} />
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div><p className="mb-2 text-xs font-black uppercase tracking-[.16em] text-[#89909e]">Nội dung học tập</p><AdminPageTitle title="Quản lý Grammar" /><p className="mb-0 mt-2 text-sm text-[#737987]">Quản lý nhóm, chủ đề và bài học ngữ pháp.</p></div>
       <div className="flex flex-wrap gap-2">
@@ -154,7 +156,7 @@ export default function AdminGrammarPage() {
         <button type="button" className={button} onClick={load}><RefreshCw size={15} />Tải lại</button>
       </div>
     </header>
-    {error && <div className="mb-4 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] p-3 text-sm text-[#a63240]" role="alert">{error}</div>}
+    {error && <div className="mb-4 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] p-3 text-sm text-[#a63240]" role="alert"><Toast message={error} type="error" />{error}</div>}
     {loading ? <div className="rounded-2xl border border-[#e4e7ed] bg-white p-8 text-center text-sm text-[#737987]">Đang tải danh mục ngữ pháp…</div> : roots.length === 0 ? <div className="rounded-2xl border border-[#e4e7ed] bg-white p-8 text-center text-sm text-[#737987]">Chưa có danh mục ngữ pháp.</div> : <div className="space-y-4">
       {roots.map((root) => {
         const children = data.categories.filter((item) => item.parentId === root.id);
@@ -205,7 +207,7 @@ export default function AdminGrammarPage() {
       <form onSubmit={saveNewCategory} className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#e4e7ed] bg-white shadow-2xl [.is-dark_&]:border-[#343944] [.is-dark_&]:bg-[#1f232b]">
         <header className="border-b border-[#e9ecf1] px-5 py-4 [.is-dark_&]:border-[#343944]"><h2 className="m-0 text-base font-black text-[#1b1d22] [.is-dark_&]:text-[#eef0f4]">{creatingCategory.parentId == null ? "Thêm nhóm Grammar" : "Thêm chủ đề con"}</h2><p className="mb-0 mt-1 text-xs text-[#737987]">Nhập thông tin hiển thị của danh mục mới.</p></header>
         <div className="grid gap-4 px-5 py-5">
-          {categoryCreateError && <p className="m-0 rounded-lg border border-[#f1c1c5] bg-[#fff4f5] p-3 text-xs text-[#a63240]" role="alert">{categoryCreateError}</p>}
+          {categoryCreateError && <p className="m-0 rounded-lg border border-[#f1c1c5] bg-[#fff4f5] p-3 text-xs text-[#a63240]" role="alert"><Toast message={categoryCreateError} type="error" />{categoryCreateError}</p>}
           <label className="grid gap-1.5 text-xs font-extrabold text-[#6b7080]">Tên nhóm/chủ đề<input autoFocus required maxLength={255} className="w-full rounded-xl border border-[#dfe3ea] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#343943] outline-none focus:border-[#82965d] [.is-dark_&]:border-[#343944] [.is-dark_&]:bg-[#20242c] [.is-dark_&]:text-[#eef0f4]" value={categoryForm.name} onChange={(event) => setCategoryForm((current) => ({ ...current, name: event.target.value }))}/></label>
           <label className="grid gap-1.5 text-xs font-extrabold text-[#6b7080]">Mô tả<input maxLength={1000} className="w-full rounded-xl border border-[#dfe3ea] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#343943] outline-none focus:border-[#82965d] [.is-dark_&]:border-[#343944] [.is-dark_&]:bg-[#20242c] [.is-dark_&]:text-[#eef0f4]" value={categoryForm.description} onChange={(event) => setCategoryForm((current) => ({ ...current, description: event.target.value }))}/></label>
           <div className="grid gap-4 sm:grid-cols-2">

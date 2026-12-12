@@ -1,3 +1,4 @@
+import Toast from "../../components/ui/Toast";
 import {useNavigate} from "react-router-dom";
 import {useEffect, useMemo, useState} from "react";
 import MultipleChoiceGroup from "../../components/sections/listening/MultipleChoiceGroup.jsx";
@@ -250,6 +251,7 @@ const ListeningExamContent = ({ListeningTest, practice, part, userId, storageKey
                 backgroundSize: "20px 20px",
             }}
         >
+            <Toast message={draftError} type="error" />
             <ListeningHeader
                 answersByExercise={answersByExercise}
                 testid={ListeningTest?.id}
@@ -284,7 +286,7 @@ const ListeningExamContent = ({ListeningTest, practice, part, userId, storageKey
                         {loading ? (
                             <p className="py-12 text-center text-slate-500">Đang tải câu hỏi...</p>
                         ) : error ? (
-                            <p role="alert" className="py-12 text-center text-red-600">{error}</p>
+                            <p role="alert" className="py-12 text-center text-red-600"><Toast message={error} type="error" />{error}</p>
                         ) : !currentQuestions.length ? (
                             <p className="py-12 text-center text-slate-500">Part này chưa có câu hỏi.</p>
                         ) : (

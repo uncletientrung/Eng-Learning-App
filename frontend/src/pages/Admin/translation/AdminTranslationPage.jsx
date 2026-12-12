@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ClipboardList, Eye, Languages, Pencil, Plus, RefreshCw, RotateCcw, Search, Save, Trash2, X } from "lucide-react";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
@@ -66,15 +67,15 @@ function StatusSelect({ value, onChange, disabled = false }) {
   );
 }
 
-function Notice({ error, notice, onRetry }) {
+function Notice({ error, notice, onRetry, onClose }) {
   if (!error && !notice) return null;
   return error ? (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-4 py-3 text-xs text-[#a63240] [.is-dark_&]:border-[#6b2630] [.is-dark_&]:bg-[#2e161b] [.is-dark_&]:text-[#fda4af]" role="alert">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-4 py-3 text-xs text-[#a63240] [.is-dark_&]:border-[#6b2630] [.is-dark_&]:bg-[#2e161b] [.is-dark_&]:text-[#fda4af]" role="alert"><Toast message={error} type="error" />
       <span>{error}</span>
       {onRetry && <button className={buttonClass} type="button" onClick={onRetry}><RefreshCw size={14} />Thử lại</button>}
     </div>
   ) : (
-    <div className="mb-4 rounded-xl border border-[#b9e8cc] bg-[#effaf3] px-4 py-3 text-xs text-[#187347] [.is-dark_&]:border-[#1f5c3a] [.is-dark_&]:bg-[#122b1e] [.is-dark_&]:text-[#6ee7b7]" role="status">{notice}</div>
+    <Toast message={notice} onClose={onClose} />
   );
 }
 
@@ -119,7 +120,7 @@ function ParentForm({ value, saving, error, onChange, onClose, onSave }) {
           <button type="button" className={`${buttonClass} w-10 p-0`} aria-label="Đóng" onClick={requestClose}><X size={16} /></button>
         </div>
         <div className="grid gap-4 px-5 py-5">
-        {error && <p className="m-0 rounded-lg border border-[#f1c1c5] bg-[#fff4f5] p-3 text-xs text-[#a63240] [.is-dark_&]:border-[#6b2630] [.is-dark_&]:bg-[#2e161b] [.is-dark_&]:text-[#fda4af]" role="alert">{error}</p>}
+        {error && <Toast message={error} type="error" />}
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1 text-xs font-bold text-[#6b7080] sm:col-span-2">Tên nhóm
             <input className={inputClass} value={value.title} maxLength={255} required onChange={(event) => update("title", event.target.value)} />
@@ -172,7 +173,7 @@ function ExerciseForm({ value, saving, error, onChange, onClose, onSave }) {
           <button type="button" className={`${buttonClass} w-10 p-0`} aria-label="Đóng" onClick={requestClose}><X size={16} /></button>
         </div>
         <div className="grid gap-4 px-5 pb-5">
-        {error && <p className="m-0 rounded-lg border border-[#f1c1c5] bg-[#fff4f5] p-3 text-xs text-[#a63240] [.is-dark_&]:border-[#6b2630] [.is-dark_&]:bg-[#2e161b] [.is-dark_&]:text-[#fda4af]" role="alert">{error}</p>}
+        {error && <Toast message={error} type="error" />}
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1 text-xs font-bold text-[#6b7080] sm:col-span-2">Tiêu đề bài tập
             <input className={inputClass} value={value.title} maxLength={255} required onChange={(event) => update("title", event.target.value)} />
@@ -431,9 +432,7 @@ function SubmissionDetailModal({ submission, onClose, onSaved }) {
             ) : (
               <form id="submission-edit-form" className="grid gap-4 transition-opacity duration-200 motion-reduce:transition-none" onSubmit={handleSave}>
                 {saveError && (
-                  <p className="m-0 rounded-lg border border-[#f1c1c5] bg-[#fff4f5] p-3 text-xs text-[#a63240] [.is-dark_&]:border-[#6b2630] [.is-dark_&]:bg-[#2e161b] [.is-dark_&]:text-[#fda4af]" role="alert">
-                    {saveError}
-                  </p>
+                  <Toast message={saveError} type="error" />
                 )}
                 <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
                   <label className="grid gap-1 text-xs font-bold text-[#6b7080]">
@@ -814,7 +813,7 @@ function TranslationSubmissionsTab({ parents, filterRequest }) {
         </div>
       </div>
 
-      <Notice error={error} notice={notice} onRetry={() => setRefreshVersion((value) => value + 1)} />
+      <Notice error={error} notice={notice} onRetry={() => setRefreshVersion((value) => value + 1)} onClose={() => setNotice("")} />
 
       {pageData === null && loading ? (
         <p className="py-10 text-center text-xs text-[#6b7080]" role="status">Đang tải bài nộp...</p>
@@ -1136,7 +1135,7 @@ export default function AdminTranslationPage() {
         </button>
       </div>
       <section id="translation-panel-manage" role="tabpanel" aria-labelledby="translation-tab-manage" hidden={activeTab !== "manage"}>
-          <Notice error={error} notice={notice} onRetry={refresh} />
+          <Notice error={error} notice={notice} onRetry={refresh} onClose={() => setNotice("")} />
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <label className="relative min-w-[240px] flex-1 sm:max-w-md"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6b7080]" size={16} />
               <input className={`${inputClass} pl-10`} value={search} placeholder="Tìm nhóm hoặc bài tập..." aria-label="Tìm nhóm hoặc bài dịch" onChange={(event) => { setError(""); setSearch(event.target.value); }} />

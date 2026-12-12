@@ -1,3 +1,4 @@
+import Toast from "../../../ui/Toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import WritingToolbar from "./WritingToolbar";
@@ -378,6 +379,7 @@ function WritingEditor({
                         draftSaveError ? "font-bold text-rose-600" : "text-slate-500"
                       }`}
                     >
+                      <Toast message={draftSaveError} type="error" />
                       {draftSaveError ||
                         ({
                           saving: "Đang lưu bản nháp...",
@@ -409,7 +411,7 @@ function WritingEditor({
         <div
           role="alert"
           className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-        >
+        ><Toast message={error} type="error" />
           {error}
           {(!token || needsLogin) && (
             <Link to="/login" className="ml-2 font-bold underline">

@@ -71,7 +71,7 @@ export default function NotebookTab({ onBack }) {
   };
 
   if (loading && !folders.length) return <p role="status">Đang tải bộ từ cá nhân...</p>;
-  if (loadError) return <section role="alert"><p>{loadError}</p><button type="button" onClick={() => loadNotebookFolders(true)}>Thử lại</button></section>;
+  if (loadError) return <section role="alert"><Toast message={loadError} type="error" /><p>{loadError}</p><button type="button" onClick={() => loadNotebookFolders(true)}>Thử lại</button></section>;
   if (selectedFolder) return <NotebookFolderDetail key={selectedFolder.id} folder={selectedFolder} onBack={backToFolders} onAddWords={(selections) => addNotebookWords(selectedFolder.id, selections)} />;
   if (selectedFolderId) return <section className="vd-notebook"><button type="button" className="vd-notebook-back" onClick={backToFolders}><ChevronLeft size={17} />Tất cả thư mục</button><p role="status">Không tìm thấy thư mục.</p></section>;
 
@@ -99,7 +99,7 @@ export default function NotebookTab({ onBack }) {
         {creating ? (
           <form className="vd-notebook-folder-form" onSubmit={createFolder} onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); cancelCreating(); } }} aria-label="Tạo thư mục">
             <input ref={nameInputRef} type="text" aria-label="Tên thư mục" aria-invalid={Boolean(error)} aria-describedby={error ? "vd-folder-name-error" : undefined} placeholder="Tên thư mục ..." maxLength={80} value={name} onChange={(event) => { setName(event.target.value); setError(""); }} />
-            {error && <p id="vd-folder-name-error" role="alert">{error}</p>}
+            {error && <p id="vd-folder-name-error" role="alert"><Toast message={error} type="error" />{error}</p>}
             <div className="vd-notebook-folder-form-actions"><button type="submit" disabled={saving}>{saving ? "Đang tạo..." : "Tạo"}</button><button type="button" disabled={saving} onClick={cancelCreating}>Hủy</button></div>
           </form>
         ) : <button type="button" onClick={startCreating} className="vd-notebook-new-folder"><Plus size={20} strokeWidth={3} />Thư mục mới</button>}

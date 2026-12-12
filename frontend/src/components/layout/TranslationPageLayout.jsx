@@ -1,10 +1,11 @@
+import Toast from "../ui/Toast";
 import { Outlet } from "react-router-dom";
 import MainLayout from "./MainLayout";
 
 export function TranslationRequestState({ error, retry, label }) {
     if (error) {
         return (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-700" role="alert">
+            <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-700" role="alert"><Toast message={error} type="error" />
                 <p>{error}</p>
                 <button type="button" className="mt-3 rounded-full border-2 border-[#111] bg-white px-4 py-1.5 text-sm font-bold text-black shadow-[2px_2px_0_#1a1a1a] transition-transform hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffc926] focus-visible:ring-offset-2" onClick={retry}>Thử tải lại</button>
             </div>

@@ -1,3 +1,4 @@
+import Toast from "../../../components/ui/Toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, LoaderCircle, Save, Trash2, Upload } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -113,7 +114,7 @@ function SetForm({ initial, id, listUrl, returnTo }) {
             {previewFailed && <span className="av-image-error">Không tải được ảnh xem trước. Bạn có thể chọn ảnh khác.</span>}
             <span id="av-set-image-help" className="av-image-help">JPG, PNG, GIF, WebP · Tối đa 5 MB</span>
           </label>
-          {imageError && <p className="av-image-error" id="av-set-image-error" role="alert">{imageError}</p>}
+          {imageError && <p className="av-image-error" id="av-set-image-error" role="alert"><Toast message={imageError} type="error" />{imageError}</p>}
           {(previewSrc || imageError) && <div className="av-image-footer">
             <span className="av-muted">{imageFile?.name || (previewSrc ? "Ảnh hiện tại" : "Chưa chọn ảnh")}</span>
             <button type="button" className="av-button" onClick={removeImage}><Trash2 size={15} />{previewSrc ? "Xóa ảnh" : "Bỏ chọn ảnh"}</button>

@@ -1,3 +1,4 @@
+import Toast from "../../components/ui/Toast";
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Copy, LoaderCircle, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -248,7 +249,7 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
         )}
         {error && (
           <div className="mt-5 rounded-2xl bg-[#fff4f5] p-4 text-center">
-            <p role="alert" className="mb-3 mt-0 text-sm font-semibold text-[#a63240]">{error}</p>
+            <p role="alert" className="mb-3 mt-0 text-sm font-semibold text-[#a63240]"><Toast message={error} type="error" />{error}</p>
             <button type="button" onClick={onRetry} className="rounded-xl border border-[#f1c1c5] bg-white px-4 py-2 text-sm font-extrabold text-[#a63240]">
               Thử tạo đơn lại
             </button>
@@ -328,11 +329,8 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
           </div>
         )}
 
-        {copyError && (
-          <p role="status" className="mt-3 text-center text-[12px] font-semibold text-[#b42318]">
-            {copyError}
-          </p>
-        )}
+        <Toast message={copiedLabel && `Đã sao chép ${copiedLabel.toLocaleLowerCase('vi-VN')}.`} onClose={() => setCopiedLabel('')} />
+        <Toast message={copyError} type="error" onClose={() => setCopyError('')} />
       </div>
     </dialog>
   )
@@ -605,7 +603,7 @@ function PremiumPage() {
                   {overviewLoading ? (
                     <p className="mb-0 mt-2 text-sm text-[#555]">Đang tải thông tin gói...</p>
                   ) : overviewError ? (
-                    <p role="alert" className="mb-0 mt-2 text-sm font-semibold text-[#a63240]">{overviewError}</p>
+                    <p role="alert" className="mb-0 mt-2 text-sm font-semibold text-[#a63240]"><Toast message={overviewError} type="error" />{overviewError}</p>
                   ) : overview?.isPremium ? (
                     <p className="mb-0 mt-2 text-sm text-[#333]">
                       <strong>{overview.premiumPlanName || overview.premiumPlanCode}</strong>

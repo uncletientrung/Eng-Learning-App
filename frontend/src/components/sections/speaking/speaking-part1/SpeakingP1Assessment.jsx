@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import Toast from '../../../ui/Toast'
 import {
   Volume2,
   BookOpen,
@@ -19,8 +21,10 @@ function SectionLabel({ icon: Icon, children }) {
 }
 
 function VocabularyChip({ item, onSpeak }) {
+  const [notice, setNotice] = useState('')
   return (
     <div className="max-w-full rounded-xl border-[3px] border-[#111] bg-white px-3.5 py-2.5 text-center">
+      <Toast message={notice} type="info" onClose={() => setNotice('')} />
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -37,7 +41,7 @@ function VocabularyChip({ item, onSpeak }) {
 
         <button
           type="button"
-          onClick={() => window.alert(`Đã chọn lưu từ: ${item.word}`)}
+          onClick={() => setNotice(`Đã chọn lưu từ: ${item.word}`)}
           title="Lưu vào sổ từ vựng"
           className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200"
         >

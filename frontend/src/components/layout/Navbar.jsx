@@ -71,7 +71,6 @@ function Navbar({ transparentOnTop = false }) {
   const notificationButtonRef = useRef(null)
   const guestMenuRef = useRef(null)
   const guestButtonRef = useRef(null)
-  const profileDialogRef = useRef(null)
 
   useEffect(() => subscribeAuth(() => {
     const nextUser = getCurrentUser()
@@ -249,10 +248,10 @@ function Navbar({ transparentOnTop = false }) {
                   <div className="fixed right-6 top-[88px] w-[240px] max-w-[calc(100vw-3rem)] sm:absolute sm:left-0 sm:right-auto sm:top-full sm:pt-2">
                     <section id="navbar-account-menu" aria-label="Tài khoản người dùng" className="overflow-hidden rounded-2xl border border-slate-100 bg-white p-1.5 text-slate-900 shadow-xl">
                       <div className="space-y-0.5">
-                        <button type="button" onClick={() => { setGuestMenuOpen(false); profileDialogRef.current?.showModal() }} className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-slate-50">
+                        <Link to="/profile" onClick={() => setGuestMenuOpen(false)} className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-slate-50">
                           <User size={17} className="shrink-0 text-[#526236]" aria-hidden="true" />
                           <span className="text-[14px] font-bold text-[#142238]">Thông tin người dùng</span>
-                        </button>
+                        </Link>
                         <button type="button" onClick={() => { setGuestMenuOpen(false); logout(); navigate('/', { replace: true }) }} className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-red-50">
                           <LogOut size={17} className="shrink-0 text-orange-500" aria-hidden="true" />
                           <span className="text-[14px] font-bold text-[#142238]">Đăng xuất</span>
@@ -381,16 +380,6 @@ function Navbar({ transparentOnTop = false }) {
 
         </div>
       </div>
-      <dialog ref={profileDialogRef} aria-labelledby="navbar-profile-title" onClose={() => guestButtonRef.current?.focus()} onClick={(event) => { if (event.target === event.currentTarget) profileDialogRef.current?.close() }} className="m-auto w-[calc(100%-3rem)] max-w-md rounded-3xl border border-slate-100 bg-white p-6 text-slate-900 shadow-xl backdrop:bg-black/40">
-        <div className="flex items-center justify-between gap-4">
-          <h2 id="navbar-profile-title" className="text-xl font-extrabold">Thông tin người dùng</h2>
-          <button type="button" aria-label="Đóng thông tin người dùng" onClick={() => profileDialogRef.current?.close()} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-slate-50 text-slate-500 hover:bg-slate-100"><X size={19} /></button>
-        </div>
-        <dl className="mt-5 space-y-4 text-sm">
-          <div><dt className="text-slate-500">Họ và tên</dt><dd className="mt-1 break-words font-bold">{fullName || 'Chưa cập nhật'}</dd></div>
-          <div><dt className="text-slate-500">Email</dt><dd className="mt-1 break-words font-bold">{user?.email || 'Chưa cập nhật'}</dd></div>
-        </dl>
-      </dialog>
     </nav>
   )
 }

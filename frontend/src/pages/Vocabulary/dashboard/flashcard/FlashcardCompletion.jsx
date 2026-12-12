@@ -4,6 +4,7 @@ import VocabularySun from "../../../../components/sections/vocabulary/Vocabulary
 import "./FlashcardCompletion.css";
 import StreakFlame from "../overview/StreakFlame";
 import useVocabularyStreak from "../overview/useVocabularyStreak";
+import Toast from "../../../../components/ui/Toast";
 
 const confettiColors = ["#5c78ff", "#39b98e", "#ff7199", "#ffffff", "#e98036", "#9b63d8"];
 const confetti = Array.from({ length: 44 }, (_, index) => ({
@@ -20,6 +21,7 @@ export default function FlashcardCompletion({ folder, rememberedCount, reviewCou
   const total = rememberedCount + reviewCount;
   const percent = total ? Math.round(rememberedCount / total * 100) : 0;
   return <>
+    <Toast message={error} type="error" />
     <div className="vf-finish-confetti" aria-hidden="true">{confetti.map((style, index) => <span key={index} style={style} />)}</div>
     <div className="vf-finish-sun" aria-hidden="true"><VocabularySun /></div>
     <section className="vf-finish-card" aria-labelledby="vf-finish-title">

@@ -1,3 +1,4 @@
+import Toast from "../../ui/Toast";
 import { Eye, Mic, Trash2 } from 'lucide-react'
 
 const partLabels = {
@@ -38,7 +39,7 @@ export default function SpeakingHistoryList({
 
   if (error) {
     return (
-      <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+      <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700"><Toast message={error} type="error" />
         {error}
       </div>
     )
@@ -60,7 +61,7 @@ export default function SpeakingHistoryList({
   return (
     <>
       {deleteError && (
-        <p role="alert" className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+        <p role="alert" className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700"><Toast message={deleteError} type="error" />
           {deleteError}
         </p>
       )}
