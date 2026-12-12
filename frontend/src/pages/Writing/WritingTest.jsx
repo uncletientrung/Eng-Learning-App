@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 
 import LinkButton from '../../components/ui/LinkButton'
@@ -16,6 +16,7 @@ import {
 import { getWritingTaskLabel } from '../../constant/writingConstant.js'
 
 function WritingTest() {
+  const location = useLocation()
   const { id } = useParams()
   const [searchParams] = useSearchParams()
   const attemptId = searchParams.get('attemptId')
@@ -153,7 +154,7 @@ function WritingTest() {
       <div className="relative z-10 max-w-[1400px] mx-auto px-6 py-8">
         {/* Quay về */}
         <LinkButton
-            to={attemptId ? "/writing?status=PRACTICED" : "/writing"}
+            to={location.state?.returnTo || (attemptId ? "/writing?status=PRACTICED" : "/writing")}
             backgroundColor = "bg-white"
             textColor = 'text-black'
             className="px-10 py-2"

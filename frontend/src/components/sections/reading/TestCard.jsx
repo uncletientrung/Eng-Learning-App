@@ -7,7 +7,7 @@ const TestCard = ({ testId,title,level,imageUrl,readingExercise }) => {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-6 mb-8">
-                <a className="group/cover block shrink-0 relative" href={`index.htmlpractice/reading/${testId}?mode=practice`}>
+                <a className="group/cover block shrink-0 relative" href={`/reading/exam/${testId}`}>
                     <div className="w-28 md:w-36 aspect-[3/4] rounded-2xl overflow-hidden shadow-xl border border-slate-100 bg-slate-900 relative group-hover/cover:shadow-2xl group-hover/cover:scale-[1.02] transition-all duration-500">
 
                         <img  decoding="async" data-nimg="fill" className="object-cover opacity-90"
@@ -21,7 +21,7 @@ const TestCard = ({ testId,title,level,imageUrl,readingExercise }) => {
                     </div>
                 </a>
                 <div className="flex-1 min-w-0 flex flex-col justify-center pt-2">
-                    <a href={`index.htmlpractice/reading/${testId}?mode=practice`}>
+                    <a href={`/reading/exam/${testId}`}>
                         <h3 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight mb-3 leading-[1.1] hover:text-[#5a6d38] transition-colors">
                             {title}
                         </h3>

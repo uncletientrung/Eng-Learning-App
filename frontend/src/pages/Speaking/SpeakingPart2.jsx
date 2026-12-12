@@ -250,7 +250,7 @@ export default function SpeakingPart2() {
         </p>
         <button
           type="button"
-          onClick={() => navigate('/speaking')}
+          onClick={() => navigate(location.state?.returnTo || '/speaking')}
           className="rounded-xl border-2 border-[#111] bg-[#ffc926] px-5 py-2 font-extrabold"
         >
           Quay lại thư viện Speaking
@@ -270,6 +270,7 @@ export default function SpeakingPart2() {
     >
       <SpeakingHeader
         navigate={navigate}
+        backTo={location.state?.returnTo || '/speaking'}
         isMuted={isMuted}
         setIsMuted={setIsMuted}
         selectedVoice={selectedVoice}

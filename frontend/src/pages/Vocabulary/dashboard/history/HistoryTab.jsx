@@ -1,12 +1,13 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpenCheck, CalendarDays, ChevronDown, Headphones, LoaderCircle, Mic, PenLine, RotateCcw, Timer, X } from 'lucide-react';
 import API_URL from '../../../../constant/apiConfig';
 import { getAccessToken, logout } from '../../../../services/authApi';
 import './history.css';
 
 const PAGE_SIZE = 10;
+const speakingParts = { INTRODUCTION_INTERVIEW: 'p1', TOPIC: 'p2', TOPIC_DISCUSS: 'p3' };
 
 const skills = {
   reading: { label: 'Reading', icon: BookOpenCheck, color: '#38a774' },
@@ -191,12 +192,19 @@ function feedbackSummary(value) {
 }
 
 function AttemptDialog({ attempt, questionId, dark, onClose }) {
+  const location = useLocation();
   const dialogRef = useRef(null);
   const request = useHistoryRequest(`/${attempt.skill}/${attempt.attemptId}`);
   const [review, setReview] = useState(Boolean(questionId));
   const detail = request.data;
   const feedback = parseAnswer(detail?.feedback);
   const objective = isObjective(attempt.skill);
+  const speakingPart = speakingParts[detail?.exerciseType || attempt.exerciseType];
+  const reviewUrl = attempt.skill === 'writing'
+    ? `/writing/${attempt.exerciseId}?attemptId=${attempt.attemptId}`
+    : attempt.skill === 'speaking' && speakingPart
+      ? `/speaking/${speakingPart}/${attempt.exerciseId}?attemptId=${attempt.attemptId}&history=1`
+      : null;
   const groups = groupQuestions(detail?.questions, true);
   const openQuestion = (id) => {
     setReview(true);
@@ -224,14 +232,14 @@ function AttemptDialog({ attempt, questionId, dark, onClose }) {
             <div className="h-question-groups">{groups.map((group) => <section key={group.key}><h4>{typeLabel(group.type)} <span>· Câu {group.questions.map((q) => q.number).join(', ')}</span><b>{group.correct}/{group.questions.length}</b></h4><div className="h-question-grid">{group.questions.map((q) => <button type="button" key={q.questionId} className={`h-question ${status(q)}`} title={`Câu ${q.number}: ${statusLabel[status(q)]}`} onClick={() => openQuestion(q.questionId)}>{q.number}</button>)}</div></section>)}</div>
             <div className="h-legend">{Object.entries(statusLabel).map(([key, label]) => <span className={key} key={key}>{label}</span>)}</div>
           </> : null}
-          {(!objective || detail.questions.length > 0) && <button type="button" className="h-primary" aria-expanded={review} onClick={() => setReview(!review)}><BookOpenCheck size={18} />{review ? 'Thu gọn chi tiết' : objective ? 'Xem bài giải chi tiết' : 'Xem kết quả bài làm'}<ChevronDown size={16} /></button>}
+          {reviewUrl && <Link className="h-primary" to={reviewUrl} state={{ returnTo: location.pathname + location.search }}><BookOpenCheck size={18} />Xem kết quả bài làm<ArrowRight size={16} /></Link>}
+          {objective && detail.questions.length > 0 && <button type="button" className="h-primary" aria-expanded={review} onClick={() => setReview(!review)}><BookOpenCheck size={18} />{review ? 'Thu gọn chi tiết' : 'Xem bài giải chi tiết'}<ChevronDown size={16} /></button>}
           <Link className="h-secondary" to={`/${attempt.skill}`}>Luyện thêm bài khác <ArrowRight size={16} /></Link>
           {!objective && detail.prompt && <details className="h-prompt"><summary>Đề bài <ChevronDown size={16} /></summary><p>{plainText(detail.prompt)}</p></details>}
           {!objective && detail.response != null && <section><h3 className="h-section-label">Bài làm của bạn</h3><div className="h-response">{detail.response || 'Bài làm để trống.'}</div></section>}
           {!objective && <section><h3 className="h-section-label">Nhận xét của AI</h3>{detail.feedback ? <div className="h-feedback"><FeedbackValue value={review ? feedback : feedbackSummary(feedback)} /></div> : <p className="h-muted">Chưa có nhận xét được lưu cho lượt làm này.</p>}</section>}
-          {review && (objective || attempt.skill === 'speaking') && <section className="h-solutions" aria-label="Chi tiết kết quả">
-            {objective ? detail.questions.map((q) => <article id={`history-question-${q.questionId}`} key={q.questionId} className={`h-solution ${status(q)}`}><h4>Câu {q.number} · {typeLabel(q.type)}<span>{statusLabel[status(q)]}</span></h4><p>{plainText(q.text)}</p><p><b>Bạn trả lời:</b> {answerLabel(q.userAnswer)}</p>{q.correctAnswers.length > 0 && <p><b>Đáp án:</b> {q.correctAnswers.join(' · ')}</p>}{q.explanation && <p><b>Giải thích:</b> {plainText(q.explanation)}</p>}</article>)
-              : detail.questions.length ? detail.questions.map((q) => <article key={q.questionId} className="h-solution"><h4>Câu {q.number}: {q.text}</h4><p>{q.userAnswer || 'Chưa có bản chép lời.'}</p>{q.audioUrl && <audio controls preload="none" src={q.audioUrl}>Trình duyệt không hỗ trợ phát bản ghi âm.</audio>}</article>) : <p className="h-muted">Lượt làm này chưa lưu câu trả lời hoặc bản ghi âm.</p>}
+          {review && objective && <section className="h-solutions" aria-label="Chi tiết kết quả">
+            {detail.questions.map((q) => <article id={`history-question-${q.questionId}`} key={q.questionId} className={`h-solution ${status(q)}`}><h4>Câu {q.number} · {typeLabel(q.type)}<span>{statusLabel[status(q)]}</span></h4><p>{plainText(q.text)}</p><p><b>Bạn trả lời:</b> {answerLabel(q.userAnswer)}</p>{q.correctAnswers.length > 0 && <p><b>Đáp án:</b> {q.correctAnswers.join(' · ')}</p>}{q.explanation && <p><b>Giải thích:</b> {plainText(q.explanation)}</p>}</article>)}
           </section>}
         </>}
       </div></div>

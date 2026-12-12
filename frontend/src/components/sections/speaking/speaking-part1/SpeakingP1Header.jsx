@@ -17,6 +17,7 @@ const speakingParts = [
 
 export default function SpeakingP1Header({
   navigate,
+  backTo = '/speaking',
   isMuted,
   setIsMuted,
   selectedVoice,
@@ -52,8 +53,8 @@ export default function SpeakingP1Header({
       <header className="z-10 flex flex-none flex-wrap items-center justify-between gap-2 rounded-2xl border-[3px] border-[#111] bg-white px-3 py-2 md:px-4 shadow-[4px_4px_0_rgba(0,0,0,0.15)]">
         <div className="flex items-center">
           <button
-            onClick={() => navigate('/speaking')}
-            aria-label="Quay lại thư viện Speaking"
+            onClick={() => navigate(backTo)}
+            aria-label={backTo.startsWith('/vocabulary/dashboard') ? 'Quay lại lịch sử làm đề' : 'Quay lại thư viện Speaking'}
             className="mr-4 flex h-9 w-9 items-center justify-center rounded-xl border-2 border-[#111] bg-[#f4f1e6] text-[#111] transition-transform hover:-translate-y-0.5"
           >
             <ArrowLeft size={20} />

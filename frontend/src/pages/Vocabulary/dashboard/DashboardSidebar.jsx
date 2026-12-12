@@ -1,13 +1,13 @@
 import ReviewNotifications from "./ReviewNotifications";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { History, Layers, LayoutGrid, LibraryBig, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Sun, TrendingUp, X } from "lucide-react";
-import { getCurrentUser } from "../../../services/authApi";
+import { History, Layers, LayoutGrid, LibraryBig, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
+import { getCurrentUser, subscribeAuth } from "../../../services/authApi";
 
 const items = [
   { label: "Tổng quan", icon: LayoutGrid, view: "overview" },
   { label: "Bộ từ", icon: LibraryBig, view: "sets" },
   { label: "Flashcard", icon: Layers, view: "flashcard" },
-  { label: "Thống kê", icon: TrendingUp, view: "statistics", disabled: true },
   { label: "Lịch sử làm bài", icon: History, view: "history" },
 ];
 
@@ -17,7 +17,9 @@ export function DashboardThemeButton({ dark, onToggle }) {
 }
 
 export default function DashboardSidebar({ expanded, onToggleExpanded, mobileOpen, onCloseMobile, dark, onToggleTheme, view, onNavigate, onLogout }) {
-  const name = getCurrentUser()?.name || "Bạn học";
+  const [user, setUser] = useState(getCurrentUser);
+  useEffect(() => subscribeAuth(() => setUser(getCurrentUser())), []);
+  const name = user?.fullname?.trim() || user?.fullName?.trim() || user?.name?.trim() || "Bạn học";
   return (
     <>
       {mobileOpen && <button type="button" aria-label="Đóng menu" className="vd-menu-backdrop" onClick={onCloseMobile} />}
