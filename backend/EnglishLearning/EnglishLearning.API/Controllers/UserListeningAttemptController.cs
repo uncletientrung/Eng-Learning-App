@@ -68,4 +68,10 @@ public class UserListeningAttemptController : ControllerBase
         if (result == null) return NotFound();
         return Ok(result);
     }
+    [HttpGet("/api/listening-attempts/{attemptid:int}")]
+    public async Task<IActionResult> GetByIdAdmin(int attemptid)
+    {
+        var result = await _service.GetByIdAsync(attemptid);
+        return Ok(result);
+    }
 }

@@ -22,6 +22,8 @@ public class ListeningTestRepository : IListeningTestRepository
             .OrderByDescending(e => e.CreatedAt)
             .Include(e => e.ListeningExercises)
             .ThenInclude(a => a.ListeningQuestions)
+            .Include(e => e.ListeningExercises)
+            .ThenInclude(e => e.Topic)
             .ToListAsync();
     }
 
@@ -31,6 +33,8 @@ public class ListeningTestRepository : IListeningTestRepository
             .AsNoTracking()
             .Include(e => e.ListeningExercises)
             .ThenInclude(a => a.ListeningQuestions)
+            .Include(e => e.ListeningExercises)
+            .ThenInclude(e => e.Topic)
             .FirstOrDefaultAsync(r => r.Id == id);
     }
 

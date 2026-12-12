@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { Headphones } from 'lucide-react';
 
-const ListeningTestCard = ({ testId, title, level,image_url,listeningExercise = [] }) => {
-    const difficulty = String(level ?? '').trim().toUpperCase();
+const ListeningTestCard = ({ testId, title, level,topic,image_url,listeningExercise = [] }) => {
+    const difficulty = level == "hard" ?"BAND 6.0 - 9.0" : "BAND 3.0-5.0"
     const parts = [...(listeningExercise ?? [])].sort((a, b) => Number(a.part) - Number(b.part));
     const examUrl = `/listening/exam/${testId}`;
     return (
@@ -68,7 +68,7 @@ const ListeningTestCard = ({ testId, title, level,image_url,listeningExercise = 
               <span className="block text-base font-bold text-slate-700 truncate group-hover/p:text-slate-900 transition-colors">{p.title}</span>
             </span>
                         <span className={`text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-xl border shrink-0 transition-all group-hover/p:scale-105 shadow-sm `}>
-              {p.level?.toUpperCase() || "—"}
+              {p.topicName?.toUpperCase() || "—"}
             </span>
                     </div>
                 ))}

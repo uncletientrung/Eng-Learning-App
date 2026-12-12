@@ -9,8 +9,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { getListeningTests } from "../../../services/listeningAdminApi.js";
 import * as listeningAdminApi from "../../../services/listeningAdminApi.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
-
-const LEVELS = ["EASY", "MEDIUM", "HARD"];
+import {getTopics} from "../../../services/topicAPI.js";
 
 const isNoteType = type => ["Note-Completion", "Note-Completion-Part-4"].includes(type);
 const noteAnswers = q => [q?.listeningFillBlankAnswers, q?.listeningNoteCompletionAnswers, q?.noteCompletionAnswers, q?.listeningNoteCompletionAnswerDtos, q?.listeningFillBlankAnswerDtos, q?.fillinBlanksAnswers].find(items => Array.isArray(items) && items.length > 0) ?? [];
@@ -27,7 +26,8 @@ function AdminListeningTestDetailPageContent() {
   const location = useLocation();
   const [test, setTest] = useState(null);
   const [search, setSearch] = useState("");
-  const [levelFilter, setLevelFilter] = useState("");
+  const [topics, setTopics] = useState([]);
+  const [TopicFilter, setTopicFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice || "");
@@ -42,20 +42,33 @@ function AdminListeningTestDetailPageContent() {
   const [deletingExercise, setDeletingExercise] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
-
   useEffect(() => {
     const controller = new AbortController();
-    getListeningTests(controller.signal)
-        .then((data) => {
+
+    Promise.all([
+      getListeningTests(controller.signal),
+      getTopics(controller.signal)
+    ])
+        .then(([testData, topicData]) => {
           if (controller.signal.aborted) return;
-          const tests = Array.isArray(data) ? data : data?.items ?? [];
-          setTest(tests.find((item) => String(item.id) === String(testId)) ?? null);
+          const tests = Array.isArray(testData) ? testData : testData?.items ?? [];
+          const topics = Array.isArray(topicData) ? topicData : topicData?.items ?? [];
+
+          const selectedTest = tests.find(item => String(item.id) === String(testId)) ?? null;
+          setTest(selectedTest);
+          setTopics(topics);
         })
-        .catch((err) => { if (!controller.signal.aborted && err.name !== "AbortError") setError(err.message); })
-        .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+        .catch(err => {
+          if (!controller.signal.aborted && err.name !== "AbortError") {
+            setError(err.message);
+          }})
+        .finally(() => {
+          if (!controller.signal.aborted) {
+            setLoading(false);
+          }});
     return () => controller.abort();
   }, [testId, refreshVersion]);
-
+  console.log(TopicFilter)
   const exercises = [...(test?.listeningExercises ?? [])].sort((a, b) => Number(a.part) - Number(b.part));
   const filtered = useMemo(() => {
     return exercises.filter((exercise) => {
@@ -64,12 +77,12 @@ function AdminListeningTestDetailPageContent() {
           .includes(search.trim().toLocaleLowerCase("vi"));
 
       const matchLevel =
-          !levelFilter ||
-          exercise.level?.toUpperCase() === levelFilter;
+          !TopicFilter ||
+          exercise.topicName?.toUpperCase() === TopicFilter.toUpperCase();
 
       return matchSearch && matchLevel;
     });
-  }, [exercises, search, levelFilter]);
+  }, [exercises, search, TopicFilter]);
   // --- LOGIC PHÂN TRANG ---
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -148,19 +161,19 @@ function AdminListeningTestDetailPageContent() {
               />
             </label>
             <select
-                value={levelFilter}
+                value={TopicFilter}
                 onChange={(e) => {
-                  setLevelFilter(e.target.value);
+                  setTopicFilter(e.target.value);
                   setPage(1);
                 }}
-                aria-label="Lọc theo độ khó"
+                aria-label="Lọc theo chủ đ"
                 className="min-h-10 min-w-[150px] cursor-pointer rounded-xl border border-[#e4e7ed] bg-white px-3 text-xs font-semibold text-[#1b1d22] outline-none focus:border-[#4f7cf7]"
             >
-              <option value="">Tất cả độ khó</option>
+              <option value="">Tất cả chủ đề</option>
 
-              {LEVELS.map((level) => (
-                  <option key={level} value={level}>
-                    {level}
+              {topics.map((topic) => (
+                  <option key={topic.id} value={topic.name}>
+                    {topic.name}
                   </option>
               ))}
             </select>
@@ -184,7 +197,7 @@ function AdminListeningTestDetailPageContent() {
                                 <tr>
                                   <AdminSortHeader column="part" {...sorting}>Part</AdminSortHeader>
                                   <AdminSortHeader column="title" {...sorting}>Tiêu đề</AdminSortHeader>
-                                  <th scope="col">Độ khó</th>
+                                  <th scope="col">Chủ đề</th>
                                   <AdminSortHeader column="questionCount" {...sorting}>Số câu</AdminSortHeader>
                                   <th scope="col">Thao tác</th>
                                 </tr>
@@ -195,11 +208,8 @@ function AdminListeningTestDetailPageContent() {
                                     <tr key={exercise.id} className="border-t border-slate-100 hover:bg-[#f7f8fb] transition-colors">
                                       <td className="px-4 py-4 font-black">Part {exercise.part}</td>
                                       <td className="px-4 py-4 font-bold">{exercise.title || "—"}</td>
-                                      <td>
-                                          <span className={`inline-flex rounded-md px-2.5 py-1 text-[11px] font-bold ${exercise.level?.toUpperCase() === "EASY" ? "bg-emerald-50 text-emerald-700" : exercise.level?.toUpperCase() === "MEDIUM" ? "bg-amber-50 text-amber-700" : exercise.level?.toUpperCase() === "HARD" ? "bg-red-50 text-red-700" : "bg-slate-50 text-slate-500"}`}>
-                                              {exercise.level?.toUpperCase() || "—"}
-                                          </span>
-                                      </td>
+                                      <td className="px-4 py-4 whitespace-nowrap"><span className="inline-flex rounded-lg bg-blue-50 px-2.5 py-1.5 text-[11px] font-bold text-blue-600">{exercise.topicName || "Chưa phân loại"}</span></td>
+
                                       <td className="px-4 py-4 font-medium">{exercise.listeningQuestions ? exercise.listeningQuestions.reduce((sum, q) => sum + questionCount(q), 0) : "—"}</td>
                                       <td className="px-4 py-4 whitespace-nowrap">
                                         <AdminRowActions>

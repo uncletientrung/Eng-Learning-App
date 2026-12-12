@@ -17,6 +17,7 @@ public class UserListeningAnswerReviewDTO
     public string Explanation { get; set; } = "";
     
     public string Script { get; set; } = "";
+    public string Part { get; set; } = "";
     public List<ListeningFillBlankDTO> ListeningFillBlankAnswerDtos
     { get; set; } = new();
 }

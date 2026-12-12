@@ -28,6 +28,7 @@ public class ListeningExerciseService: IListeningExerciseService
             level = e.Level,
             Part = e.Passage,
             TopicId = e.TopicId,
+            TopicName = e.Topic?.Name,
             ListeningTestId = e.ListeningTestId,
             CreatedAt = e.CreatedAt,
             ListeningQuestions = e.ListeningQuestions.Select(a => new ListeningQuestionDTO
@@ -62,6 +63,7 @@ public class ListeningExerciseService: IListeningExerciseService
                 level = result.Level,
                 Part = result.Passage,
                 TopicId= result.TopicId,
+                TopicName = result.Topic?.Name,
                 ListeningTestId = result.ListeningTestId,
                 CreatedAt = result.CreatedAt,
                 ListeningQuestions = result.ListeningQuestions.Select(a => new ListeningQuestionDTO

@@ -6,6 +6,7 @@ public class ListeningExerciseDTO
     public string title { get; set; } = string.Empty;
     public string level { get; set; } = string.Empty;
     public int? TopicId { get; set; }
+    public string? TopicName { get; set; }
     public int ListeningTestId { get; set; }
     public string Part { get; set; } = string.Empty;
     public string Imageurl { get; set; } = string.Empty;

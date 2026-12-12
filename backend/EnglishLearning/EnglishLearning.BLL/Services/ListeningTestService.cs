@@ -37,6 +37,7 @@ public class ListeningTestService : IListeningTestService
                 ListeningTestId = a.ListeningTestId,
                 title = a.Title,
                 TopicId = a.TopicId,
+                TopicName = a.Topic?.Name,
                 ListeningQuestions = a.ListeningQuestions.Select(q => new ListeningQuestionDTO
                 {
                     Id = q.Id,
@@ -53,6 +54,10 @@ public class ListeningTestService : IListeningTestService
     public async Task<ListeningTestDTO> GetByIdAsync(int id)
     {
         var test = await _repository.GetByIdAsync(id);
+        if (test == null)
+        {
+            return null;
+        }
         return new ListeningTestDTO
         {
             Id = test.Id,
@@ -73,6 +78,7 @@ public class ListeningTestService : IListeningTestService
                 ListeningTestId = a.ListeningTestId,
                 title = a.Title,
                 TopicId= a.TopicId,
+                TopicName = a.Topic?.Name,
                 ListeningQuestions = a.ListeningQuestions.Select(q => new ListeningQuestionDTO
                 {
                     Id = q.Id,

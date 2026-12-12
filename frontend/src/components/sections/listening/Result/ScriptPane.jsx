@@ -7,12 +7,30 @@ const ScriptPane = ({ userListeningAnswers = [], currentPart = 1 }) => {
 
     const scripts = [...userListeningAnswers]
         .sort((a, b) => a.questionNumber - b.questionNumber);
+    console.log(scripts);
+    const groupedScripts = scripts.reduce((acc, item) => {
+        const part = item.part;
 
+        if (!acc[part]) {
+            acc[part] = [];
+        }
+
+        acc[part].push(item);
+
+        return acc;
+    }, {});
     const fullText = scripts
         .map(item => item.script)
         .filter(Boolean)
         .join("\n\n");
-
+    const groupedFullText = Object.entries(groupedScripts)
+        .map(([part, items]) => ({
+            part: part,
+            fullText: items
+                .map(item => item.script)
+                .filter(Boolean)
+                .join("\n\n")
+        }));
     const getQuestionLabel = (item) => {
         const start = Number(item.questionNumber);
         const count = item.listeningFillBlankAnswerDtos?.length || 1;
@@ -68,38 +86,42 @@ const ScriptPane = ({ userListeningAnswers = [], currentPart = 1 }) => {
 
                 {activeTab === 'sentence' ? (
                     // GIAO DIỆN TỪNG CÂU
-                    <div className="space-y-2">
-                        <div className="text-[11px] font-black uppercase tracking-widest text-slate-500 border-b border-slate-200 pb-1">Part {currentPart}</div>
-                        {scripts.map(item => (
-                            <div
-                                key={item.questionId}
-                                className="relative px-4 py-3 rounded-xl cursor-pointer transition-all border-2 border-transparent hover:border-slate-200 hover:bg-slate-50"
-                            >
-                    <span className="inline-block text-[11px] font-black rounded-full px-2 py-0.5 mb-1.5 bg-slate-200 text-slate-700">
-                    {getQuestionLabel(item)}
-                    </span>
+                    <div className="space-y-4">
+                        {Object.entries(groupedScripts).map(([part, items]) => (
+                            <div key={part} className="space-y-2">
 
-                                <p
-                                    className="text-[16px] leading-[1.75] text-slate-700 whitespace-pre-line"
-                                    style={{
-                                        fontFamily: 'var(--font-inter), "Inter", system-ui, sans-serif'}}>
-                                    {item.script}
-                                </p>
-                            </div>
+                                <div className="text-[11px] font-black uppercase tracking-widest text-slate-500 border-b border-slate-200 pb-1">
+                                    Part {part}
+                                </div>
+
+                                {items.map(item => (
+                                    <div key={item.questionId} className="relative px-4 py-3 rounded-xl cursor-pointer transition-all border-2 border-transparent hover:border-slate-200 hover:bg-slate-50">
+                                        <span className="inline-block text-[11px] font-black rounded-full px-2 py-0.5 mb-1.5 bg-slate-200 text-slate-700">
+                                            {getQuestionLabel(item)}
+                                        </span>
+                                        <p className="text-[16px] leading-[1.75] text-slate-700 whitespace-pre-line" style={{fontFamily: 'var(--font-inter), "Inter", system-ui, sans-serif'}}>
+                                            {item.script}
+                                        </p>
+                                    </div>
+                                ))}
+                                </div>
                         ))}
                     </div>
                 ) : (
                     // GIAO DIỆN TOÀN BỘ SCRIPT
                     <div className="space-y-4">
-                        <div className="text-[11px] font-black uppercase tracking-widest text-slate-500 border-b border-slate-200 pb-1">Toàn bộ test</div>
-                        <div className="px-4 py-3 rounded-xl bg-white border border-slate-200">
-                            <p
-                                className="text-[16px] leading-[1.75] text-slate-700 whitespace-pre-line"
-                                style={{ fontFamily: 'var(--font-inter), "Inter", system-ui, sans-serif' }}
-                            >
-                                {fullText}
-                            </p>
-                        </div>
+                        {groupedFullText.map(item => (
+                            <div key={item.part} className="space-y-2">
+                                <div className="text-[11px] font-black uppercase tracking-widest text-slate-500 border-b border-slate-200 pb-1">
+                                    Part {item.part}
+                                </div>
+                                <div className="px-4 py-3 rounded-xl bg-white border border-slate-200">
+                                    <p className="text-[16px] leading-[1.75] text-slate-700 whitespace-pre-line" style={{fontFamily: 'var(--font-inter), "Inter", system-ui, sans-serif'}}>
+                                        {item.fullText}
+                                    </p>
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 )}
 

@@ -104,8 +104,9 @@ export default function ListeningLibrary() {
                                 <ListeningTestCard
                                     key={test.id}
                                     testId={test.id}
-                                    title={test.title}
                                     level={test.level}
+                                    title={test.title}
+                                    topic = {test.topicName}
                                     image_url={test.image_url}
                                     listeningExercise={test.listeningExercises}
                                 />

@@ -40,6 +40,7 @@ import AdminListeningQuestionFormPage from "./pages/Admin/listening/AdminListeni
 import AdminListeningExerciseDetailPage from "./pages/Admin/listening/AdminListeningExerciseDetailPage.jsx";
 import AdminListeningQuestionEditPage from "./pages/Admin/listening/AdminListeningQuestionEditPage.jsx";
 import AdminReadingSubmissionsPage from "./pages/Admin/reading/AdminReadingSubmissionsPage.jsx";
+import AdminListeningSubmissionsPage from "./pages/Admin/listening/AdminListeningSubmissionsPage.jsx";
 
 const VocabularyDashboard = lazy(() => import('./pages/Vocabulary/VocabularyDashboard'))
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout"))
@@ -137,6 +138,7 @@ function App() {
             <Route path="reading/:testId/exercises/:exerciseId/questions/create" element={<AdminReadingQuestionFormPage />} />
             <Route path="reading/:testId/exercises/:exerciseId/questions/:questionId/edit" element={<AdminReadingQuestionEditPage/>} />
             <Route path="listening" element={<AdminListeningExercisePage />} />
+            <Route path="listening/submissions" element={<AdminListeningSubmissionsPage/>}/>
             <Route path="listening/create" element={<AdminListeningTestFormPage/>}/>
             <Route path="listening/:testId" element={<AdminListeningTestDetailPage/>}/>
             <Route path="listening/:testId/exercises/create" element={<AdminListeningExerciseFormPage/>}/>

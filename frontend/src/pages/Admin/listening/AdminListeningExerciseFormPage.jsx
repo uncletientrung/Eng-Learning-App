@@ -22,6 +22,7 @@ import {
 } from "../../../services/listeningAdminApi.js";
 
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
+import {getTopics} from "../../../services/topicAPI.js";
 
 const field =
     "mt-2 min-h-10 w-full rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-xs outline-none focus:border-[#4f7cf7] disabled:bg-slate-100";
@@ -46,7 +47,7 @@ function AdminListeningExerciseFormPageContent() {
   const [form, setForm] = useState({
     part: "",
     title: "",
-    level: "",
+    topicId:"",
     audioUrl: "",
     transcript: ""
   });
@@ -60,85 +61,70 @@ function AdminListeningExerciseFormPageContent() {
   const [audioError, setAudioError] = useState("");
   const [audioFile, setAudioFile] = useState(null);
   const [audioPreview, setAudioPreview] = useState("");
+  const [Topic,SetTopic] = useState([]);
   // ================= LOAD DATA =================
 
-  useEffect(() => {
-    let active = true;
 
+    useEffect(() => {
+      let active = true;
 
-    async function load() {
-      try {
-        const [result, current] = await Promise.all([
-          getListeningTests(),
-          edit
-              ? getListeningExercise(testId, exerciseId)
-              : Promise.resolve(null)
-        ]);
+      async function load() {
+        try {
+          const [result, topics, current] = await Promise.all([
+            getListeningTests(),
+            getTopics(),
+            edit ? getListeningExercise(testId, exerciseId) : Promise.resolve(null)
+          ]);
+          if (!active) return;
+          const tests = Array.isArray(result) ? result : result?.items ?? [];
+          const test = tests.find(
+              t => String(t.id) === String(testId)
+          );
+          if (!test || (edit && !current)) {
+            throw new Error("Không tìm thấy dữ liệu.");
+          }
+          const used = (test.listeningExercises ?? [])
+              .filter(p => String(p.id) !== String(exerciseId))
+              .map(p => Number(p.part));
 
-        if (!active) return;
+          setUsedParts(used);
+          SetTopic(
+              Array.isArray(topics) ? topics : topics?.items ?? []
+          );
 
-        const tests = Array.isArray(result)
-            ? result
-            : result?.items ?? [];
+          setForm(
+              current
+                  ? {
+                    part: String(current.part),
+                    title: current.title ?? "",
+                    topicId: String(current.topicId ?? ""),
+                    audioUrl: current.audioUrl ?? "",
+                    transcript: current.transcript ?? ""
+                  } : {
+                    part: String([1, 2, 3, 4].find(p => !used.includes(p)) ?? ""),
+                    title: "",
+                    topicId: "",
+                    audioUrl: "",
+                    transcript: ""
+                  }
+          );
+          setReady(true);
 
-        const test = tests.find(
-            t => String(t.id) === String(testId)
-        );
-
-        if (!test || (edit && !current)) {
-          throw new Error("Không tìm thấy dữ liệu.");
-        }
-
-        const used = (test.listeningExercises ?? [])
-            .filter(
-                p => String(p.id) !== String(exerciseId)
-            )
-            .map(p => Number(p.part));
-
-        setUsedParts(used);
-
-        setForm(
-            current
-                ? {
-                  part: String(current.part),
-                  title: current.title ?? "",
-                  level: current.level ?? "",
-                  audioUrl: current.audioUrl ?? "",
-                  transcript: current.transcript ?? ""
-                }
-                : {
-                  part: String(
-                      [1, 2, 3, 4].find(
-                          p => !used.includes(p)
-                      ) ?? ""
-                  ),
-                  title: "",
-                  level: test.level ?? "",
-                  audioUrl: "",
-                  transcript: ""
-                }
-        );
-
-        setReady(true);
-
-      } catch (err) {
-        if (active) {
-          setError(err.message);
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
+        } catch (err) {
+          if (active) {
+            setError(err.message);
+          }
+        } finally {
+          if (active) {
+            setLoading(false);
+          }
         }
       }
-    }
-
-    load();
-
-    return () => {
-      active = false;
-    };
-
-  }, [testId, exerciseId, edit]);
+      load();
+      return () => {
+        active = false;
+      };
+    }, [testId, exerciseId, edit]);
   useEffect(() => {
     return () => { if (audioPreview) URL.revokeObjectURL(audioPreview); };
   }, [audioPreview]);
@@ -171,8 +157,9 @@ function AdminListeningExerciseFormPageContent() {
       [1, 2, 3, 4].includes(Number(form.part)) &&
       !usedParts.includes(Number(form.part)) &&
       form.title.trim() &&
-      form.level &&
+      form.topicId &&
       (audioFile || form.audioUrl.trim());
+
   // ================= SUBMIT =================
 
   const submit = async (e) => {
@@ -208,7 +195,7 @@ function AdminListeningExerciseFormPageContent() {
       const payload = {
         part: form.part,
         title: form.title.trim(),
-        level: form.level,
+        topicId: form.topicId,
         audioUrl: audioUrl,
         transcript: form.transcript.trim()
       };
@@ -340,26 +327,13 @@ function AdminListeningExerciseFormPageContent() {
                   <label className={label}>
                     Part *
 
-                    <select
-                        name="part"
-                        value={form.part}
-                        onChange={change}
-                        required
-                        className={field}
-                    >
-
+                    <select name="part" value={form.part} onChange={change} required className={field}>
                       <option value="">
                         Chọn Part
                       </option>
-
                       {[1, 2, 3, 4].map(p => (
-                          <option
-                              key={p}
-                              value={p}
-                              disabled={usedParts.includes(p)}
-                          >
+                          <option key={p} value={p} disabled={usedParts.includes(p)}>
                             Part {p}
-
                             {usedParts.includes(p)
                                 ? " (đã tạo)"
                                 : ""}
@@ -371,23 +345,14 @@ function AdminListeningExerciseFormPageContent() {
                   </label>
 
                   <label className={label}>
-                    Level *
-
-                    <select
-                        name="level"
-                        value={form.level}
-                        onChange={change}
-                        required
-                        className={field}
-                    >
-
+                    Topic *
+                    <select name="topicId" value={form.topicId} onChange={change} required className={field}>
                       <option value="">
-                        Chọn Level
+                        Chọn Topic
                       </option>
-
-                      {["EASY", "MEDIUM", "HARD"].map(l => (
-                          <option key={l}>
-                            {l}
+                      {Topic.map(topic => (
+                          <option key={topic.id} value={topic.id}>
+                            {topic.name}
                           </option>
                       ))}
 
@@ -548,4 +513,4 @@ function AdminListeningExerciseFormPageContent() {
 
       </div>
   );
-}
+  }

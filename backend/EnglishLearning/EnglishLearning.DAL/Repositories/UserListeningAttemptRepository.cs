@@ -26,6 +26,9 @@ public class UserListeningAttemptRepository : IUserListeningAttemptRepository
             .Include(a => a.UserListeningAnswers)
                 .ThenInclude(a => a.Question)
                 .ThenInclude(a => a.FillinBlanksAnswers)
+            .Include(a => a.UserListeningAnswers)
+                .ThenInclude(a => a.Question)
+                .ThenInclude(a => a.Exercise)
             .ToListAsync();
     }
 
@@ -39,6 +42,9 @@ public class UserListeningAttemptRepository : IUserListeningAttemptRepository
             .Include(a => a.UserListeningAnswers)
                 .ThenInclude(a => a.Question)
                 .ThenInclude(a => a.FillinBlanksAnswers)
+            .Include(a => a.UserListeningAnswers)
+                .ThenInclude(a => a.Question)
+                .ThenInclude(a => a.Exercise)
             .FirstOrDefaultAsync(a => a.Id == id);
     }
 
