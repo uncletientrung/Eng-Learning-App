@@ -36,7 +36,7 @@ export default function DashboardStreak({ today, streak, loading, error, onRetry
         </svg>
       </span>
       <span aria-hidden="true" className="absolute pointer-events-none rounded-full td-float " style={{ "width": "7px", "height": "7px", "background": "rgb(255, 192, 46)", "opacity": "0.9", "animationDelay": "-500ms", "left": "22px", "top": "46%" }} />
-      <h2 className="relative z-[5] m-0 text-[26px] leading-none font-bold tracking-[-0.03em]">{"Chuỗi ngày học."}</h2>
+      <h2 className="relative z-[5] m-0 text-[26px] leading-none font-bold tracking-[-0.03em]">{"Streak vocab!!"}</h2>
       <span className="td-streak-status" role="status">{status}{error && <button type="button" onClick={onRetry} title={error}>Thử lại</button>}</span>
       <div className="flex-1 relative min-h-[170px]">
         <div className="absolute left-1/2 top-1/2 isolate" style={{ "width": "276px", "height": "210px", "margin": "-105px 0px 0px -138px", "transform": "scale(1.25)" }}>

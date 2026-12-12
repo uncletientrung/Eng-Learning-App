@@ -1,19 +1,8 @@
-﻿import PersonalWordSetCard from "./PersonalWordSetCard";
+import { getFolderArtwork } from "../notebook/folderColors";
+import PersonalWordSetCard from "./PersonalWordSetCard";
 import { Link, useSearchParams } from "react-router-dom";
 
-const artwork = {
-  "Môi trường & Sinh thái": ["rgb(196, 155, 255)", "forest"],
-  "Khoa học & Công nghệ": ["rgb(159, 211, 239)", "tech"],
-  "Xã hội & Văn hóa": ["rgb(191, 230, 195)", "people"],
-  "Lịch sử & Khảo cổ học": ["rgb(255, 122, 61)", "ruins"],
-  "Kinh tế & Kinh doanh": ["rgb(255, 186, 59)", "business"],
-  "Sức khỏe & Y tế": ["rgb(133, 135, 248)", "doctor"],
-  "Giáo dục & Tâm lý học": ["rgb(255, 158, 193)", "students"],
-  "Đô thị & Kiến trúc": ["rgb(134, 220, 203)", "city"],
-  "Truyền thông & Báo chí": ["rgb(196, 155, 255)", "news"],
-  "Vấn đề Toàn cầu": ["rgb(159, 211, 239)", "earth"],
-  "Nghệ thuật & Giải trí": ["rgb(191, 230, 195)", "concert"],
-};
+
 
 export default function DashboardTopicCards({ search = "", topics = [], idiomTopics = [], onChooseIdiom }) {
   const normalize = (value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0111/g, "d").toLowerCase();
@@ -22,14 +11,14 @@ export default function DashboardTopicCards({ search = "", topics = [], idiomTop
     const [searchParams] = useSearchParams();
     const activeCat = searchParams.get("cat");
     const standardTopics = topics.map((topic) => {
-        const [bg, image] = artwork[topic.name] || ["rgb(191, 230, 195)", null];
+        const { background: bg, image } = getFolderArtwork(topic);
         return {
             id: topic.id,
             title: topic.name,
             desc: topic.description,
             meta: `${topic.wordCount} từ`,
             bg,
-            img: topic.imageURL || (image ? `https://media.theieltsdictionary.com/dashboard/vocab-v1/${image}.webp` : null),
+            img: image,
         };
     });
     const idiomItems = idiomTopics.map((topic, index) => ({
