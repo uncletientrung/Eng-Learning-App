@@ -10,11 +10,46 @@ namespace EnglishLearning.Tests;
 public sealed class PaymentServiceTests
 {
     private readonly Mock<IPaymentOrderRepository> _repository = new();
+    private readonly Mock<ILearningPackageRepository> _packageRepository = new();
     private readonly PaymentService _service;
 
     public PaymentServiceTests()
     {
-        _service = new PaymentService(_repository.Object);
+        _service = new PaymentService(_repository.Object, _packageRepository.Object);
+    }
+
+    [Fact]
+    public async Task GetPlansAsync_ReturnsPackageDetailsFromDatabase()
+    {
+        _packageRepository
+            .Setup(repository => repository.GetActivePackagesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new LearningPackage
+                {
+                    Code = "CUSTOM_PACKAGE",
+                    Name = "Gói tùy chỉnh",
+                    Description = "Mô tả gói",
+                    PackageType = LearningPackageTypes.MultipleSkills,
+                    DisplayBadge = LearningPackageBadges.Popular,
+                    Amount = 123000,
+                    DurationDays = 45,
+                    IncludedSkillsJson = """["READING","LISTENING"]""",
+                    FeaturesJson = """["Lợi ích tùy chỉnh"]""",
+                    DisplayOrder = 7
+                }
+            ]);
+
+        var plans = await _service.GetPlansAsync(CancellationToken.None);
+        var plan = Assert.Single(plans);
+
+        Assert.Equal("CUSTOM_PACKAGE", plan.Code);
+        Assert.Equal("MULTI_SKILL", plan.PackageType);
+        Assert.Equal("POPULAR", plan.DisplayBadge);
+        Assert.Equal(123000m, plan.Amount);
+        Assert.Equal(45, plan.DurationDays);
+        Assert.Equal(new[] { "READING", "LISTENING" }, plan.IncludedSkills);
+        Assert.Equal(new[] { "Lợi ích tùy chỉnh" }, plan.Features);
     }
 
     [Fact]
@@ -23,6 +58,19 @@ public sealed class PaymentServiceTests
         _repository
             .Setup(repository => repository.GetUserRoleAsync(12, It.IsAny<CancellationToken>()))
             .ReturnsAsync("USER");
+        _packageRepository
+            .Setup(repository => repository.GetActivePackageByCodeAsync(
+                "all_skills_1m",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new LearningPackage
+            {
+                Code = "ALL_SKILLS_1M",
+                Name = "ĐỦ 4 KỸ NĂNG · 1 THÁNG",
+                Amount = 299000,
+                DurationDays = 30,
+                PackageType = LearningPackageTypes.MultipleSkills,
+                IncludedSkillsJson = """["SPEAKING","WRITING","TRANSLATION","READING","LISTENING"]"""
+            });
         PaymentOrder? createdOrder = null;
         _repository
             .Setup(repository => repository.CreateOrderAsync(
@@ -52,6 +100,17 @@ public sealed class PaymentServiceTests
     [Fact]
     public async Task CreateOrderAsync_RejectsAdminWithoutCreatingOrder()
     {
+        _packageRepository
+            .Setup(repository => repository.GetActivePackageByCodeAsync(
+                "ALL_SKILLS_1M",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new LearningPackage
+            {
+                Code = "ALL_SKILLS_1M",
+                Name = "ĐỦ 4 KỸ NĂNG · 1 THÁNG",
+                Amount = 299000,
+                DurationDays = 30
+            });
         _repository
             .Setup(repository => repository.GetUserRoleAsync(5, It.IsAny<CancellationToken>()))
             .ReturnsAsync("ADMIN");
@@ -89,12 +148,28 @@ public sealed class PaymentServiceTests
     [InlineData("READING_LISTENING_1M", "LISTENING", true)]
     [InlineData("READING_LISTENING_1M", "WRITING", false)]
     [InlineData("ALL_SKILLS_3M", "SPEAKING", true)]
-    public void PlanCatalog_GrantsOnlyIncludedSkills(
+    public async Task HasSkillAccessAsync_UsesPackageSkillsStoredInDatabase(
         string planCode,
         string skillCode,
         bool expected)
     {
-        Assert.Equal(expected, PaymentPlanCatalog.HasSkillAccess(planCode, skillCode));
+        _packageRepository
+            .Setup(repository => repository.GetPackageByCodeAsync(
+                planCode,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new LearningPackage
+            {
+                Code = planCode,
+                IncludedSkillsJson = planCode == "WRITING_1M"
+                    ? """["WRITING","TRANSLATION"]"""
+                    : planCode == "READING_LISTENING_1M"
+                        ? """["READING","LISTENING"]"""
+                        : """["SPEAKING","WRITING","TRANSLATION","READING","LISTENING"]"""
+            });
+
+        Assert.Equal(
+            expected,
+            await _service.HasSkillAccessAsync(planCode, skillCode, CancellationToken.None));
     }
 
     [Fact]
@@ -110,6 +185,15 @@ public sealed class PaymentServiceTests
         _repository
             .Setup(repository => repository.GetUserOverviewAsync(5, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new UserPaymentOverviewDto { IsAdmin = true, IsPremium = true });
+        _packageRepository
+            .Setup(repository => repository.GetPackageByCodeAsync(
+                "WRITING_1M",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new LearningPackage
+            {
+                Code = "WRITING_1M",
+                IncludedSkillsJson = """["WRITING","TRANSLATION"]"""
+            });
 
         var writingOverview = await _service.GetMyOverviewAsync(12, CancellationToken.None);
         var adminOverview = await _service.GetMyOverviewAsync(5, CancellationToken.None);

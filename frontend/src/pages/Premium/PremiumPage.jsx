@@ -4,102 +4,15 @@ import { ArrowLeft, ArrowRight, Check, Copy, LoaderCircle, X } from 'lucide-reac
 import { useNavigate } from 'react-router-dom'
 import LinkButton from '../../components/ui/LinkButton'
 import { getAuthenticatedToken, getCurrentUser } from '../../services/authApi'
-import { createPaymentOrder, getMyPaymentOverview } from '../../services/paymentApi'
+import { createPaymentOrder, getMyPaymentOverview, getPaymentPlans } from '../../services/paymentApi'
 
-const skillPlans = [
-  {
-    code: 'SPEAKING_1M',
-    icon: '🎙️',
-    name: 'SPEAKING · 1 THÁNG',
-    price: '149.000đ',
-    priceDetail: 'Truy cập trong 30 ngày ~4.967đ / ngày',
-    checkColor: '#5a8dff',
-    summary: 'Tự tin hơn qua từng lượt trả lời: luyện câu hỏi Part 1–3, ghi âm để nghe lại và xem nhận xét phát âm sau bài. Bạn sẽ biết mình cần chú ý điều gì rồi thử lại, thay vì luyện mãi mà không rõ chỗ nào cần cải thiện.',
-    features: [
-      'Luyện câu hỏi Speaking Part 1, Part 2 và Part 3 theo từng đề, từ câu trả lời ngắn đến phần trình bày dài hơn.',
-      'Ghi âm và lưu từng lượt trả lời để tiện nghe lại quá trình luyện tập của bạn.',
-      'Xem nhận xét phát âm ngay cạnh bài nói đã lưu, giúp nhận ra phần cần chú ý.',
-      'Nghe lại câu trả lời, chọn điểm muốn cải thiện rồi thu âm lại với mục tiêu rõ ràng hơn.',
-    ],
-    button: 'CHỌN GÓI NÀY',
-    buttonHref: '#skill-plans',
-  },
-  {
-    code: 'WRITING_1M',
-    icon: '✍️',
-    name: 'WRITING · 1 THÁNG',
-    price: '149.000đ ',
-    priceDetail: 'Truy cập trong 30 ngày ~4.967đ / ngày',
-    checkColor: '#ff5a9e',
-    summary: 'Bắt đầu từ những câu dịch Việt–Anh, rồi tiến tới Writing Task 1 và Task 2. Mỗi bài là dịp luyện cách diễn đạt, nhận đánh giá theo bốn tiêu chí IELTS và quay lại sửa đúng phần còn yếu.',
-    features: [
-      'Luyện dịch Việt–Anh theo chủ đề, vận dụng từ vựng và ngữ pháp vào cách diễn đạt của chính bạn.',
-      'Thực hành Writing Task 1 và Task 2 với các dạng bài có trong thư viện.',
-      'Nhận đánh giá theo bốn tiêu chí IELTS để biết điểm mạnh và phần cần cải thiện trong bài viết.',
-      'Lưu bài đang làm, xem lại nhận xét rồi tiếp tục hoàn thiện từng câu chữ.',
-    ],
-    button: 'CHỌN GÓI NÀY',
-    buttonHref: '#skill-plans',
-  },
-  {
-    code: 'READING_LISTENING_1M',
-    icon: '📖',
-    name: 'READING + LISTENING · 1 THÁNG',
-    price: '199.000đ',
-    priceDetail: 'Truy cập trong 30 ngày ~6.633đ / ngày',
-    checkColor: '#6a8042',
-    summary: 'Rèn cả đọc và nghe trong một gói: luyện Reading với thư viện bài tập, rồi chuyển sang đề Listening Cambridge có audio ngay trong ứng dụng. Tập trung vào kỹ năng bạn muốn củng cố trong từng buổi học.',
-    features: [
-      'Luyện đọc hiểu với thư viện Reading và nhiều dạng câu hỏi có trong ứng dụng.',
-      'Thực hành Listening với bộ đề Cambridge và mở audio ngay trong ứng dụng.',
-      'Chủ động chuyển giữa Reading và Listening để dành thời gian cho kỹ năng cần củng cố.',
-      'Một gói cho bạn 30 ngày luyện cả hai kỹ năng.',
-    ],
-    button: 'CHỌN GÓI NÀY',
-    buttonHref: '#skill-plans',
-  },
-]
-
-const allSkillsFeatures = [
-  'Speaking: luyện câu hỏi Part 1–3 theo từng đề, ghi âm câu trả lời, nghe lại và xem nhận xét phát âm.',
-  'Writing: luyện dịch Việt–Anh theo chủ đề, thực hành Task 1/2 và nhận đánh giá theo bốn tiêu chí IELTS.',
-  'Reading: rèn đọc hiểu với thư viện bài tập và nhiều dạng câu hỏi trong ứng dụng.',
-  'Listening: làm các bài trong bộ đề Cambridge và mở audio luyện nghe ngay trong ứng dụng.',
-]
-
-const membershipPlans = [
-  {
-    code: 'ALL_SKILLS_1M',
-    name: 'ĐỦ 4 KỸ NĂNG · 1 THÁNG',
-    price: '299.000đ',
-    priceDetail: 'Truy cập trong 30 ngày ~9.967đ / ngày',
-    checkColor: '#ff5a5a',
-    summary: 'Bắt đầu luyện đủ bốn kỹ năng trong 30 ngày với một gói duy nhất. Bạn có thể đổi trọng tâm giữa Speaking, Writing, Reading và Listening theo mục tiêu của từng buổi học.',
-    features: allSkillsFeatures,
-  },
-  {
-    code: 'ALL_SKILLS_3M',
-    name: 'ĐỦ 4 KỸ NĂNG · 3 THÁNG',
-    price: '699.000đ',
-    priceDetail: 'Truy cập trong 90 ngày ~233.000đ / tháng · ~7.767đ / ngày',
-    summary: 'Ba tháng để xây nhịp học đều đặn: luân phiên cả bốn kỹ năng, quay lại những phần cần cải thiện và duy trì kế hoạch lâu hơn. Đây là lựa chọn cân bằng giữa thời gian luyện tập và mức tiết kiệm.',
-    popular: true,
-    saving: 'Tiết kiệm 198.000đ so với mua 3 tháng lẻ',
-    checkColor: '#4caf6d',
-    features: allSkillsFeatures,
-  },
-  {
-    code: 'ALL_SKILLS_6M',
-    name: 'ĐỦ 4 KỸ NĂNG · 6 THÁNG',
-    price: '1.111.111đ',
-    priceDetail: 'Truy cập trong 180 ngày ~185.185đ / tháng · ~6.173đ / ngày',
-    summary: 'Sáu tháng để duy trì việc luyện tập lâu dài và linh hoạt đổi trọng tâm giữa bốn kỹ năng theo tiến độ của bạn. Gói có mức chi phí trung bình mỗi tháng thấp nhất trong ba lựa chọn.',
-    bestValue: true,
-    saving: 'Tiết kiệm 682.889đ so với mua 6 tháng lẻ',
-    checkColor: '#3b6cf6',
-    features: allSkillsFeatures,
-  },
-]
+const skillLabels = {
+  SPEAKING: 'Speaking',
+  WRITING: 'Writing',
+  TRANSLATION: 'Translation',
+  READING: 'Reading',
+  LISTENING: 'Listening',
+}
 
 function FeatureList({ features, checkColor }) {
   return (
@@ -234,7 +147,7 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
           Thanh toán
         </p>
         <h2 id="payment-dialog-title" className="mt-1 pr-10 font-baloo text-[21px] font-extrabold leading-tight sm:text-[23px]">
-          {order?.planName || plan.name} · {order ? formatAmount(order.amount) : plan.price.trim()}
+          {order?.planName || plan.name} · {formatAmount(order?.amount ?? plan.amount)}
         </h2>
         <p className="mt-2 text-center text-[14px] leading-5 text-[#6b665e]">
           {isPending
@@ -336,102 +249,62 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
   )
 }
 
-function PriceCard({ plan, onSelect, isAdmin }) {
-  return (
-    <article className="relative flex h-full flex-col rounded-[20px] border-4 border-[#111] bg-white shadow-[8px_8px_0_rgba(0,0,0,0.12)]">
-      <div className="flex flex-1 flex-col px-5 pb-6 pt-6 sm:px-6">
-        <div className="flex items-center gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-[3px] border-[#111] bg-[#ffe08a] text-2xl shadow-[3px_3px_0_#111]">
-            {plan.icon}
-          </span>
-          <h3 className="font-baloo text-[18px] font-extrabold leading-tight text-[#111]">{plan.name}</h3>
-        </div>
-
-
-        <div className="mt-4">
-          <p className="font-baloo text-[34px] font-extrabold leading-none text-[#111]">{plan.price}</p>
-          <p className="mt-1 inline-flex max-w-full rounded-[10px] border-2 border-[#111] bg-[#ffe08a] px-2.5 py-[3px] text-[12px] font-bold text-[#111]">
-            {plan.priceDetail}
-          </p>
-        </div>
-
-        <div className="my-3 h-[4px] rounded-sm bg-[#111] " />
-        <FeatureList features={plan.features} checkColor={plan.checkColor} />
-
-        <div className="mt-auto pt-6">
-          <button
-            type="button"
-            onClick={() => onSelect(plan)}
-            disabled={isAdmin}
-            className="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border-[3px] border-[#111] bg-white p-3 text-center font-baloo text-[15px] font-bold text-[#111] shadow-[4px_4px_0_#111] transition-transform hover:-translate-y-1"
-          >
-            {isAdmin ? 'ADMIN TOÀN QUYỀN' : <>{plan.button} <ArrowRight size={17} aria-hidden="true" /></>}
-          </button>
-        </div>
-      </div>
-    </article>
-  )
-}
-
-function MembershipCard({ plan, onSelect, isAdmin }) {
-  const cardStyle = plan.popular
+function PackageCard({ plan, onSelect, isAdmin }) {
+  const skills = plan.includedSkills
+    .map((code) => skillLabels[code] || code)
+    .join(' + ')
+  const pricePerDay = plan.amount / plan.durationDays
+  const isPopular = plan.displayBadge === 'POPULAR'
+  const isBestValue = plan.displayBadge === 'BEST_VALUE'
+  const cardStyle = isPopular
     ? 'z-[3] border-[6px] border-[#111] bg-[#fff3c9] shadow-[14px_14px_0_rgba(0,0,0,0.3)] md:-translate-y-2 md:scale-[1.05]'
-    : plan.bestValue
+    : isBestValue
       ? 'border-4 border-[#111] bg-[#ffe4e1] shadow-[8px_8px_0_rgba(0,0,0,0.16)]'
       : 'border-4 border-[#111] bg-white shadow-[8px_8px_0_rgba(0,0,0,0.12)]'
 
   return (
     <article className={`relative flex h-full flex-col rounded-[20px] ${cardStyle}`}>
-      {plan.popular && (
+      {isPopular && (
         <div className="absolute -top-[22px] left-1/2 z-[2] -translate-x-1/2 -rotate-3 whitespace-nowrap rounded-[30px] border-[3px] border-[#111] bg-[#ff5a36] px-[22px] py-2 font-baloo text-[15px] font-bold text-white shadow-[4px_4px_0_rgba(0,0,0,0.3)]">
           🔥 PHỔ BIẾN
         </div>
       )}
-      {plan.bestValue && (
+      {isBestValue && (
         <div className="absolute -top-[18px] left-1/2 z-[2] -translate-x-1/2 -rotate-3 whitespace-nowrap rounded-[30px] border-[3px] border-[#111] bg-[#ff9f45] px-[18px] py-1.5 font-baloo text-[13px] font-bold text-[#111]">
           TIẾT KIỆM NHẤT
         </div>
       )}
-
-      <div className={`flex flex-1 flex-col px-5 pb-6 ${plan.popular ? 'pt-9' : 'pt-8'} sm:px-7 sm:pb-7`}>
-        <h3 className="font-baloo text-[22px] font-extrabold text-[#111]">{plan.name}</h3>
+      <div className={`flex flex-1 flex-col px-5 pb-6 ${isPopular ? 'pt-9' : isBestValue ? 'pt-8' : 'pt-6'} sm:px-6`}>
+        <p className="mb-2 inline-flex self-start rounded-full border-2 border-[#111] bg-[#ffe08a] px-3 py-1 text-[11px] font-extrabold">
+          {plan.packageType === 'SINGLE_SKILL' ? 'GÓI 1 KỸ NĂNG' : 'GÓI NHIỀU KỸ NĂNG'}
+        </p>
+        <h3 className="font-baloo text-[20px] font-extrabold leading-tight text-[#111]">{plan.name}</h3>
+        <p className="mt-2 text-sm font-bold text-[#555]">{skills}</p>
         <div className="mt-4">
-          <p className="font-baloo text-[34px] font-extrabold leading-none text-[#111]">{plan.price}</p>
-          <p
-            className={`mt-1 inline-flex max-w-full rounded-[10px] border-2 border-[#111] px-2.5 py-[3px] text-[12px] font-bold text-[#111] ${
-              plan.popular ? "bg-white" : "bg-[#ffe08a]"
-            }`}
-          >            
-            {plan.priceDetail}
+          <p className="font-baloo text-[34px] font-extrabold leading-none text-[#111]">{formatAmount(plan.amount)}</p>
+          <p className="mt-1 inline-flex max-w-full rounded-[10px] border-2 border-[#111] bg-[#ffe08a] px-2.5 py-[3px] text-[12px] font-bold text-[#111]">
+            {plan.durationDays} ngày · ~{formatAmount(pricePerDay)} / ngày
           </p>
         </div>
-
-        {plan.saving && (
-          <p className="mt-4 rounded-[14px] border-[3px] border-[#111] bg-[#ff5a36] px-3 py-2 text-center text-[13px] font-extrabold text-white shadow-[3px_3px_0_#111]">
-            {plan.saving}
-          </p>
-        )}
-
-        <div className="my-5 h-[2px] bg-[#111]/10" />
-        <FeatureList features={plan.features} checkColor={plan.checkColor} />
-
+        <p className="mt-4 text-sm leading-6 text-[#444]">{plan.description}</p>
+        <div className="my-3 h-[4px] rounded-sm bg-[#111]" />
+        <FeatureList features={plan.features} checkColor="#5a8dff" />
         <button
           type="button"
           onClick={() => onSelect(plan)}
           disabled={isAdmin}
-          className={`mt-auto flex min-h-[54px] cursor-pointer items-center justify-center gap-2 rounded-[14px] border-[3px] border-[#111] p-3.5 text-center font-baloo font-bold transition-transform hover:-translate-y-1 ${
-            plan.popular
+          className={`mt-auto flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border-[3px] border-[#111] p-3 text-center font-baloo font-bold transition-transform hover:-translate-y-1 ${
+            isPopular
               ? 'mt-6 bg-[#ff5a36] text-[17px] text-white shadow-[6px_6px_0_#111]'
               : 'mt-6 bg-[#ffe08a] text-[15px] text-[#111] shadow-[4px_4px_0_#111]'
           }`}
         >
-          {isAdmin ? 'ADMIN TOÀN QUYỀN' : <>CHỌN GÓI NÀY <ArrowRight size={18} aria-hidden="true" /></>}
+          {isAdmin ? 'ADMIN TOÀN QUYỀN' : <>CHỌN GÓI NÀY <ArrowRight size={17} aria-hidden="true" /></>}
         </button>
       </div>
     </article>
   )
 }
-
 function PremiumPage() {
   const navigate = useNavigate()
   const user = getCurrentUser()
@@ -439,6 +312,7 @@ function PremiumPage() {
   const isAdmin = user?.role?.toUpperCase() === 'ADMIN'
   const isAuthenticated = Boolean(getAuthenticatedToken() && currentUserId !== null)
   const [paymentState, setPaymentState] = useState(null)
+  const [packageState, setPackageState] = useState({ packages: [], loading: true, error: '' })
   const [overviewState, setOverviewState] = useState({
     userId: null,
     data: null,
@@ -450,8 +324,27 @@ function PremiumPage() {
     (overviewState.userId !== currentUserId || overviewState.loading)
   const overview = overviewState.data
   const overviewError = overviewState.error
+  const singleSkillPackages = packageState.packages.filter(
+    (plan) => plan.packageType === 'SINGLE_SKILL',
+  )
+  const multiSkillPackages = packageState.packages.filter(
+    (plan) => plan.packageType === 'MULTI_SKILL',
+  )
   const orderRequestId = useRef(0)
   const creatingOrder = useRef(false)
+
+  useEffect(() => {
+    let active = true
+    getPaymentPlans()
+      .then((packages) => {
+        if (active) setPackageState({ packages, loading: false, error: '' })
+      })
+      .catch((error) => {
+        if (active) setPackageState({ packages: [], loading: false, error: error.message })
+      })
+
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -532,7 +425,7 @@ function PremiumPage() {
       }
 
       setPaymentState({
-        plan: { code: detailOrder.planCode, name: detailOrder.planName, price: formatAmount(detailOrder.amount) },
+        plan: { code: detailOrder.planCode, name: detailOrder.planName, amount: detailOrder.amount },
         order: detailOrder,
         loading: false,
         error: '',
@@ -654,39 +547,59 @@ function PremiumPage() {
             </section>
           )}
 
-          <section id="skill-plans" aria-labelledby="skill-plans-label" className="mb-14 scroll-mt-6">
-            <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[18px] border-[3px] border-[#111] bg-[#ffe08a] px-4 py-3 shadow-[8px_8px_0_rgba(0,0,0,0.12)] sm:gap-4 sm:px-5">
-              <h2 id="skill-plans-label" className="rounded-full border-[3px] border-[#111] bg-white px-4 py-2 font-baloo text-[13px] font-extrabold uppercase tracking-wide text-[#111] sm:px-5">
-                Gói theo kỹ năng
-              </h2>
-              <p className="flex-1 font-baloo text-[13px] font-extrabold leading-5 sm:text-[15px]">
-                Chọn Speaking, Writing hoặc kết hợp Reading + Listening — phù hợp khi bạn muốn tập trung thời gian và ngân sách vào đúng kỹ năng cần cải thiện.
-              </p>
-              <p className="rounded-full border-[3px] border-[#111] bg-white px-4 py-2 text-sm font-bold text-[#111]">
-                Vocab + Grammar vẫn miễn phí
-              </p>
-            </div>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-              {skillPlans.map((plan) => <PriceCard key={plan.name} plan={plan} onSelect={selectPlan} isAdmin={isAdmin} />)}
-            </div>
-          </section>
+          {packageState.loading && (
+            <p className="rounded-xl bg-white p-6 text-center font-bold" role="status">Đang tải các gói học...</p>
+          )}
+          {packageState.error && (
+            <p className="rounded-xl bg-white p-6 text-center font-bold text-red-700" role="alert">
+              Không thể tải các gói học: {packageState.error}
+            </p>
+          )}
+          {!packageState.loading && !packageState.error && packageState.packages.length === 0 && (
+            <p className="rounded-xl bg-white p-6 text-center font-bold">Hiện chưa có gói học nào đang được mở bán.</p>
+          )}
 
-          <section id="all-skills" aria-labelledby="all-skills-label" className="mb-8 scroll-mt-6">
-            <div className="mb-15 flex flex-wrap items-center gap-3 rounded-[18px] border-[3px] border-[#111] bg-[#ffe08a] px-4 py-3 shadow-[8px_8px_0_rgba(0,0,0,0.12)] sm:gap-4 sm:px-5">
-              <h2 id="all-skills-label" className="rounded-full border-[3px] border-[#111] bg-white px-4 py-2 font-baloo text-[13px] font-extrabold uppercase tracking-wide text-[#111] sm:px-5">
-                Gói đủ 4 kỹ năng
-              </h2>
-              <p className="flex-1 font-baloo text-[13px] font-extrabold leading-5 sm:text-[15px]">
-                Luyện Speaking, Writing, Reading và Listening trong cùng một gói. Cả ba lựa chọn có cùng quyền lợi; chọn 1, 3 hoặc 6 tháng theo kế hoạch học và mức tiết kiệm bạn mong muốn.
-              </p>
-              <p className="rounded-full border-[3px] border-[#111] bg-white px-4 py-2 text-sm font-bold text-[#111]">
-                Vocab + Grammar vẫn miễn phí
-              </p>
-            </div>
-            <div className="grid grid-cols-1 gap-x-7 gap-y-14 md:grid-cols-3">
-              {membershipPlans.map((plan) => <MembershipCard key={plan.name} plan={plan} onSelect={selectPlan} isAdmin={isAdmin} />)}
-            </div>
-          </section>
+          {singleSkillPackages.length > 0 && (
+            <section id="skill-plans" aria-labelledby="skill-plans-label" className="mb-14 scroll-mt-6">
+              <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[18px] border-[3px] border-[#111] bg-[#ffe08a] px-4 py-3 shadow-[8px_8px_0_rgba(0,0,0,0.12)] sm:gap-4 sm:px-5">
+                <h2 id="skill-plans-label" className="rounded-full border-[3px] border-[#111] bg-white px-4 py-2 font-baloo text-[13px] font-extrabold uppercase tracking-wide text-[#111] sm:px-5">
+                  Gói theo một kỹ năng
+                </h2>
+                <p className="flex-1 font-baloo text-[13px] font-extrabold leading-5 sm:text-[15px]">
+                  Chọn gói tập trung vào kỹ năng bạn muốn cải thiện.
+                </p>
+                <p className="rounded-full border-[3px] border-[#111] bg-white px-4 py-2 text-sm font-bold text-[#111]">
+                  Vocab + Grammar vẫn miễn phí
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                {singleSkillPackages.map((plan) => (
+                  <PackageCard key={plan.code} plan={plan} onSelect={selectPlan} isAdmin={isAdmin} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {multiSkillPackages.length > 0 && (
+            <section id="all-skills" aria-labelledby="all-skills-label" className="mb-8 scroll-mt-6">
+              <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[18px] border-[3px] border-[#111] bg-[#ffe08a] px-4 py-3 shadow-[8px_8px_0_rgba(0,0,0,0.12)] sm:gap-4 sm:px-5">
+                <h2 id="all-skills-label" className="rounded-full border-[3px] border-[#111] bg-white px-4 py-2 font-baloo text-[13px] font-extrabold uppercase tracking-wide text-[#111] sm:px-5">
+                  Gói nhiều kỹ năng
+                </h2>
+                <p className="flex-1 font-baloo text-[13px] font-extrabold leading-5 sm:text-[15px]">
+                  Luyện kết hợp các kỹ năng được liệt kê trong từng gói.
+                </p>
+                <p className="rounded-full border-[3px] border-[#111] bg-white px-4 py-2 text-sm font-bold text-[#111]">
+                  Vocab + Grammar vẫn miễn phí
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                {multiSkillPackages.map((plan) => (
+                  <PackageCard key={plan.code} plan={plan} onSelect={selectPlan} isAdmin={isAdmin} />
+                ))}
+              </div>
+            </section>
+          )}
 
         </div>
       </div>

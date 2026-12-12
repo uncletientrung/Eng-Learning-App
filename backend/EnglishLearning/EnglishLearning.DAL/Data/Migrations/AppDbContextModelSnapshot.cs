@@ -161,6 +161,80 @@ namespace EnglishLearning.DAL.Data.Migrations
                     b.ToTable("idioms");
                 });
 
+            modelBuilder.Entity("EnglishLearning.DAL.Entities.LearningPackage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<string>("DisplayBadge")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("STANDARD");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DurationDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FeaturesJson")
+                        .IsRequired()
+                        .HasColumnType("json");
+
+                    b.Property<string>("IncludedSkillsJson")
+                        .IsRequired()
+                        .HasColumnType("json");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("PackageType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("learning_packages", t =>
+                        {
+                            t.HasCheckConstraint("CK_learning_packages_DisplayBadge", "`DisplayBadge` IN ('STANDARD', 'POPULAR', 'BEST_VALUE')");
+
+                            t.HasCheckConstraint("CK_learning_packages_PackageType", "`PackageType` IN ('SINGLE_SKILL', 'MULTI_SKILL')");
+                        });
+                });
+
             modelBuilder.Entity("EnglishLearning.DAL.Entities.ListeningExercise", b =>
                 {
                     b.Property<int>("Id")

@@ -5,7 +5,11 @@ namespace EnglishLearning.BLL.Interfaces;
 
 public interface IPaymentService
 {
-    IReadOnlyList<PaymentPlanDto> GetPlans();
+    Task<IReadOnlyList<PaymentPlanDto>> GetPlansAsync(CancellationToken cancellationToken);
+    Task<bool> HasSkillAccessAsync(
+        string? planCode,
+        string skillCode,
+        CancellationToken cancellationToken);
     Task<PaymentOrderDto?> CreateOrderAsync(
         int userId,
         CreatePaymentOrderRequestDto request,

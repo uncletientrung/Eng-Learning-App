@@ -35,6 +35,7 @@ public class AppDbContext : DbContext
     public DbSet<TranslationExerciseContent> TranslationExerciseContents => Set<TranslationExerciseContent>();
     public DbSet<User> Users => Set<User>();
     public DbSet<PaymentOrder> PaymentOrders => Set<PaymentOrder>();
+    public DbSet<LearningPackage> LearningPackages => Set<LearningPackage>();
     public DbSet<UserListeningAnswer> UserListeningAnswers => Set<UserListeningAnswer>();
     public DbSet<UserListeningAttempt> UserListeningAttempts => Set<UserListeningAttempt>();
     public DbSet<UserReadingAnswer> UserReadingAnswers => Set<UserReadingAnswer>();
@@ -62,6 +63,25 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<User>()
             .Property(user => user.PremiumPlanCode)
             .HasMaxLength(64);
+
+        modelBuilder.Entity<LearningPackage>()
+            .HasIndex(package => package.Code)
+            .IsUnique();
+
+        modelBuilder.Entity<LearningPackage>()
+            .Property(package => package.DisplayBadge)
+            .HasDefaultValue(LearningPackageBadges.Standard);
+
+        modelBuilder.Entity<LearningPackage>()
+            .ToTable(table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_learning_packages_PackageType",
+                    "`PackageType` IN ('SINGLE_SKILL', 'MULTI_SKILL')");
+                table.HasCheckConstraint(
+                    "CK_learning_packages_DisplayBadge",
+                    "`DisplayBadge` IN ('STANDARD', 'POPULAR', 'BEST_VALUE')");
+            });
 
         modelBuilder.Entity<PaymentOrder>()
             .HasIndex(order => order.TransferContent)

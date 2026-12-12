@@ -2,20 +2,44 @@ using EnglishLearning.BLL.Interfaces;
 using EnglishLearning.DAL.Entities;
 using EnglishLearning.DAL.Interfaces;
 using EnglishLearning.DAL.ReadModels;
+using System.Text.Json;
 
 namespace EnglishLearning.BLL.Services;
 
 public sealed class PaymentService : IPaymentService
 {
     private readonly IPaymentOrderRepository _repository;
+    private readonly ILearningPackageRepository _packageRepository;
 
-    public PaymentService(IPaymentOrderRepository repository)
+    public PaymentService(
+        IPaymentOrderRepository repository,
+        ILearningPackageRepository packageRepository)
     {
         _repository = repository;
+        _packageRepository = packageRepository;
     }
 
-    public IReadOnlyList<PaymentPlanDto> GetPlans() =>
-        PaymentPlanCatalog.GetPlans();
+    public async Task<IReadOnlyList<PaymentPlanDto>> GetPlansAsync(
+        CancellationToken cancellationToken)
+    {
+        var packages = await _packageRepository.GetActivePackagesAsync(cancellationToken);
+        return packages.Select(ToPlanDto).ToArray();
+    }
+
+    public async Task<bool> HasSkillAccessAsync(
+        string? planCode,
+        string skillCode,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(planCode) || string.IsNullOrWhiteSpace(skillCode))
+            return false;
+
+        var package = await _packageRepository.GetPackageByCodeAsync(
+            planCode.Trim(),
+            cancellationToken);
+        return package is not null && DeserializeArray(package.IncludedSkillsJson)
+            .Contains(skillCode.Trim(), StringComparer.OrdinalIgnoreCase);
+    }
 
     public async Task<PaymentOrderDto?> CreateOrderAsync(
         int userId,
@@ -26,7 +50,11 @@ public sealed class PaymentService : IPaymentService
             throw new ArgumentException("ID người dùng không hợp lệ.");
 
         var planCode = request.PlanCode?.Trim();
-        var plan = PaymentPlanCatalog.Find(planCode);
+        if (string.IsNullOrWhiteSpace(planCode))
+            throw new ArgumentException("Gói thanh toán không hợp lệ.");
+        var plan = await _packageRepository.GetActivePackageByCodeAsync(
+            planCode,
+            cancellationToken);
         if (plan is null)
             throw new ArgumentException("Gói thanh toán không hợp lệ.");
 
@@ -70,10 +98,18 @@ public sealed class PaymentService : IPaymentService
 
         overview.AllowedSkills = overview.IsAdmin
             ? PremiumSkillCodes.All
-            : overview.IsPremium
-                ? PaymentPlanCatalog.GetIncludedSkills(overview.PremiumPlanCode)
+            : overview.IsPremium && !string.IsNullOrWhiteSpace(overview.PremiumPlanCode)
+                ? await GetIncludedSkillsAsync(overview.PremiumPlanCode, cancellationToken)
                 : [];
         return overview;
+    }
+
+    private async Task<IReadOnlyList<string>> GetIncludedSkillsAsync(
+        string planCode,
+        CancellationToken cancellationToken)
+    {
+        var package = await _packageRepository.GetPackageByCodeAsync(planCode, cancellationToken);
+        return package is null ? [] : DeserializeArray(package.IncludedSkillsJson);
     }
 
     public async Task<List<AdminPaymentOrderDto>> GetAdminOrdersAsync(
@@ -162,4 +198,21 @@ public sealed class PaymentService : IPaymentService
 
     private static DateTime? MarkAsUtc(DateTime? value) =>
         value.HasValue ? MarkAsUtc(value.Value) : null;
+
+    private static PaymentPlanDto ToPlanDto(LearningPackage package) => new()
+    {
+        Code = package.Code,
+        Name = package.Name,
+        Description = package.Description,
+        PackageType = package.PackageType,
+        DisplayBadge = package.DisplayBadge,
+        Amount = package.Amount,
+        DurationDays = package.DurationDays,
+        IncludedSkills = DeserializeArray(package.IncludedSkillsJson),
+        Features = DeserializeArray(package.FeaturesJson),
+        DisplayOrder = package.DisplayOrder
+    };
+
+    private static IReadOnlyList<string> DeserializeArray(string json) =>
+        JsonSerializer.Deserialize<string[]>(json) ?? [];
 }

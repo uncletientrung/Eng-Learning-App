@@ -19,7 +19,8 @@ public sealed class PaymentsController : ControllerBase
 
     [HttpGet("plans")]
     [AllowAnonymous]
-    public IActionResult GetPlans() => Ok(_service.GetPlans());
+    public async Task<IActionResult> GetPlans(CancellationToken cancellationToken) =>
+        Ok(await _service.GetPlansAsync(cancellationToken));
 
     [HttpGet("me")]
     [Authorize]

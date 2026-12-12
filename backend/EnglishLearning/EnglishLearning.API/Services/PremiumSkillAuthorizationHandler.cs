@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using EnglishLearning.BLL.Interfaces;
 using EnglishLearning.BLL.Services;
 using EnglishLearning.DAL.Data;
 using Microsoft.AspNetCore.Authorization;
@@ -16,7 +17,7 @@ public static class PremiumAccessPolicies
 
 public sealed record PremiumSkillRequirement(string SkillCode) : IAuthorizationRequirement;
 
-public sealed class PremiumSkillAuthorizationHandler(AppDbContext db)
+public sealed class PremiumSkillAuthorizationHandler(AppDbContext db, IPaymentService paymentService)
     : AuthorizationHandler<PremiumSkillRequirement>
 {
     protected override async Task HandleRequirementAsync(
@@ -46,7 +47,10 @@ public sealed class PremiumSkillAuthorizationHandler(AppDbContext db)
         if (subscription is not null &&
             subscription.PremiumExpiresAtUtc is { } expiresAtUtc &&
             expiresAtUtc > DateTime.UtcNow &&
-            PaymentPlanCatalog.HasSkillAccess(subscription.PremiumPlanCode, requirement.SkillCode))
+            await paymentService.HasSkillAccessAsync(
+                subscription.PremiumPlanCode,
+                requirement.SkillCode,
+                CancellationToken.None))
         {
             context.Succeed(requirement);
         }

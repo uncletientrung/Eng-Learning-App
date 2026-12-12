@@ -4,8 +4,14 @@ public sealed class PaymentPlanDto
 {
     public string Code { get; set; } = "";
     public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string PackageType { get; set; } = "";
+    public string DisplayBadge { get; set; } = "";
     public decimal Amount { get; set; }
     public int DurationDays { get; set; }
+    public IReadOnlyList<string> IncludedSkills { get; set; } = [];
+    public IReadOnlyList<string> Features { get; set; } = [];
+    public int DisplayOrder { get; set; }
 }
 
 public sealed class CreatePaymentOrderRequestDto
