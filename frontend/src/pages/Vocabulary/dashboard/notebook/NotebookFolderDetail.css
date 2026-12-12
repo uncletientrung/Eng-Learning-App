@@ -129,8 +129,6 @@
   gap: 28px;
   padding: 22px 30px;
   border-bottom: 1px solid var(--d-line);
-  border-radius: 26px;
-  background: var(--d-surf);
   color: var(--d-ink);
 }
 
@@ -204,15 +202,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--d-line);
+  border-radius: 10px;
+  background: var(--d-surf);
   color: var(--d-mute);
 }
 
 .vocabulary-dashboard .vd-folder-word-actions button:hover {
   color: var(--d-accent);
   background: var(--d-surf2);
-  border-radius: 8px;
 }
 
 .vocabulary-dashboard .vd-folder-word-actions button:last-child:hover {

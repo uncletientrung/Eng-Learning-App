@@ -727,7 +727,6 @@
   flex-shrink: 0;
   padding: 15px 16px;
   border-radius: 26px;
-  background: var(--d-surf);
 }
 
 .vocabulary-dashboard .vf-modes header {
@@ -769,6 +768,7 @@
   padding: 12px;
   min-height: 145px;
   border-radius: 20px;
+  background: var(--d-surf);
   text-align: left;
   transition: transform .25s;
 }

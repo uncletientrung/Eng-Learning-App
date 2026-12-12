@@ -119,7 +119,6 @@
   overflow: hidden;
   border: 1px solid var(--d-line);
   border-radius: 28px;
-  background: var(--d-surf);
 }
 
 .vocabulary-dashboard .vf-list-table {
@@ -131,7 +130,6 @@
 
 .vocabulary-dashboard .vf-list-table th {
   padding: 20px 32px;
-  background: var(--d-surf2);
   color: var(--d-mute);
   font-size: 12px;
   letter-spacing: .12em;

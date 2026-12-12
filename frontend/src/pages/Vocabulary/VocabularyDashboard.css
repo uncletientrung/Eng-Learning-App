@@ -98,7 +98,7 @@
   background: linear-gradient(#78b8e9, #c2e3f7);
 }
 
-.vocabulary-dashboard .vd-shell:not(.dark) .vd-main > :first-child:not(.history-page) {
+.vocabulary-dashboard .vd-shell:not(.dark) .td-overview {
   background-color: var(--d-surf);
   border-radius: 24px;
 }
@@ -415,10 +415,7 @@
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 18px;
-  padding: 7px;
-  border: 1px solid var(--d-line);
-  border-radius: 22px;
-  background: var(--d-surf);
+  padding: 0 8px;
 }
 
 .vocabulary-dashboard .vd-set-tab[aria-selected="true"] {
@@ -432,11 +429,11 @@
 .vocabulary-dashboard .vd-set-tab {
     padding: 12px 18px;
     border-radius: 15px;
-    border: 1px solid transparent;
-    background: transparent;
+    border: 1px solid var(--d-line);
+    background: var(--d-surf);
     color: var(--d-ink);
     font-weight: 700;
-    cursor: default;
+    cursor: pointer;
     transition: background-color 0.2s ease, color 0.2s ease, transform 0.1s ease;
 }
 
@@ -449,18 +446,24 @@
   margin-left: 8px;
   padding: 3px 8px;
   border-radius: 20px;
-  background: #ffffff29;
+  background: var(--d-surf2);
+  color: var(--d-mute);
   font-size: 12px;
+}
+
+.vocabulary-dashboard .vd-set-tab[aria-selected="true"] span {
+  background: #ffffff29;
+  color: white;
 }
 
 .vocabulary-dashboard .vd-topic-search {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-right: 8px;
   padding: 8px 12px;
+  border: 1px solid var(--d-line);
   border-radius: 12px;
-  background: var(--d-surf2);
+  background: var(--d-surf);
   color: var(--d-mute);
 }
 
