@@ -116,6 +116,7 @@
 }
 
 .vocabulary-dashboard .vf-list-table-wrap {
+  background: var(--d-surf);
   overflow: hidden;
   border: 1px solid var(--d-line);
   border-radius: 28px;

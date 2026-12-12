@@ -1,19 +1,21 @@
-.history-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; color: var(--d-ink); }
-.h-hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 36px; background: #fbc628; color: #191c22; padding: 30px 38px 32px; }
-.h-hero h1 { position: relative; margin: 0 0 3px; font-size: clamp(36px, 4.7vw, 68px); font-weight: 850; line-height: 1.18; letter-spacing: -2px; }
-.h-hero > p { position: relative; margin: 0; font-size: 20px; font-weight: 600; }
+.history-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; color: var(--d-ink); }
+.h-hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 26px; background: #fbc628; color: #191c22; padding: 22px 28px 24px; }
+.h-hero h1 { position: relative; margin: 0 0 3px; font-size: clamp(28px, 3.2vw, 44px); font-weight: 850; line-height: 1.18; letter-spacing: -1px; }
+.h-hero > p { position: relative; margin: 0; font-size: 16px; font-weight: 600; }
 .h-hero .h-hero-hint { margin-top: 18px; font-size: 16px; color: #64501b; }
 .h-decoration { position: absolute; z-index: -1; top: -105px; right: -100px; width: 350px; height: 350px; border-radius: 50%; background: #ffffff36; }
 .h-decoration::after { content: ''; position: absolute; width: 190px; height: 112px; left: -20px; bottom: 0; background: radial-gradient(circle, #fff9 2.5px, transparent 3px) 0 0 / 20px 20px; }
-.h-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
-.h-filters > button { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 59px; padding: 12px 22px; border: 0; border-radius: 20px; background: #fff; color: #191c22; font-size: 19px; font-weight: 800; transition: background .18s, color .18s, box-shadow .18s; }
+.h-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.h-filters > button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 9px 16px; border: 0; border-radius: 14px; background: #fff; color: #191c22; font-size: 15px; font-weight: 800; transition: background .18s, color .18s, box-shadow .18s; }
 .h-filters > button.is-active { color: #fff; background: var(--skill); box-shadow: 0 9px 17px #5b4a2130; }
-.h-filters b { display: grid; place-items: center; min-width: 27px; height: 30px; padding: 0 7px; border-radius: 14px; background: #f0f2f6; font-size: 15px; }
+.h-filters b { display: grid; place-items: center; min-width: 24px; height: 25px; padding: 0 6px; border-radius: 10px; background: #f0f2f6; font-size: 12px; }
 .h-filters .is-active b { background: #ffffff40; }
 .h-skill-icon { display: inline-flex; color: var(--skill); }
+.h-filters .h-skill-icon svg { width: 19px; height: 19px; }
+.h-card .h-badge svg { width: 23px; height: 23px; }
 .h-filters .is-active .h-skill-icon { color: inherit; }
 .h-surface { border: 1px solid var(--d-line); border-radius: 30px; background: var(--d-surf); }
-.h-list { display: grid; gap: 14px; }
+.h-list { display: grid; gap: 10px; }
 .h-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 18px; border-radius: 20px; }
 .h-pagination p { margin: 0; color: var(--d-mute); font-size: 14px; font-weight: 700; }
 .h-page-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
@@ -21,19 +23,19 @@
 .h-page-buttons button[aria-current="page"] { border-color: var(--d-accent); background: var(--d-accent); color: #fff; }
 .h-page-buttons button:disabled { opacity: .45; cursor: default; }
 .h-page-count { color: var(--d-mute); font-size: 13px; }
-.h-card { display: flex; align-items: center; gap: 22px; width: 100%; min-height: 116px; padding: 22px 28px; text-align: left; color: inherit; transition: box-shadow .2s, border-color .2s; }
+.h-card { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 88px; padding: 16px 20px; border-radius: 22px; text-align: left; color: inherit; transition: box-shadow .2s, border-color .2s; }
 .h-card:hover { border-color: color-mix(in srgb, var(--skill) 55%, transparent); box-shadow: 0 10px 22px -13px var(--skill); }
-.h-badge { display: grid; flex-shrink: 0; place-items: center; width: 62px; height: 66px; color: #fff; background: var(--skill); clip-path: polygon(50% 0%,59% 8%,71% 4%,77% 16%,90% 18%,91% 32%,100% 41%,94% 53%,100% 65%,88% 72%,85% 86%,71% 87%,62% 100%,50% 94%,38% 100%,29% 87%,15% 86%,12% 72%,0% 65%,6% 53%,0% 41%,9% 32%,10% 18%,23% 16%,29% 4%,41% 8%); }
+.h-badge { display: grid; flex-shrink: 0; place-items: center; width: 46px; height: 50px; color: #fff; background: var(--skill); clip-path: polygon(50% 0%,59% 8%,71% 4%,77% 16%,90% 18%,91% 32%,100% 41%,94% 53%,100% 65%,88% 72%,85% 86%,71% 87%,62% 100%,50% 94%,38% 100%,29% 87%,15% 86%,12% 72%,0% 65%,6% 53%,0% 41%,9% 32%,10% 18%,23% 16%,29% 4%,41% 8%); }
 .h-card-content { flex: 1; min-width: 0; }
-.h-card h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0 0 7px; font-size: 22px; font-weight: 850; line-height: 1.35; }
-.h-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; color: var(--d-mute); font-size: 16px; font-weight: 700; }
+.h-card h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0 0 5px; font-size: 17px; font-weight: 850; line-height: 1.35; }
+.h-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; color: var(--d-mute); font-size: 13px; font-weight: 700; }
 .h-meta > span { display: inline-flex; align-items: center; gap: 6px; }
-.h-tag { border-radius: 10px; padding: 4px 11px; color: var(--skill); background: color-mix(in srgb, var(--skill) 13%, transparent); font-size: 14px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; }
+.h-tag { border-radius: 10px; padding: 3px 8px; color: var(--skill); background: color-mix(in srgb, var(--skill) 13%, transparent); font-size: 11px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
 .h-score { flex-shrink: 0; display: grid; justify-items: end; gap: 3px; }
-.h-score strong { color: var(--skill); font-size: 31px; font-weight: 900; line-height: 1.2; }
-.h-score > span { color: var(--d-mute); font-weight: 800; }
-.h-ring { position: relative; flex-shrink: 0; width: 65px; height: 65px; margin-left: -7px; border-radius: 50%; background: conic-gradient(var(--skill) var(--progress), var(--d-surf2) 0); }
-.h-ring::after { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--d-surf); }
+.h-score strong { color: var(--skill); font-size: 25px; font-weight: 900; line-height: 1.2; }
+.h-score > span { color: var(--d-mute); font-size: 13px; font-weight: 800; }
+.h-ring { position: relative; flex-shrink: 0; width: 48px; height: 48px; margin-left: -7px; border-radius: 50%; background: conic-gradient(var(--skill) var(--progress), var(--d-surf2) 0); }
+.h-ring::after { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: var(--d-surf); }
 .h-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 .h-chips > span { border-radius: 9px; background: #e4546d20; padding: 3px 9px; font-size: 13px; font-weight: 800; }
 .h-chips b { color: #ff5264; }
@@ -149,15 +151,15 @@
 }
 @media (max-width: 600px) {
   .history-page { gap: 16px; }
-  .h-hero { padding: 24px 20px; border-radius: 25px; }
+  .h-hero { padding: 20px 18px; border-radius: 22px; }
   .h-hero h1 { letter-spacing: -1px; }
   .h-hero > p { font-size: 15px; }
   .h-hero .h-hero-hint { font-size: 13px; }
-  .h-filters { gap: 8px; margin-top: 20px; }
+  .h-filters { gap: 8px; margin-top: 16px; }
   .h-filters > button { border-radius: 15px; padding: 9px 12px; gap: 7px; font-size: 14px; min-height: 46px; }
   .h-filters b { min-width: 23px; height: 25px; padding: 0 5px; font-size: 12px; }
   .h-filters svg { width: 17px; }
-  .h-card { flex-wrap: wrap; gap: 12px; padding: 18px 14px; border-radius: 23px; }
+  .h-card { flex-wrap: wrap; gap: 10px; padding: 14px; border-radius: 20px; }
   .h-badge { width: 42px; height: 47px; }
   .h-badge svg { width: 23px; }
   .h-card h2 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 16px; }

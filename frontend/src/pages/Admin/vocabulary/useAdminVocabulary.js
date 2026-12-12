@@ -39,7 +39,7 @@ export function useAdminVocabularyQuery(kind = "sets") {
   const columns = kind === "words"
     ? ["id", "word", "phonetic", "meaning", "example"]
     : ["id", "name", "description", "wordCount"];
-  const sortBy = columns.includes(params.get("sortBy")) ? params.get("sortBy") : "id";
+  const sortBy = columns.includes(params.get("sortBy")) ? params.get("sortBy") : "";
   const sortDirection = params.get("sortDirection") === "desc" ? "desc" : "asc";
   const update = (changes) => setParams((previous) => {
     const next = new URLSearchParams(previous);

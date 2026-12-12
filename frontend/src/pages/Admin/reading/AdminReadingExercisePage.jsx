@@ -1,3 +1,7 @@
+import AdminSortHeader from "../../../components/admin/AdminSortHeader";
+import useAdminTableSort from "../../../components/admin/useAdminTableSort";
+import AdminPagination from "../../../components/admin/AdminPagination";
+import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
@@ -19,7 +23,6 @@ import {
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 import { uploadTestImage } from "../../../services/testImageUpload.js";
 
-const PAGE_SIZE = 10;
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
 const LEVELS = ["EASY", "MEDIUM", "HARD"];
 
@@ -32,6 +35,8 @@ export default function AdminReadingExercisePage() {
   const [search, setSearch] = useState("");
   const [levelFilter, setLevelFilter] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const sorting = useAdminTableSort(() => { setPage(1); });
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState("");
@@ -93,11 +98,11 @@ export default function AdminReadingExercisePage() {
     });
   }, [tests, search, levelFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
-  const rows = filtered.slice(
-      (currentPage - 1) * PAGE_SIZE,
-      currentPage * PAGE_SIZE
+  const rows = sorting.sortRows(filtered, { passageCount: row => row.readingExercises?.length ?? 0 }).slice(
+      (currentPage - 1) * pageSize,
+      currentPage * pageSize
   );
 
   const openEdit = (test) => {
@@ -282,21 +287,32 @@ export default function AdminReadingExercisePage() {
               </div>
           ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[790px] border-collapse text-left text-xs">
-                  <thead className="bg-[#f1f3f7] text-[10px] font-black uppercase tracking-wide text-[#6b7080]">
-                  <tr>
-                    {["STT", "ID", "Tên đề", "Passage", "Độ khó", "Ngày tạo", "Thao tác"].map((heading, idx) => (
-                        <th key={heading} className={`border-b border-[#e4e7ed] px-4 py-3 ${idx === 6 ? 'w-px whitespace-nowrap' : ''}`}>
-                          {heading}
-                        </th>
-                    ))}
-                  </tr>
+                <table className="admin-data-table admin-table-reading w-full min-w-[790px] border-collapse text-left text-xs">
+                <colgroup>
+                  <col style={{ width: "4%" }} />
+                  <col style={{ width: "5%" }} />
+                  <col style={{ width: "31%" }} />
+                  <col style={{ width: "8%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "14%" }} />
+                  <col style={{ width: "28%" }} />
+                </colgroup>
+                  <thead>
+                    <tr>
+                      <th scope="col">STT</th>
+                      <AdminSortHeader column="id" {...sorting}>ID</AdminSortHeader>
+                      <AdminSortHeader column="title" {...sorting}>Tên đề</AdminSortHeader>
+                      <AdminSortHeader column="passageCount" {...sorting}>Passage</AdminSortHeader>
+                      <th scope="col">Độ khó</th>
+                      <AdminSortHeader column="createdAt" {...sorting}>Ngày tạo</AdminSortHeader>
+                      <th scope="col">Thao tác</th>
+                    </tr>
                   </thead>
                   <tbody>
                   {rows.map((test, index) => (
                       <tr key={test.id} className="border-b border-[#e4e7ed] last:border-b-0 hover:bg-slate-50 transition-colors">
                         <td className="px-4 py-3 text-slate-500 font-medium">
-                          {(currentPage - 1) * PAGE_SIZE + index + 1}
+                          {(currentPage - 1) * pageSize + index + 1}
                         </td>
                         <td className="px-4 py-3 text-slate-500 font-medium">#{test.id}</td>
                         <td className="px-4 py-3">
@@ -308,10 +324,12 @@ export default function AdminReadingExercisePage() {
                           </Link>
                         </td>
                         <td className="px-4 py-3">
-                          {test.readingExercises?.length ?? 0} Passage
+                          <span className="admin-badge">{test.readingExercises?.length ?? 0} Passage</span>
                         </td>
-                        <td className="px-4 py-3 font-semibold text-slate-700">
-                          {test.level}
+                        <td>
+                          <span className={`inline-flex rounded-md px-2.5 py-1 text-[11px] font-bold ${test.level?.toUpperCase() === "EASY" ? "bg-emerald-50 text-emerald-700" : test.level?.toUpperCase() === "MEDIUM" ? "bg-amber-50 text-amber-700" : test.level?.toUpperCase() === "HARD" ? "bg-red-50 text-red-700" : "bg-slate-50 text-slate-500"}`}>
+                            {test.level?.toUpperCase() || "—"}
+                          </span>
                         </td>
                         <td className="px-4 py-3 text-slate-500">
                           {test.createdAt && !Number.isNaN(new Date(test.createdAt).getTime())
@@ -319,7 +337,7 @@ export default function AdminReadingExercisePage() {
                               : "—"}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <div className="flex items-center gap-2">
+                          <AdminRowActions>
                             {/* Nút Quản lý Passage: Đưa về style giống nút Xem chi tiết */}
                             <Link
                                 to={`/admin/reading/${test.id}`}
@@ -345,7 +363,7 @@ export default function AdminReadingExercisePage() {
                             >
                               <Trash2 size={13} /> Xóa
                             </button>
-                          </div>
+                          </AdminRowActions>
                         </td>
                       </tr>
                   ))}
@@ -353,28 +371,7 @@ export default function AdminReadingExercisePage() {
                 </table>
               </div>
           )}
-          <div className="flex items-center justify-between gap-2 border-t border-[#e4e7ed] px-4 py-3 text-xs text-slate-500">
-            <span>{filtered.length} đề</span>
-            <div className="flex items-center gap-2">
-              <button
-                  type="button"
-                  disabled={currentPage <= 1}
-                  onClick={() => setPage(currentPage - 1)}
-                  className="rounded-lg border px-3 py-1.5 disabled:opacity-40"
-              >
-                Trước
-              </button>
-              <span>Trang {currentPage} / {totalPages}</span>
-              <button
-                  type="button"
-                  disabled={currentPage >= totalPages}
-                  onClick={() => setPage(currentPage + 1)}
-                  className="rounded-lg border px-3 py-1.5 disabled:opacity-40"
-              >
-                Sau
-              </button>
-            </div>
-          </div>
+          <AdminPagination page={currentPage} pageSize={pageSize} totalCount={filtered.length} disabled={loading} onChange={(nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize); }} />
         </section>
 
         {/* Modal sửa Reading Test */}
