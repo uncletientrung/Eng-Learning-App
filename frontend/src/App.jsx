@@ -30,22 +30,22 @@ import QuickNavigation from "./components/layout/QuickNavigation";
 import ReadingExamPage from "./pages/Reading/ReadingExamPage.jsx";
 import CallBackGooglePage from "./pages/Login/CallBackGooglePage.jsx";
 import LinkAccountPage from "./pages/Login/LinkAccountPage.jsx";
-import AdminListeningExercisePage from "./pages/Admin/listening/AdminListeningExercisePage.jsx";
-import AdminReadingExerciseEditPage from "./pages/Admin/reading/AdminReadingExerciseEditPage.jsx";
-import AdminListeningTestFormPage from "./pages/Admin/listening/AdminListeningTestFormPage.jsx";
-import AdminListeningTestDetailPage from "./pages/Admin/listening/AdminListeningTestDetailPage.jsx";
-import AdminListeningExerciseFormPage from "./pages/Admin/listening/AdminListeningExerciseFormPage.jsx";
-import AdminListeningExerciseEditPage from "./pages/Admin/listening/AdminListeningExerciseEditPage.jsx";
-import AdminListeningQuestionFormPage from "./pages/Admin/listening/AdminListeningQuestionFormPage.jsx";
-import AdminListeningExerciseDetailPage from "./pages/Admin/listening/AdminListeningExerciseDetailPage.jsx";
-import AdminListeningQuestionEditPage from "./pages/Admin/listening/AdminListeningQuestionEditPage.jsx";
-import AdminReadingSubmissionsPage from "./pages/Admin/reading/AdminReadingSubmissionsPage.jsx";
-import AdminListeningSubmissionsPage from "./pages/Admin/listening/AdminListeningSubmissionsPage.jsx";
+import AdminListeningExercisePage from "./pages/admin/listening/AdminListeningExercisePage.jsx";
+import AdminReadingExerciseEditPage from "./pages/admin/reading/AdminReadingExerciseEditPage.jsx";
+import AdminListeningTestFormPage from "./pages/admin/listening/AdminListeningTestFormPage.jsx";
+import AdminListeningTestDetailPage from "./pages/admin/listening/AdminListeningTestDetailPage.jsx";
+import AdminListeningExerciseFormPage from "./pages/admin/listening/AdminListeningExerciseFormPage.jsx";
+import AdminListeningExerciseEditPage from "./pages/admin/listening/AdminListeningExerciseEditPage.jsx";
+import AdminListeningQuestionFormPage from "./pages/admin/listening/AdminListeningQuestionFormPage.jsx";
+import AdminListeningExerciseDetailPage from "./pages/admin/listening/AdminListeningExerciseDetailPage.jsx";
+import AdminListeningQuestionEditPage from "./pages/admin/listening/AdminListeningQuestionEditPage.jsx";
+import AdminReadingSubmissionsPage from "./pages/admin/reading/AdminReadingSubmissionsPage.jsx";
+import AdminListeningSubmissionsPage from "./pages/admin/listening/AdminListeningSubmissionsPage.jsx";
 
 const VocabularyDashboard = lazy(() => import('./pages/Vocabulary/VocabularyDashboard'))
 const ProfilePage = lazy(() => import('./pages/Profile/ProfilePage'))
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout"))
-const AdminDashboardPage = lazy(() => import("./pages/Admin/AdminDashboardPage"))
+const AdminDashboardPage = lazy(() => import("./pages/admin/AdminDashboardPage"))
 const AdminWritingExercisesPage = lazy(() => import("./pages/admin/writing/AdminWritingExercisesPage"))
 const AdminWritingExerciseFormPage = lazy(() => import("./pages/admin/writing/AdminWritingExerciseFormPage"))
 const AdminWritingExerciseDetailPage = lazy(() => import("./pages/admin/writing/AdminWritingExerciseDetailPage"))
@@ -57,29 +57,30 @@ const AdminSpeakingExerciseFormPage = lazy(() => import("./pages/admin/speaking/
 const AdminSpeakingExerciseDetailPage = lazy(() => import("./pages/admin/speaking/AdminSpeakingExerciseDetailPage"))
 const AdminSpeakingSubmissionsPage = lazy(() => import("./pages/admin/speaking/AdminSpeakingSubmissionsPage"))
 const AdminSpeakingSubmissionDetailPage = lazy(() => import("./pages/admin/speaking/AdminSpeakingSubmissionDetailPage"))
-const AdminVocabularySetsPage = lazy(() => import("./pages/Admin/vocabulary/AdminVocabularySetsPage"))
-const AdminVocabularySetDetailPage = lazy(() => import("./pages/Admin/vocabulary/AdminVocabularySetDetailPage"))
-const AdminVocabularySetFormPage = lazy(() => import("./pages/Admin/vocabulary/AdminVocabularySetFormPage"))
-const AdminVocabularyWordFormPage = lazy(() => import("./pages/Admin/vocabulary/AdminVocabularyWordFormPage"))
-const AdminIdiomsPage = lazy(() => import("./pages/Admin/idioms/AdminIdiomsPage"))
+const AdminVocabularySetsPage = lazy(() => import("./pages/admin/vocabulary/AdminVocabularySetsPage"))
+const AdminVocabularySetDetailPage = lazy(() => import("./pages/admin/vocabulary/AdminVocabularySetDetailPage"))
+const AdminVocabularySetFormPage = lazy(() => import("./pages/admin/vocabulary/AdminVocabularySetFormPage"))
+const AdminVocabularyWordFormPage = lazy(() => import("./pages/admin/vocabulary/AdminVocabularyWordFormPage"))
+const AdminIdiomsPage = lazy(() => import("./pages/admin/idioms/AdminIdiomsPage"))
 const AdminUsersPage = lazy(() => import("./pages/admin/users/AdminUsersPage"))
 const AdminUserDetailPage = lazy(() => import("./pages/admin/users/AdminUserDetailPage"))
 const AdminUserFormPage = lazy(() => import("./pages/admin/users/AdminUserFormPage"))
 const AdminUserCreatePage = lazy(() => import("./pages/admin/users/AdminUserCreatePage"))
 const AdminPaymentsPage = lazy(() => import("./pages/admin/payments/AdminPaymentsPage"))
 const AdminPackagesPage = lazy(() => import("./pages/admin/packages/AdminPackagesPage"))
+const AdminStatisticsPage = lazy(() => import("./pages/admin/statistics/AdminStatisticsPage"))
 const AdminTopicsPage = lazy(() => import("./pages/admin/topics/AdminTopicsPage"))
 const AdminTopicFormPage = lazy(() => import("./pages/admin/topics/AdminTopicFormPage"))
 const AdminTopicDetailPage = lazy(() => import("./pages/admin/topics/AdminTopicDetailPage"))
 const AdminReadingPage = lazy(() => import("./pages/admin/reading/AdminReadingExercisePage"))
 const AdminGrammarPage = lazy(() => import("./pages/admin/grammar/AdminGrammarPage"))
 const AdminGrammarLessonPage = lazy(() => import("./pages/admin/grammar/AdminGrammarLessonPage"))
-const AdminReadingTestFormPage = lazy(() => import("./pages/Admin/reading/AdminReadingTestFormPage"));
-const AdminReadingTestDetailPage = lazy(() => import("./pages/Admin/reading/AdminReadingTestDetailPage"));
-const AdminReadingExerciseDetailPage = lazy(() => import("./pages/Admin/reading/AdminReadingExerciseDetailPage"));
-const AdminReadingExerciseFormPage = lazy(() => import("./pages/Admin/reading/AdminReadingExerciseFormPage.jsx"));
-const AdminReadingQuestionFormPage = lazy(() => import("./pages/Admin/reading/AdminReadingQuestionFormPage.jsx"));
-const AdminReadingQuestionEditPage = lazy(() => import("./pages/Admin/reading/AdminReadingQuestionEditPage"))
+const AdminReadingTestFormPage = lazy(() => import("./pages/admin/reading/AdminReadingTestFormPage"));
+const AdminReadingTestDetailPage = lazy(() => import("./pages/admin/reading/AdminReadingTestDetailPage"));
+const AdminReadingExerciseDetailPage = lazy(() => import("./pages/admin/reading/AdminReadingExerciseDetailPage"));
+const AdminReadingExerciseFormPage = lazy(() => import("./pages/admin/reading/AdminReadingExerciseFormPage.jsx"));
+const AdminReadingQuestionFormPage = lazy(() => import("./pages/admin/reading/AdminReadingQuestionFormPage.jsx"));
+const AdminReadingQuestionEditPage = lazy(() => import("./pages/admin/reading/AdminReadingQuestionEditPage"))
 function App() {
   return (
     <Routes>
@@ -122,6 +123,7 @@ function App() {
             <Route path="users" element={<AdminUsersPage />} />
             <Route path="payments" element={<AdminPaymentsPage />} />
             <Route path="packages" element={<AdminPackagesPage />} />
+            <Route path="statistics" element={<AdminStatisticsPage />} />
             <Route path="users/create" element={<AdminUserCreatePage />} />
             <Route path="users/:id/edit" element={<AdminUserFormPage />} />
             <Route path="users/:id" element={<AdminUserDetailPage />} />

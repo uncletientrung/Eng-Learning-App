@@ -116,6 +116,7 @@ builder.Services.AddScoped<IAdminTranslationRepository, AdminTranslationReposito
 builder.Services.AddScoped<IAdminUserRepository, AdminUserRepository>();
 builder.Services.AddScoped<IPaymentOrderRepository, PaymentOrderRepository>();
 builder.Services.AddScoped<ILearningPackageRepository, LearningPackageRepository>();
+builder.Services.AddScoped<IAdminStatisticsRepository, AdminStatisticsRepository>();
 builder.Services.AddScoped<IAdminTopicRepository, AdminTopicRepository>();
 builder.Services.AddScoped<ITopicRepository, TopicRepository>();
 builder.Services.AddScoped<IVocabularyRepository, VocabularyRepository>();
@@ -145,6 +146,7 @@ builder.Services.AddScoped<IAdminTranslationService, AdminTranslationService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IAdminPackageService, AdminPackageService>();
+builder.Services.AddScoped<IAdminStatisticsService, AdminStatisticsService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<VnpayPaymentGateway>();
 builder.Services.AddSingleton<PaymentSimulator>();

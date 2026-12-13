@@ -62,6 +62,7 @@ function currentTitle(pathname) {
   }
   if (pathname.startsWith("/admin/payments")) return "Quản lý đơn hàng";
   if (pathname.startsWith("/admin/packages")) return "Quản lý gói học";
+  if (pathname.startsWith("/admin/statistics")) return "Thống kê";
   if (pathname.startsWith("/admin/topics")) {
     if (pathname.endsWith("/create")) return "Thêm topic";
     if (pathname.endsWith("/edit")) return "Chỉnh sửa topic";

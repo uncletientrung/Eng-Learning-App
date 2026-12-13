@@ -1,5 +1,6 @@
 import {
   ChevronDown,
+  ChartColumn,
   BookText,
   BookOpen,
   CreditCard,
@@ -47,6 +48,7 @@ const groups = [
       { label: "Users", to: "/admin/users", icon: Users },
       { label: "Đơn hàng", to: "/admin/payments", icon: CreditCard },
       { label: "Gói học", to: "/admin/packages", icon: Package },
+      { label: "Thống kê", to: "/admin/statistics", icon: ChartColumn },
     ],
   },
 ];

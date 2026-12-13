@@ -51,6 +51,9 @@ export const reviewAdminPaymentOrder = (orderId, status, note = "") =>
 export const deleteAdminPaymentOrder = (orderId) =>
   request(`/admin/payments/orders/${orderId}`, { method: "DELETE" });
 
+export const getAdminStatistics = (params) =>
+  request(`/admin/statistics${queryString(params)}`);
+
 export const getAdminPackages = () => request("/admin/packages");
 export const createAdminPackage = (data) =>
   request("/admin/packages", { method: "POST", body: JSON.stringify(data) });
