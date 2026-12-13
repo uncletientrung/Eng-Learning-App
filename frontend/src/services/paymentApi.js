@@ -38,6 +38,8 @@ export const createPaymentOrder = (planCode) =>
     method: "POST",
     body: JSON.stringify({ planCode }),
   });
+export const getPaymentSimulation = (orderId) =>
+  request(`/payments/simulator/orders/${orderId}`);
 export const getAdminPaymentOrders = (status) =>
   request(`/admin/payments/orders${queryString({ status })}`);
 export const getAdminUserPaymentOrders = (userId) =>

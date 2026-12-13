@@ -146,6 +146,7 @@ builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<VnpayPaymentGateway>();
+builder.Services.AddSingleton<PaymentSimulator>();
 builder.Services.AddSingleton<IVnpayPaymentGateway>(
     services => services.GetRequiredService<VnpayPaymentGateway>());
 builder.Services.AddSingleton<IPaymentCheckoutProvider>(

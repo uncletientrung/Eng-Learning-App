@@ -2,6 +2,8 @@ import Toast from "../../components/ui/Toast";
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Copy, LoaderCircle, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { QRCodeSVG } from 'qrcode.react'
+import { usePaymentSimulation } from './usePaymentSimulation'
 import LinkButton from '../../components/ui/LinkButton'
 import { getAuthenticatedToken, getCurrentUser } from '../../services/authApi'
 import { createPaymentOrder, getMyPaymentOverview, getPaymentPlans } from '../../services/paymentApi'
@@ -83,6 +85,8 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
     ? null
     : Math.max(0, Math.ceil((expiresAt - now) / 1000))
   const isExpired = order?.status === 'EXPIRED' || (isPending && remainingSeconds === 0)
+  const simulation = usePaymentSimulation(order)
+  const isSimulated = simulation.status === 'on'
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -153,7 +157,11 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
           {isPending
             ? order?.paymentProvider === 'VNPAY'
               ? 'Thanh toán trên VNPay Sandbox. Giữ trang này mở để trạng thái được cập nhật tự động.'
-              : 'Mở app ngân hàng, quét QR, sau đó nhập số tiền và nội dung chuyển khoản bên dưới.'
+              : simulation.status === 'on'
+                ? 'Thanh toán giả lập, không trừ tiền thật. Dùng camera điện thoại quét QR để thanh toán.'
+                : simulation.status === 'off'
+                  ? 'Mở app ngân hàng, quét QR, sau đó nhập số tiền và nội dung chuyển khoản bên dưới.'
+                  : ''
             : 'Thông tin giao dịch và thanh toán của đơn hàng.'}
         </p>
 
@@ -223,18 +231,28 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
                     : `Mã đơn #${order.id} · ${paymentStatusLabel(order.status)}.`}
                 </p>
               </div>
+            ) : simulation.status === 'loading' ? (
+              <div className="flex items-center justify-center gap-2 py-10 text-sm font-bold text-[#6b665e]" role="status">
+                <LoaderCircle size={18} className="animate-spin" /> Đang tạo mã QR...
+              </div>
+            ) : simulation.status === 'error' ? (
+              <p role="alert" className="mt-4 text-center text-sm font-bold text-[#a63240]">{simulation.message}</p>
             ) : (
               <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] sm:items-center">
                 <div className="flex flex-col items-center">
                   <div className="w-full max-w-[190px] overflow-hidden rounded-[18px] border-2 border-[#222] bg-white p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.10)] sm:max-w-[250px]">
-                    <img
-                      src="/assets/qr-payment.jpg"
-                      alt="Mã QR VietQR nhận thanh toán qua MB Bank"
-                      className="block h-auto w-full rounded-[14px]"
-                    />
+                    {isSimulated ? (
+                      <QRCodeSVG value={simulation.qrUrl} size={256} marginSize={1} title="Mã QR VNPAY giả lập" className="block h-auto w-full" />
+                    ) : (
+                      <img
+                        src="/assets/qr-payment.jpg"
+                        alt="Mã QR VietQR nhận thanh toán qua MB Bank"
+                        className="block h-auto w-full rounded-[14px]"
+                      />
+                    )}
                   </div>
                   <p className="mb-0 mt-2 text-center text-[11px] leading-4 text-[#777166]">
-                    QR điền sẵn tài khoản nhận tiền.
+                    {isSimulated ? 'QR VNPAY giả lập, app ngân hàng không chuyển tiền được.' : 'QR điền sẵn tài khoản nhận tiền.'}
                   </p>
                 </div>
                 <div>
@@ -251,20 +269,22 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
                         {paymentStatusLabel(order.status)}
                       </span>
                     </div>
-                    <PaymentDetail label="Số tài khoản" value="0352447642" onCopy={copyValue} copied={copiedLabel === 'Số tài khoản'} />
-                    <PaymentDetail label="Ngân hàng" value="MBBank" onCopy={copyValue} copied={copiedLabel === 'Ngân hàng'} />
-                    <PaymentDetail label="Chủ tài khoản" value="Nguyễn Tiến Trung" onCopy={copyValue} copied={copiedLabel === 'Chủ tài khoản'} />
+                    <PaymentDetail label="Số tài khoản" value={isSimulated ? '0000000000' : '0352447642'} onCopy={copyValue} copied={copiedLabel === 'Số tài khoản'} />
+                    <PaymentDetail label="Ngân hàng" value={isSimulated ? 'VNPAY giả lập' : 'MBBank'} onCopy={copyValue} copied={copiedLabel === 'Ngân hàng'} />
+                    <PaymentDetail label="Chủ tài khoản" value={isSimulated ? 'TAI KHOAN THU NGHIEM' : 'Nguyễn Tiến Trung'} onCopy={copyValue} copied={copiedLabel === 'Chủ tài khoản'} />
                     <PaymentDetail label="Số tiền" value={formatAmount(order.amount)} onCopy={copyValue} copied={copiedLabel === 'Số tiền'} />
                     <div className="border-t border-dashed border-[#d9d3c8] py-2">
                       <PaymentDetail label="Nội dung chuyển khoản" value={order.transferContent} onCopy={copyValue} copied={copiedLabel === 'Nội dung chuyển khoản'} />
                       <p className="mb-0 mt-1 text-[11px] font-bold leading-4 text-[#e84d42]">
-                        Nhập đúng mã đơn để admin đối soát.
+                        {isSimulated ? 'QR đã gắn sẵn mã đơn, bạn không cần nhập.' : 'Nhập đúng mã đơn để admin đối soát.'}
                       </p>
                     </div>
                   </div>
                   <p className="mb-0 mt-2 text-center text-[11px] leading-4 text-[#777166]">
                     {order.status === 'PENDING'
-                      ? `Đơn #${order.id} chờ xác nhận sau khi admin đối chiếu giao dịch.`
+                      ? isSimulated
+                        ? `Đơn #${order.id} sẽ tự xác nhận sau khi thanh toán trên điện thoại.`
+                        : `Đơn #${order.id} chờ xác nhận sau khi admin đối chiếu giao dịch.`
                       : `Mã đơn #${order.id} · ${paymentStatusLabel(order.status)}.`}
                   </p>
                 </div>
@@ -371,8 +391,7 @@ function PremiumPage() {
   )
   const orderRequestId = useRef(0)
   const creatingOrder = useRef(false)
-  const activeVnpayOrderId = paymentState?.order?.paymentProvider === 'VNPAY' &&
-    paymentState.order.status === 'PENDING'
+  const activeOrderId = paymentState?.order?.status === 'PENDING'
     ? paymentState.order.id
     : null
 
@@ -406,7 +425,7 @@ function PremiumPage() {
   }, [isAuthenticated, currentUserId])
 
   useEffect(() => {
-    if (!isAuthenticated || activeVnpayOrderId === null) {
+    if (!isAuthenticated || activeOrderId === null) {
       return undefined
     }
 
@@ -420,9 +439,9 @@ function PremiumPage() {
         if (!active) return
 
         setOverviewState({ userId: currentUserId, data, loading: false, error: '' })
-        const latestOrder = data.orders?.find((item) => item.id === activeVnpayOrderId)
+        const latestOrder = data.orders?.find((item) => item.id === activeOrderId)
         setPaymentState((previous) => {
-          if (previous?.order?.id !== activeVnpayOrderId) return previous
+          if (previous?.order?.id !== activeOrderId) return previous
           return {
             ...previous,
             order: latestOrder || { ...previous.order, status: 'EXPIRED' },
@@ -447,7 +466,7 @@ function PremiumPage() {
       active = false
       window.clearInterval(timer)
     }
-  }, [isAuthenticated, currentUserId, activeVnpayOrderId])
+  }, [isAuthenticated, currentUserId, activeOrderId])
 
   async function createOrderForPlan(plan) {
     if (creatingOrder.current) return
