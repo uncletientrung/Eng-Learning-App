@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, BarChart3, Frown, Meh, Moon, Pencil, RotateCcw, Sparkles, Volume2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Frown, Meh, Moon, Pencil, RotateCcw, Sparkles, Volume2 } from "lucide-react";
 import Toast from "../../../../components/ui/Toast";
 import { useNotebookFolders } from "../notebook/notebookStorage";
 import useVocabularySet from "../word-sets/useVocabularySet";
 import { speak } from "../../../../utils/speech";
 import PartOfSpeechBadge from "../notebook/PartOfSpeechBadge";
 import WordActionDialog from "../notebook/WordActionDialog";
-import FlashcardStatsDialog from "./FlashcardStatsDialog";
 import FlashcardCompletion from "./FlashcardCompletion";
 import FlashcardWordList from "./FlashcardWordList";
 import { useVocabularyProgress, saveWordProgress, loadProgress, isReviewDue, groupFlashcardWords, reviewDelayLabel, reviewDate } from "./flashcardProgress";
@@ -67,7 +66,6 @@ function FlashcardSession({ folder, progress, idiomMode = false }) {
   const [flipped, setFlipped] = useState(false);
   const [reviewed, setReviewed] = useState([]);
   const [completed, setCompleted] = useState(false);
-  const [stats, setStats] = useState(null);
   const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("success");
@@ -140,7 +138,7 @@ function FlashcardSession({ folder, progress, idiomMode = false }) {
 
   useEffect(() => {
     const keyboard = (event) => {
-      if (savingRef.current || !ids.length || wordList || editing || stats || document.querySelector("dialog[open]") || event.ctrlKey || event.metaKey || event.altKey || event.repeat || event.target.closest("input, textarea, select, [contenteditable=true]")) return;
+      if (savingRef.current || !ids.length || wordList || editing || document.querySelector("dialog[open]") || event.ctrlKey || event.metaKey || event.altKey || event.repeat || event.target.closest("input, textarea, select, [contenteditable=true]")) return;
       if (event.code === "Space" && !completed && !event.target.closest("button, a")) { event.preventDefault(); setFlipped((value) => !value); }
       if (event.key === "ArrowLeft" && !completed) { event.preventDefault(); go(-1); }
       if (event.key === "ArrowRight" && !completed) { event.preventDefault(); go(1); }
@@ -150,7 +148,6 @@ function FlashcardSession({ folder, progress, idiomMode = false }) {
     return () => window.removeEventListener("keydown", keyboard);
   });
 
-  const statsWords = stats === "Đã nhớ" ? remembered : stats === "Chưa nhớ" ? unseen : folder.words;
   const sessionRemembered = seen.filter((id) => progress[id]?.status === 3);
   const sessionUnremembered = seen.filter((id) => progress[id]?.status !== 3);
   const studyDate = reviewDate();
@@ -202,7 +199,7 @@ function FlashcardSession({ folder, progress, idiomMode = false }) {
             <p className="vf-subtitle">{idiomMode ? "Thử dùng thành ngữ này trong một câu trước khi lật thẻ." : "Tự nhớ nghĩa rồi lật thẻ, chấm mức độ nhớ."}</p>
             <div className="vf-progress" role="progressbar" aria-label="Tiến độ phiên học" aria-valuemin={0} aria-valuemax={ids.length} aria-valuenow={idiomMode ? index : seen.length}><span style={{ width: `${(idiomMode ? index : seen.length) / ids.length * 100}%` }} /></div>
             {idiomMode ? <div className="vf-idiom-practice"><span aria-hidden="true">✦</span><div><strong>Thử thách nhanh</strong><p>Nói một câu của riêng bạn với <em>{word.word}</em>. Sau đó lật thẻ để xem nghĩa và ví dụ.</p></div></div> : <>
-              <div className="vf-counts">{[["Đã nhớ", remembered.length, "remembered"], ["Cần ôn tập", due.length, "due"], ["Chưa nhớ", unseen.length, "unremembered"]].map(([label, count, category]) => <button key={label} type="button" disabled={saving} onClick={() => setWordList(category)}>{label} <span>{count}</span></button>)}<button type="button" disabled={saving} onClick={() => setStats("Thống kê")}><BarChart3 size={13} />Thống kê</button></div>
+              <div className="vf-counts">{[["Đã nhớ", remembered.length, "remembered"], ["Cần ôn tập", due.length, "due"], ["Chưa nhớ", unseen.length, "unremembered"]].map(([label, count, category]) => <button key={label} type="button" disabled={saving} onClick={() => setWordList(category)}>{label} <span>{count}</span></button>)}</div>
               <div className="vf-grades" aria-busy={saving}>{grades.map(({ value, label, icon: Icon, color }, gradeIndex) => <button type="button" key={label} disabled={saving} style={{ "--grade-color": color }} onClick={() => rate(value)} title={`${label} (phím ${gradeIndex + 1})`}><span style={{ background: color }}><Icon size={22} /></span><strong>{label}</strong><small>{reviewDelayLabel(value, progress[word.id])} · {gradeIndex + 1}</small></button>)}</div>
             </>}
             <div className="vf-navigation"><button type="button" disabled={saving} aria-label="Thẻ trước" onClick={() => go(-1)}><ArrowLeft size={18} /></button><button type="button" disabled={saving} className="vf-flip-button" onClick={() => setFlipped(!flipped)}><RotateCcw size={17} />Lật thẻ <kbd>Space</kbd></button><button type="button" disabled={saving} aria-label="Thẻ tiếp" onClick={() => go(1)}><ArrowRight size={18} /></button></div>
@@ -213,6 +210,5 @@ function FlashcardSession({ folder, progress, idiomMode = false }) {
     {!completed && <Toast message={message} type={messageType} onClose={() => setMessage("")} />}
     {!completed && <Toast message={audioError} type="error" />}
     {editing && <WordActionDialog mode="edit" word={word} folderId={folder.id} onClose={() => setEditing(false)} onSuccess={(text) => { setMessageType("success"); setMessage(text); }} />}
-    {stats && <FlashcardStatsDialog title={stats} words={statsWords} onClose={() => setStats(null)} onSelect={(id) => { if (!ids.includes(id)) { setStudyIds(folder.words.map((item) => item.id)); setReviewed([]); setPosition(folder.words.findIndex((item) => item.id === id)); } else setPosition(ids.indexOf(id)); setFlipped(false); setCompleted(false); }} />}
   </div>;
 }

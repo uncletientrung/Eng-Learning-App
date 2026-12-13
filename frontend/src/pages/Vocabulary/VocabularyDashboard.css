@@ -142,8 +142,8 @@
 .vocabulary-dashboard .vd-sky > span:nth-child(6) { left: 46%; bottom: 1%; animation-duration: 6.5s; animation-delay: -4s; }
 
 @keyframes vocabulary-cloud-float {
-  from { transform: translate3d(-14px, 3px, 0); }
-  to { transform: translate3d(18px, -8px, 0); }
+  from { transform: translate3d(-60px, 0, 0); }
+  to { transform: translate3d(60px, 0, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
