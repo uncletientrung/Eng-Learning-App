@@ -67,6 +67,7 @@ const AdminUserDetailPage = lazy(() => import("./pages/admin/users/AdminUserDeta
 const AdminUserFormPage = lazy(() => import("./pages/admin/users/AdminUserFormPage"))
 const AdminUserCreatePage = lazy(() => import("./pages/admin/users/AdminUserCreatePage"))
 const AdminPaymentsPage = lazy(() => import("./pages/admin/payments/AdminPaymentsPage"))
+const AdminPackagesPage = lazy(() => import("./pages/admin/packages/AdminPackagesPage"))
 const AdminTopicsPage = lazy(() => import("./pages/admin/topics/AdminTopicsPage"))
 const AdminTopicFormPage = lazy(() => import("./pages/admin/topics/AdminTopicFormPage"))
 const AdminTopicDetailPage = lazy(() => import("./pages/admin/topics/AdminTopicDetailPage"))
@@ -120,6 +121,7 @@ function App() {
             <Route path="idioms" element={<AdminIdiomsPage />} />
             <Route path="users" element={<AdminUsersPage />} />
             <Route path="payments" element={<AdminPaymentsPage />} />
+            <Route path="packages" element={<AdminPackagesPage />} />
             <Route path="users/create" element={<AdminUserCreatePage />} />
             <Route path="users/:id/edit" element={<AdminUserFormPage />} />
             <Route path="users/:id" element={<AdminUserDetailPage />} />

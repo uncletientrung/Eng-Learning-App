@@ -60,7 +60,8 @@ function currentTitle(pathname) {
     if (/\/admin\/users\/\d+/.test(pathname)) return "Chi tiết người dùng";
     return "Quản lý Users";
   }
-  if (pathname.startsWith("/admin/payments")) return "Quản lý thanh toán";
+  if (pathname.startsWith("/admin/payments")) return "Quản lý đơn hàng";
+  if (pathname.startsWith("/admin/packages")) return "Quản lý gói học";
   if (pathname.startsWith("/admin/topics")) {
     if (pathname.endsWith("/create")) return "Thêm topic";
     if (pathname.endsWith("/edit")) return "Chỉnh sửa topic";

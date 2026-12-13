@@ -214,6 +214,7 @@ public sealed class PaymentServiceTests
         string skillCode,
         bool expected)
     {
+        SetupPaidOrders(12, planCode);
         _packageRepository
             .Setup(repository => repository.GetPackageByCodeAsync(
                 planCode,
@@ -230,7 +231,7 @@ public sealed class PaymentServiceTests
 
         Assert.Equal(
             expected,
-            await _service.HasSkillAccessAsync(planCode, skillCode, CancellationToken.None));
+            await _service.HasSkillAccessAsync(12, skillCode, CancellationToken.None));
     }
 
     [Fact]
@@ -238,11 +239,8 @@ public sealed class PaymentServiceTests
     {
         _repository
             .Setup(repository => repository.GetUserOverviewAsync(12, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new UserPaymentOverviewDto
-            {
-                IsPremium = true,
-                PremiumPlanCode = "WRITING_1M"
-            });
+            .ReturnsAsync(new UserPaymentOverviewDto());
+        SetupPaidOrders(12, "WRITING_1M");
         _repository
             .Setup(repository => repository.GetUserOverviewAsync(5, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new UserPaymentOverviewDto { IsAdmin = true, IsPremium = true });
@@ -275,7 +273,6 @@ public sealed class PaymentServiceTests
             .Setup(repository => repository.GetUserOverviewAsync(12, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new UserPaymentOverviewDto
             {
-                PremiumExpiresAtUtc = createdAt.AddDays(30),
                 Orders =
                 [
                     new PaymentOrderDto
@@ -290,7 +287,6 @@ public sealed class PaymentServiceTests
         var overview = await _service.GetMyOverviewAsync(12, CancellationToken.None);
 
         Assert.NotNull(overview);
-        Assert.Equal(DateTimeKind.Utc, overview.PremiumExpiresAtUtc?.Kind);
         Assert.Equal(DateTimeKind.Utc, overview.Orders[0].CreatedAtUtc.Kind);
         Assert.Equal(DateTimeKind.Utc, overview.Orders[0].ExpiresAtUtc.Kind);
         Assert.Equal(DateTimeKind.Utc, overview.Orders[0].PaidAtUtc?.Kind);
@@ -303,8 +299,7 @@ public sealed class PaymentServiceTests
             .Setup(repository => repository.GetUserOverviewAsync(12, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new UserPaymentOverviewDto
             {
-                IsPremium = false,
-                PremiumPlanCode = "ALL_SKILLS_3M"
+                IsPremium = false
             });
 
         var overview = await _service.GetMyOverviewAsync(12, CancellationToken.None);
@@ -312,4 +307,29 @@ public sealed class PaymentServiceTests
         Assert.NotNull(overview);
         Assert.Empty(overview.AllowedSkills);
     }
+
+    [Fact]
+    public void ActivePackages_KeepSeparateExpiryPerPackageAndStackRenewals()
+    {
+        var now = new DateTime(2026, 12, 14, 0, 0, 0, DateTimeKind.Utc);
+        var packages = ActivePackages.From(
+            [
+                new PaidPackageOrder(1, "WRITING_1M", "Writing", 30, now.AddDays(-10)),
+                new PaidPackageOrder(1, "WRITING_1M", "Writing", 30, now.AddDays(-5)),
+                new PaidPackageOrder(1, "SPEAKING_1M", "Speaking", 30, now),
+                new PaidPackageOrder(1, "OLD_1M", "Old", 30, now.AddDays(-40))
+            ],
+            now);
+
+        Assert.Equal(["SPEAKING_1M", "WRITING_1M"], packages.Select(package => package.PlanCode));
+        Assert.Equal(now.AddDays(30), packages[0].ExpiresAtUtc);
+        Assert.Equal(now.AddDays(50), packages[1].ExpiresAtUtc);
+    }
+
+    private void SetupPaidOrders(int userId, params string[] planCodes) =>
+        _repository
+            .Setup(repository => repository.GetPaidOrdersAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(planCodes
+                .Select(code => new PaidPackageOrder(userId, code, code, 30, DateTime.UtcNow))
+                .ToList());
 }

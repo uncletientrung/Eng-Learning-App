@@ -2,6 +2,7 @@ import {
   BookText,
   BookOpen,
   CreditCard,
+  Package,
   Headphones,
   PenLine,
   SpellCheck,
@@ -31,7 +32,8 @@ const navigation = [
   { label: "Quản lý Idioms", to: "/admin/idioms", icon: MessageSquareQuote },
   { label: "Quản lý Topics", to: "/admin/topics", icon: Tags },
   { label: "Quản lý Users", to: "/admin/users", icon: Users },
-  { label: "Thanh toán", to: "/admin/payments", icon: CreditCard },
+  { label: "Quản lý đơn hàng", to: "/admin/payments", icon: CreditCard },
+  { label: "Quản lý gói học", to: "/admin/packages", icon: Package },
 ];
 
 function AdminThemeButton({ dark, onToggle }) {

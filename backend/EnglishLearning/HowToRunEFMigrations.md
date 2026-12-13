@@ -83,36 +83,5 @@ giao dịch có `vnp_ResponseCode=00` và `vnp_TransactionStatus=00` mới kích
 gói. Redirect về Return URL không tự xác nhận thanh toán. Trang Premium tiếp tục
 poll trạng thái trong lúc chờ IPN.
 
-Trên hosting production, dùng secret manager/biến môi trường tương ứng, ví dụ
-`Vnpay__TmnCode`, `Vnpay__HashSecret` và `Payments__Provider`. Không đưa
-`HashSecret` vào frontend hoặc gửi qua chat. VNPay Sandbox chỉ phục vụ kiểm thử;
-chuyển sang production cần bộ thông tin merchant production và cấu hình riêng.
-
-## Deploy frontend Vercel, API Render và database TiDB
-
-- Tạo Vercel project với Root Directory là `frontend`, build command `npm run build`
-  và output directory `dist`. Đặt `VITE_API_URL` bằng origin của API Render,
-  không thêm `/api` (ví dụ `https://<api>.onrender.com`). Các request API dùng
-  chung cấu hình này; khi chưa đặt biến, frontend dùng `http://localhost:5167`
-  cho local development.
-- Tạo Render Web Service từ repository, chọn Docker và dùng `Dockerfile` ở root
-  repository. Ứng dụng lắng nghe port `10000`.
-- Đặt các biến môi trường backend trong Render, không commit vào repository:
-  `ConnectionStrings__MySqlConnection` là connection string TiDB,
-  `Jwt__SigningKey` là khóa bí mật JWT, và `Cors__AllowedOrigins` là domain
-  Vercel (có thể phân tách nhiều origin bằng dấu phẩy).
-- Nếu bật Google OAuth, đặt `Authentication__Google__FrontendCallbackUrl` về
-  `https://<domain-vercel>/auth/google/callback`, thêm client ID/secret của
-  Google trong Render, và đăng ký callback backend
-  `https://<api>.onrender.com/signin-google` trong Google Cloud Console.
-- Để dùng VNPay Sandbox, cấu hình thêm `Payments__Provider=VNPAY`,
-  `Vnpay__TmnCode`, `Vnpay__HashSecret`, `Vnpay__ReturnUrl` trỏ về trang
-  Premium trên Vercel, và `Vnpay__IpnUrl` trỏ tới
-  `https://<api>.onrender.com/api/payments/vnpay/ipn`. Đăng ký cùng IPN URL
-  trong merchant sandbox VNPay.
-
-Vercel cần rewrite URL về SPA entry point để các route React hoạt động khi
-refresh; cấu hình này nằm trong `frontend/vercel.json`. API tự áp dụng migration
-khi khởi động, nên hãy backup TiDB và thử migration trên database staging trước
-khi deploy database production. Khi đã kết nối GitHub và bật auto-deploy, push
-lên nhánh production sẽ build/deploy từng dịch vụ riêng.
+Không đưa `HashSecret` vào frontend hoặc gửi qua chat. VNPay Sandbox chỉ phục vụ
+kiểm thử.

@@ -58,7 +58,6 @@ public sealed class AdminUserRepository : IAdminUserRepository
             "name" => usersView.AdminOrderBy(item => item.Name, query.SortDirection),
             "email" => usersView.AdminOrderBy(item => item.Email, query.SortDirection),
             "phone" => usersView.AdminOrderBy(item => item.Phone, query.SortDirection),
-            "premium" => usersView.AdminOrderBy(item => item.Role == "ADMIN" ? "Toàn quyền (Admin)" : item.PremiumPlanName ?? "Chưa mua gói", query.SortDirection),
             "activity" => usersView.AdminOrderBy(item => item.Activity.WritingAttempts + item.Activity.ReadingAttempts + item.Activity.ListeningAttempts + item.Activity.SpeakingAttempts + item.Activity.TranslationAttempts, query.SortDirection),
             _ => usersView.OrderByDescending(item => item.Id)
         };
@@ -78,14 +77,19 @@ public sealed class AdminUserRepository : IAdminUserRepository
         };
     }
 
-    public Task<AdminUserDto?> GetUserAsync(
+    public async Task<AdminUserDto?> GetUserAsync(
         int id,
-        CancellationToken cancellationToken) =>
-        _context.Users
+        CancellationToken cancellationToken)
+    {
+        var user = await _context.Users
             .AsNoTracking()
-            .Where(user => user.Id == id)
+            .Where(candidate => candidate.Id == id)
             .Select(UserProjection())
             .SingleOrDefaultAsync(cancellationToken);
+        if (user is not null)
+            await FillActivePackagesAsync(user, cancellationToken);
+        return user;
+    }
 
     public async Task<AdminUserCreateResult> CreateUserAsync(
         User user,
@@ -190,6 +194,26 @@ public sealed class AdminUserRepository : IAdminUserRepository
         while (await reader.ReadAsync(cancellationToken))
             ids.Add(reader.GetInt32(0));
         return ids;
+    }
+
+    private async Task FillActivePackagesAsync(
+        AdminUserDto user,
+        CancellationToken cancellationToken)
+    {
+        var paidOrders = await _context.PaymentOrders
+            .AsNoTracking()
+            .Where(order =>
+                order.UserId == user.Id &&
+                order.Status == PaymentOrder.PaidStatus &&
+                order.PaidAtUtc != null)
+            .Select(order => new PaidPackageOrder(
+                order.UserId,
+                order.PlanCode,
+                order.PlanName,
+                order.DurationDays,
+                order.PaidAtUtc!.Value))
+            .ToListAsync(cancellationToken);
+        user.ActivePackages = ActivePackages.From(paidOrders, DateTime.UtcNow);
     }
 
     private Expression<Func<User, AdminUserDto>> UserProjection() =>

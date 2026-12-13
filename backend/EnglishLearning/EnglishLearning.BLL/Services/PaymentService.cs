@@ -30,18 +30,16 @@ public sealed class PaymentService : IPaymentService
     }
 
     public async Task<bool> HasSkillAccessAsync(
-        string? planCode,
+        int userId,
         string skillCode,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(planCode) || string.IsNullOrWhiteSpace(skillCode))
+        if (userId <= 0 || string.IsNullOrWhiteSpace(skillCode))
             return false;
 
-        var package = await _packageRepository.GetPackageByCodeAsync(
-            planCode.Trim(),
-            cancellationToken);
-        return package is not null && DeserializeArray(package.IncludedSkillsJson)
-            .Contains(skillCode.Trim(), StringComparer.OrdinalIgnoreCase);
+        var packages = await GetActivePackagesAsync(userId, cancellationToken);
+        return packages.Any(package => package.IncludedSkills
+            .Contains(skillCode.Trim(), StringComparer.OrdinalIgnoreCase));
     }
 
     public async Task<PaymentOrderDto?> CreateOrderAsync(
@@ -106,24 +104,32 @@ public sealed class PaymentService : IPaymentService
         if (overview is null)
             return null;
 
-        overview.PremiumExpiresAtUtc = MarkAsUtc(overview.PremiumExpiresAtUtc);
         foreach (var order in overview.Orders)
             MarkOrderDatesAsUtc(order);
 
+        overview.ActivePackages = await GetActivePackagesAsync(userId, cancellationToken);
+        overview.IsPremium = overview.IsAdmin || overview.ActivePackages.Count > 0;
         overview.AllowedSkills = overview.IsAdmin
             ? PremiumSkillCodes.All
-            : overview.IsPremium && !string.IsNullOrWhiteSpace(overview.PremiumPlanCode)
-                ? await GetIncludedSkillsAsync(overview.PremiumPlanCode, cancellationToken)
-                : [];
+            : PremiumSkillCodes.All
+                .Where(skill => overview.ActivePackages.Any(package =>
+                    package.IncludedSkills.Contains(skill, StringComparer.OrdinalIgnoreCase)))
+                .ToArray();
         return overview;
     }
 
-    private async Task<IReadOnlyList<string>> GetIncludedSkillsAsync(
-        string planCode,
+    private async Task<List<ActivePackageDto>> GetActivePackagesAsync(
+        int userId,
         CancellationToken cancellationToken)
     {
-        var package = await _packageRepository.GetPackageByCodeAsync(planCode, cancellationToken);
-        return package is null ? [] : DeserializeArray(package.IncludedSkillsJson);
+        var paidOrders = await _repository.GetPaidOrdersAsync(userId, cancellationToken);
+        var packages = ActivePackages.From(paidOrders ?? [], DateTime.UtcNow);
+        foreach (var active in packages)
+        {
+            var package = await _packageRepository.GetPackageByCodeAsync(active.PlanCode, cancellationToken);
+            active.IncludedSkills = package is null ? [] : DeserializeArray(package.IncludedSkillsJson);
+        }
+        return packages;
     }
 
     public async Task<List<AdminPaymentOrderDto>> GetAdminOrdersAsync(
@@ -152,6 +158,15 @@ public sealed class PaymentService : IPaymentService
         foreach (var order in orders)
             MarkOrderDatesAsUtc(order);
         return orders;
+    }
+
+    public Task<PaymentOrderHideResult> HideOrderAsync(
+        int orderId,
+        CancellationToken cancellationToken)
+    {
+        if (orderId <= 0)
+            throw new ArgumentException("ID đơn thanh toán không hợp lệ.");
+        return _repository.HideOrderAsync(orderId, cancellationToken);
     }
 
     public async Task<PaymentOrderReviewResult> ReviewOrderAsync(

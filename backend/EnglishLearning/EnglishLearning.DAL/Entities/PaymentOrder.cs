@@ -56,6 +56,9 @@ public sealed class PaymentOrder
     [StringLength(500)]
     public string? ReviewNote { get; set; }
 
+    /// <summary>Admin đã xóa khỏi trang quản trị. Đơn vẫn được giữ để tính quyền và lịch sử của người mua.</summary>
+    public bool IsHidden { get; set; }
+
     public User User { get; set; } = null!;
 
     public User? ReviewedByUser { get; set; }

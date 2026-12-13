@@ -46,7 +46,6 @@ public sealed class AdminPaymentOrderDto : PaymentOrderDto
 {
     public int UserId { get; set; }
     public string UserName { get; set; } = "";
-    public string Username { get; set; } = "";
     public string Email { get; set; } = "";
 }
 
@@ -55,8 +54,6 @@ public sealed class UserPaymentOverviewDto
     public bool IsAdmin { get; set; }
     public bool IsPremium { get; set; }
     public IReadOnlyList<string> AllowedSkills { get; set; } = [];
-    public string? PremiumPlanCode { get; set; }
-    public string? PremiumPlanName { get; set; }
-    public DateTime? PremiumExpiresAtUtc { get; set; }
+    public IReadOnlyList<ActivePackageDto> ActivePackages { get; set; } = [];
     public List<PaymentOrderDto> Orders { get; set; } = [];
 }

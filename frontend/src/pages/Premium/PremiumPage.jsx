@@ -1,6 +1,6 @@
 import Toast from "../../components/ui/Toast";
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, Copy, LoaderCircle, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, LoaderCircle, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { usePaymentSimulation } from './usePaymentSimulation'
@@ -65,6 +65,14 @@ function formatDateTime(value) {
   return Number.isNaN(date.getTime())
     ? 'Chưa ghi nhận'
     : new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+}
+
+const tableStyle = 'w-full border-collapse text-left text-xs [&_th]:whitespace-nowrap [&_th]:bg-[#f1f3f7] [&_th]:px-3 [&_th]:py-2 [&_th]:font-black [&_td]:border-t [&_td]:border-[#e4e7ed] [&_td]:px-3 [&_td]:py-2.5'
+
+const statusStyles = {
+  PENDING: 'bg-amber-50 text-amber-700',
+  PAID: 'bg-emerald-50 text-emerald-700',
+  REJECTED: 'bg-red-50 text-red-700',
 }
 
 function paymentStatusLabel(status) {
@@ -308,7 +316,7 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
   )
 }
 
-function PackageCard({ plan, onSelect, isAdmin }) {
+function PackageCard({ plan, onSelect, isAdmin, isOwned }) {
   const skills = plan.includedSkills
     .map((code) => skillLabels[code] || code)
     .join(' + ')
@@ -358,7 +366,7 @@ function PackageCard({ plan, onSelect, isAdmin }) {
               : 'mt-6 bg-[#ffe08a] text-[15px] text-[#111] shadow-[4px_4px_0_#111]'
           }`}
         >
-          {isAdmin ? 'ADMIN TOÀN QUYỀN' : <>CHỌN GÓI NÀY <ArrowRight size={17} aria-hidden="true" /></>}
+          {isAdmin ? 'ADMIN TOÀN QUYỀN' : <>{isOwned ? 'GIA HẠN GÓI' : 'CHỌN GÓI NÀY'} <ArrowRight size={17} aria-hidden="true" /></>}
         </button>
       </div>
     </article>
@@ -379,10 +387,15 @@ function PremiumPage() {
     error: '',
   })
   const [loadingOrderId, setLoadingOrderId] = useState(null)
+  // null: chưa bấm, dùng mặc định (chỉ sổ ra khi chưa có giao dịch nào).
+  const [historyToggled, setHistoryToggled] = useState(null)
+  // Gói mới trùng kỹ năng với gói đang có: hỏi lại trước khi tạo đơn.
+  const [overlapWarning, setOverlapWarning] = useState(null)
   const overviewLoading = isAuthenticated &&
     (overviewState.userId !== currentUserId || overviewState.loading)
   const overview = overviewState.data
   const overviewError = overviewState.error
+  const historyOpen = historyToggled ?? (!overviewLoading && !overview?.orders?.length)
   const singleSkillPackages = packageState.packages.filter(
     (plan) => plan.packageType === 'SINGLE_SKILL',
   )
@@ -497,10 +510,28 @@ function PremiumPage() {
     }
   }
 
-  function selectPlan(plan) {
+  const ownedPlanCodes = new Set(overview?.activePackages?.map((active) => active.planCode))
+
+  async function selectPlan(plan) {
     if (isAdmin) return
     if (!isAuthenticated) {
       navigate('/login', { state: { from: '/premium' } })
+      return
+    }
+    // Hỏi lại server để không bỏ sót gói vừa được thanh toán trên điện thoại.
+    let data = overview
+    try {
+      data = await getMyPaymentOverview()
+      setOverviewState({ userId: currentUserId, data, loading: false, error: '' })
+    } catch (error) {
+      console.error('Unable to refresh active packages:', error)
+    }
+    // Gia hạn đúng gói đang có thì không cần hỏi.
+    const overlapping = (data?.activePackages ?? []).filter((active) =>
+      active.planCode !== plan.code &&
+      active.includedSkills.some((skill) => plan.includedSkills.includes(skill)))
+    if (overlapping.length > 0) {
+      setOverlapWarning({ plan, overlapping })
       return
     }
     createOrderForPlan(plan)
@@ -596,32 +627,50 @@ function PremiumPage() {
 
           {isAuthenticated && !isAdmin && (
             <section className="mb-8 rounded-[18px] border-[3px] border-[#111] bg-white p-4 shadow-[8px_8px_0_rgba(0,0,0,0.12)] sm:p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="m-0 font-baloo text-xl font-extrabold text-[#111]">Gói của bạn</h2>
-                  {overviewLoading ? (
-                    <p className="mb-0 mt-2 text-sm text-[#555]">Đang tải thông tin gói...</p>
-                  ) : overviewError ? (
-                    <p role="alert" className="mb-0 mt-2 text-sm font-semibold text-[#a63240]"><Toast message={overviewError} type="error" />{overviewError}</p>
-                  ) : overview?.isPremium ? (
-                    <p className="mb-0 mt-2 text-sm text-[#333]">
-                      <strong>{overview.premiumPlanName || overview.premiumPlanCode}</strong>
-                      {' · Hạn đến '}
-                      {formatDateTime(overview.premiumExpiresAtUtc)}
-                    </p>
-                  ) : (
-                    <p className="mb-0 mt-2 text-sm text-[#555]">Bạn chưa có gói Premium đang hoạt động.</p>
-                  )}
+              <h2 className="m-0 font-baloo text-xl font-extrabold text-[#111]">Gói của bạn</h2>
+              {overviewLoading ? (
+                <p className="mb-0 mt-2 text-sm text-[#555]">Đang tải thông tin gói...</p>
+              ) : overviewError ? (
+                <p role="alert" className="mb-0 mt-2 text-sm font-semibold text-[#a63240]"><Toast message={overviewError} type="error" />{overviewError}</p>
+              ) : overview?.activePackages?.length ? (
+                <div className="mt-3 overflow-x-auto">
+                  <table className={tableStyle}>
+                    <thead><tr><th>Gói</th><th>Kỹ năng</th><th>Hạn đến</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                      {overview.activePackages.map((active) => (
+                        <tr key={active.planCode}>
+                          <td className="whitespace-nowrap font-bold">{active.planName}</td>
+                          <td>{active.includedSkills.map((code) => skillLabels[code] || code).join(' + ')}</td>
+                          <td className="whitespace-nowrap">{formatDateTime(active.expiresAtUtc)}</td>
+                          <td><span className={`inline-flex whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-bold ${statusStyles.PAID}`}>Đang hoạt động</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              </div>
+              ) : (
+                <p className="mb-0 mt-2 text-sm text-[#555]">Bạn chưa có gói Premium đang hoạt động.</p>
+              )}
 
               <div className="mt-4 border-t border-[#e4e7ed] pt-4">
-                <h3 className="mb-3 mt-0 font-baloo text-base font-extrabold text-[#111]">Lịch sử mua gói</h3>
+                <h3 className="m-0">
+                  <button
+                    type="button"
+                    onClick={() => setHistoryToggled(!historyOpen)}
+                    aria-expanded={historyOpen}
+                    aria-controls="purchase-history"
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border-2 border-[#111] bg-white px-4 py-2.5 font-baloo text-base font-extrabold text-[#111] transition-colors hover:bg-[#fff3c9]"
+                  >
+                    <span>Lịch sử mua gói{overview?.orders?.length ? ` (${Math.min(overview.orders.length, 10)})` : ''}</span>
+                    <ChevronDown size={20} aria-hidden="true" className={`transition-transform ${historyOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                </h3>
+                <div id="purchase-history" hidden={!historyOpen} className="mt-3">
                 {overviewLoading ? (
                   <p className="m-0 text-xs text-[#6b7080]">Đang tải lịch sử...</p>
                 ) : overview?.orders?.length ? (
                   <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-left text-xs [&_th]:whitespace-nowrap [&_th]:bg-[#f1f3f7] [&_th]:px-3 [&_th]:py-2 [&_th]:font-black [&_td]:border-t [&_td]:border-[#e4e7ed] [&_td]:px-3 [&_td]:py-2.5">
+                    <table className={tableStyle}>
                       <thead><tr><th>Mã đơn</th><th>Gói</th><th>Số tiền</th><th>Ngày tạo</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead>
                       <tbody>
                         {overview.orders.slice(0, 10).map((order) => (
@@ -630,7 +679,7 @@ function PremiumPage() {
                             <td>{order.planName}</td>
                             <td className="whitespace-nowrap font-bold">{formatAmount(order.amount)}</td>
                             <td className="whitespace-nowrap">{formatDateTime(order.createdAtUtc)}</td>
-                            <td>{paymentStatusLabel(order.status)}</td>
+                            <td><span className={`inline-flex whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-bold ${statusStyles[order.status] || statusStyles.PENDING}`}>{paymentStatusLabel(order.status)}</span></td>
                             <td>
                               <button
                                 type="button"
@@ -649,6 +698,7 @@ function PremiumPage() {
                 ) : (
                   <p className="m-0 text-xs text-[#6b7080]">Chưa có giao dịch nào.</p>
                 )}
+                </div>
               </div>
             </section>
           )}
@@ -680,7 +730,7 @@ function PremiumPage() {
               </div>
               <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                 {singleSkillPackages.map((plan) => (
-                  <PackageCard key={plan.code} plan={plan} onSelect={selectPlan} isAdmin={isAdmin} />
+                  <PackageCard key={plan.code} plan={plan} onSelect={selectPlan} isAdmin={isAdmin} isOwned={ownedPlanCodes.has(plan.code)} />
                 ))}
               </div>
             </section>
@@ -701,7 +751,7 @@ function PremiumPage() {
               </div>
               <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                 {multiSkillPackages.map((plan) => (
-                  <PackageCard key={plan.code} plan={plan} onSelect={selectPlan} isAdmin={isAdmin} />
+                  <PackageCard key={plan.code} plan={plan} onSelect={selectPlan} isAdmin={isAdmin} isOwned={ownedPlanCodes.has(plan.code)} />
                 ))}
               </div>
             </section>
@@ -709,6 +759,40 @@ function PremiumPage() {
 
         </div>
       </div>
+      {overlapWarning && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4">
+          <div role="alertdialog" aria-modal="true" aria-labelledby="overlap-title" className="w-full max-w-md rounded-[22px] border-4 border-[#111] bg-white p-5 text-center shadow-[8px_8px_0_rgba(0,0,0,0.25)]">
+            <h2 id="overlap-title" className="m-0 font-baloo text-xl font-extrabold">Bạn đã có một phần gói này</h2>
+            <p className="mb-2 mt-3 text-sm leading-6 text-[#444]">
+              Gói <strong>{overlapWarning.plan.name}</strong> trùng kỹ năng với gói bạn đang dùng:
+            </p>
+            <ul className="m-0 list-none p-0 text-sm font-bold">
+              {overlapWarning.overlapping.map((active) => (
+                <li key={active.planCode}>{active.planName} (đến {formatDateTime(active.expiresAtUtc)})</li>
+              ))}
+            </ul>
+            <p className="mb-0 mt-2 text-sm leading-6 text-[#444]">
+              Nếu vẫn mua, hai gói chạy song song và thời gian trùng nhau không được cộng thêm.
+            </p>
+            <div className="mt-5 flex justify-center gap-3">
+              <button type="button" autoFocus onClick={() => setOverlapWarning(null)} className="rounded-xl border-2 border-[#111] bg-white px-5 py-2.5 font-baloo font-bold">
+                Để sau
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const { plan } = overlapWarning
+                  setOverlapWarning(null)
+                  createOrderForPlan(plan)
+                }}
+                className="rounded-xl border-2 border-[#111] bg-[#ffe08a] px-5 py-2.5 font-baloo font-bold shadow-[4px_4px_0_#111]"
+              >
+                Vẫn mua
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {paymentState && (
         <PaymentDialog
           {...paymentState}

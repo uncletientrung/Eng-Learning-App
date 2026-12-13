@@ -72,37 +72,37 @@ public sealed class PaymentOrderRepository : IPaymentOrderRepository
         var user = await _context.Users
             .AsNoTracking()
             .Where(candidate => candidate.Id == userId)
-            .Select(candidate => new
-            {
-                candidate.Role,
-                candidate.PremiumPlanCode,
-                candidate.PremiumExpiresAtUtc,
-                PremiumPlanName = _context.PaymentOrders
-                    .Where(order =>
-                        order.UserId == candidate.Id &&
-                        order.Status == PaymentOrder.PaidStatus &&
-                        order.PlanCode == candidate.PremiumPlanCode)
-                    .OrderByDescending(order => order.PaidAtUtc)
-                    .Select(order => order.PlanName)
-                    .FirstOrDefault()
-            })
+            .Select(candidate => new { candidate.Role })
             .SingleOrDefaultAsync(cancellationToken);
 
         if (user is null)
             return null;
 
         var isAdmin = string.Equals(user.Role, "ADMIN", StringComparison.OrdinalIgnoreCase);
-        var now = DateTime.UtcNow;
         return new UserPaymentOverviewDto
         {
             IsAdmin = isAdmin,
-            IsPremium = isAdmin || user.PremiumExpiresAtUtc > now,
-            PremiumPlanCode = user.PremiumPlanCode,
-            PremiumPlanName = user.PremiumPlanName,
-            PremiumExpiresAtUtc = user.PremiumExpiresAtUtc,
+            IsPremium = isAdmin,
             Orders = await GetUserOrdersAsync(userId, cancellationToken)
         };
     }
+
+    public Task<List<PaidPackageOrder>> GetPaidOrdersAsync(
+        int userId,
+        CancellationToken cancellationToken) =>
+        _context.PaymentOrders
+            .AsNoTracking()
+            .Where(order =>
+                order.UserId == userId &&
+                order.Status == PaymentOrder.PaidStatus &&
+                order.PaidAtUtc != null)
+            .Select(order => new PaidPackageOrder(
+                order.UserId,
+                order.PlanCode,
+                order.PlanName,
+                order.DurationDays,
+                order.PaidAtUtc!.Value))
+            .ToListAsync(cancellationToken);
 
     public async Task<List<PaymentOrderDto>> GetUserOrdersAsync(
         int userId,
@@ -155,6 +155,23 @@ public sealed class PaymentOrderRepository : IPaymentOrderRepository
             .OrderByDescending(order => order.CreatedAtUtc)
             .Take(200)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<PaymentOrderHideResult> HideOrderAsync(
+        int orderId,
+        CancellationToken cancellationToken)
+    {
+        var order = await _context.PaymentOrders
+            .SingleOrDefaultAsync(candidate => candidate.Id == orderId && !candidate.IsHidden, cancellationToken);
+        if (order is null)
+            return PaymentOrderHideResult.NotFound;
+        // Đơn đang chờ vẫn có thể được thanh toán nên phải xử lý xong mới được xóa.
+        if (order.Status == PaymentOrder.PendingStatus)
+            return PaymentOrderHideResult.StillPending;
+
+        order.IsHidden = true;
+        await _context.SaveChangesAsync(cancellationToken);
+        return PaymentOrderHideResult.Hidden;
     }
 
     public async Task<PaymentOrderReviewResult> ReviewOrderAsync(
@@ -284,6 +301,7 @@ public sealed class PaymentOrderRepository : IPaymentOrderRepository
         IQueryable<PaymentOrder> orders,
         string? status)
     {
+        orders = orders.Where(order => !order.IsHidden);
         if (status is not null)
             orders = orders.Where(order => order.Status == status);
 
@@ -292,7 +310,6 @@ public sealed class PaymentOrderRepository : IPaymentOrderRepository
             Id = order.Id,
             UserId = order.UserId,
             UserName = order.User.Name,
-            Username = order.User.Username,
             Email = order.User.Email,
             PlanCode = order.PlanCode,
             PlanName = order.PlanName,

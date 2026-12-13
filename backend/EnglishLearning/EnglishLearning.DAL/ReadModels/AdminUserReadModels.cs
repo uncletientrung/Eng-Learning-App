@@ -34,6 +34,7 @@ public sealed class AdminUserDto
     public string? PremiumPlanCode { get; set; }
     public string? PremiumPlanName { get; set; }
     public DateTime? PremiumExpiresAtUtc { get; set; }
+    public IReadOnlyList<ActivePackageDto> ActivePackages { get; set; } = [];
     public AdminUserActivityDto Activity { get; set; } = new();
 }
 

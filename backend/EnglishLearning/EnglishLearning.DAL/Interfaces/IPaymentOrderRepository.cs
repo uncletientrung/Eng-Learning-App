@@ -17,6 +17,10 @@ public interface IPaymentOrderRepository
     Task<UserPaymentOverviewDto?> GetUserOverviewAsync(
         int userId,
         CancellationToken cancellationToken);
+    /// <summary>Mọi đơn đã thanh toán của người dùng, dùng để tính các gói còn hạn.</summary>
+    Task<List<PaidPackageOrder>> GetPaidOrdersAsync(
+        int userId,
+        CancellationToken cancellationToken);
     Task<List<PaymentOrderDto>> GetUserOrdersAsync(
         int userId,
         CancellationToken cancellationToken);
@@ -26,6 +30,7 @@ public interface IPaymentOrderRepository
     Task<List<AdminPaymentOrderDto>> GetUserOrdersForAdminAsync(
         int userId,
         CancellationToken cancellationToken);
+    Task<PaymentOrderHideResult> HideOrderAsync(int orderId, CancellationToken cancellationToken);
     Task<PaymentOrderReviewResult> ReviewOrderAsync(
         int orderId,
         string status,
@@ -39,6 +44,13 @@ public interface IPaymentOrderRepository
         string reference,
         DateTime paidAtUtc,
         CancellationToken cancellationToken);
+}
+
+public enum PaymentOrderHideResult
+{
+    Hidden,
+    NotFound,
+    StillPending
 }
 
 public enum PaymentOrderReviewResult

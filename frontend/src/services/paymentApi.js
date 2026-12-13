@@ -42,10 +42,21 @@ export const getPaymentSimulation = (orderId) =>
   request(`/payments/simulator/orders/${orderId}`);
 export const getAdminPaymentOrders = (status) =>
   request(`/admin/payments/orders${queryString({ status })}`);
-export const getAdminUserPaymentOrders = (userId) =>
-  request(`/admin/payments/users/${userId}/orders`);
 export const reviewAdminPaymentOrder = (orderId, status, note = "") =>
   request(`/admin/payments/orders/${orderId}/review`, {
     method: "PATCH",
     body: JSON.stringify({ status, note }),
   });
+
+export const deleteAdminPaymentOrder = (orderId) =>
+  request(`/admin/payments/orders/${orderId}`, { method: "DELETE" });
+
+export const getAdminPackages = () => request("/admin/packages");
+export const createAdminPackage = (data) =>
+  request("/admin/packages", { method: "POST", body: JSON.stringify(data) });
+export const updateAdminPackage = (id, data) =>
+  request(`/admin/packages/${id}`, { method: "PUT", body: JSON.stringify(data) });
+export const updateAdminPackageStatus = (id, isActive) =>
+  request(`/admin/packages/${id}/status`, { method: "PATCH", body: JSON.stringify({ isActive }) });
+export const deleteAdminPackage = (id) =>
+  request(`/admin/packages/${id}`, { method: "DELETE" });

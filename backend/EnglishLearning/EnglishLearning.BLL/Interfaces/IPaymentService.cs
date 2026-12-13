@@ -7,7 +7,7 @@ public interface IPaymentService
 {
     Task<IReadOnlyList<PaymentPlanDto>> GetPlansAsync(CancellationToken cancellationToken);
     Task<bool> HasSkillAccessAsync(
-        string? planCode,
+        int userId,
         string skillCode,
         CancellationToken cancellationToken);
     Task<PaymentOrderDto?> CreateOrderAsync(
@@ -23,6 +23,7 @@ public interface IPaymentService
     Task<List<AdminPaymentOrderDto>> GetUserOrdersForAdminAsync(
         int userId,
         CancellationToken cancellationToken);
+    Task<PaymentOrderHideResult> HideOrderAsync(int orderId, CancellationToken cancellationToken);
     Task<PaymentOrderReviewResult> ReviewOrderAsync(
         int orderId,
         ReviewPaymentOrderRequestDto request,

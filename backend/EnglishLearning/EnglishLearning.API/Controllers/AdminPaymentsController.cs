@@ -49,6 +49,26 @@ public sealed class AdminPaymentsController : ControllerBase
         }
     }
 
+    [HttpDelete("orders/{orderId:int}")]
+    public async Task<IActionResult> HideOrder(int orderId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _service.HideOrderAsync(orderId, cancellationToken);
+            return result switch
+            {
+                PaymentOrderHideResult.Hidden => NoContent(),
+                PaymentOrderHideResult.NotFound => NotFound(new { message = "Không tìm thấy đơn thanh toán." }),
+                PaymentOrderHideResult.StillPending => Conflict(new { message = "Đơn đang chờ xác nhận, hãy xác nhận hoặc từ chối trước khi xóa." }),
+                _ => StatusCode(StatusCodes.Status500InternalServerError)
+            };
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
+    }
+
     [HttpPatch("orders/{orderId:int}/review")]
     public async Task<IActionResult> ReviewOrder(
         int orderId,
