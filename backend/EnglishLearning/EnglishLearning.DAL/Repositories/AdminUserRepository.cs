@@ -1,5 +1,6 @@
 using System.Data;
 using System.Linq.Expressions;
+using System.Text.Json;
 using EnglishLearning.DAL.Data;
 using EnglishLearning.DAL.Entities;
 using EnglishLearning.DAL.Interfaces;
@@ -213,7 +214,23 @@ public sealed class AdminUserRepository : IAdminUserRepository
                 order.DurationDays,
                 order.PaidAtUtc!.Value))
             .ToListAsync(cancellationToken);
-        user.ActivePackages = ActivePackages.From(paidOrders, DateTime.UtcNow);
+        var packages = ActivePackages.From(paidOrders, DateTime.UtcNow);
+
+        var codes = packages.Select(package => package.PlanCode).ToList();
+        var skillsByCode = await _context.LearningPackages
+            .AsNoTracking()
+            .Where(package => codes.Contains(package.Code))
+            .ToDictionaryAsync(
+                package => package.Code,
+                package => package.IncludedSkillsJson,
+                StringComparer.OrdinalIgnoreCase,
+                cancellationToken);
+        foreach (var package in packages)
+        {
+            if (skillsByCode.TryGetValue(package.PlanCode, out var json))
+                package.IncludedSkills = JsonSerializer.Deserialize<List<string>>(json) ?? [];
+        }
+        user.ActivePackages = packages;
     }
 
     private Expression<Func<User, AdminUserDto>> UserProjection() =>

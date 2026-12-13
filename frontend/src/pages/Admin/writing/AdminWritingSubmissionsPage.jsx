@@ -289,7 +289,7 @@ export default function AdminWritingSubmissionsPage() {
                       ">{item.fullName}</span><span className="mt-0.5 block text-[10px] text-[#6b7080]">{item.username} · {item.email}</span></td>
                       <td><span className="
                         block max-w-[320px] overflow-hidden text-ellipsis whitespace-nowrap
-                        font-extrabold text-[#1b1d22]
+                        font-extrabold text-[#355fc8]
                       ">{item.exerciseTitle}</span><span className="mt-0.5 block text-[10px] text-[#6b7080]">{item.topicName}</span></td>
                       <td>
                         <span className="admin-badge

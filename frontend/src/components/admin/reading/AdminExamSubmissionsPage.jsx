@@ -244,7 +244,7 @@ function ExamSubmissionsContent({ module }) {
                     <td className="px-4 py-3 text-slate-500">{(currentPage - 1) * pageSize + index + 1}</td>
                     <td className="px-4 py-3 text-slate-500">#{attempt.id}</td>
                     <td className="px-4 py-3"><p className="font-bold text-[#1b1d22]">{attempt.userName || `User #${attempt.userId ?? "—"}`}</p>{attempt.email && <p className="mt-1 text-[10px] text-slate-500">{attempt.email}</p>}</td>
-                    <td className="max-w-[220px] break-words px-4 py-3 font-bold text-[#355fc8]">{attempt.testTitle || `Đề #${attempt.testId ?? "—"}`}</td>
+                    <td className="max-w-[220px] break-words px-4 py-3 font-extrabold text-[#355fc8]">{attempt.testTitle || `Đề #${attempt.testId ?? "—"}`}</td>
                     <td className="px-4 py-3"><span className="admin-badge inline-flex rounded-md bg-emerald-50 px-2 py-1 font-bold text-emerald-700">{attempt.correctAnswersNum ?? "—"}/{attempt.totalQuestions ?? "—"}</span></td>
                     <td className="px-4 py-3 font-bold">{attempt.score ?? "—"}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDuration(attempt)}</td>

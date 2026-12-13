@@ -177,7 +177,7 @@ export default function AdminSpeakingExercisesPage() {
                     <td>#{exercise.id}</td>
                     <td><Link className="
                       block max-w-[320px] overflow-hidden text-ellipsis whitespace-nowrap
-                      text-xs! font-extrabold text-[#355fc8] no-underline hover:underline
+                      text-xs! font-extrabold! text-[#355fc8] no-underline hover:underline
                     " to={`/admin/speaking/${exercise.id}`}>{exercise.title}</Link><span className="mt-0.5 block text-[10px] text-[#6b7080]">{exercise.submissionCount} bài nộp</span></td>
                     <td>{exercise.topicName}</td>
                     <td><span className="admin-badge">{typeNames[exercise.speakingType] || exercise.speakingType}</span></td>

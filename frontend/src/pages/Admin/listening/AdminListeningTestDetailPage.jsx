@@ -207,7 +207,7 @@ function AdminListeningTestDetailPageContent() {
                                 {paginatedExercises.map((exercise) => (
                                     <tr key={exercise.id} className="border-t border-slate-100 hover:bg-[#f7f8fb] transition-colors">
                                       <td className="px-4 py-4 font-black">Part {exercise.part}</td>
-                                      <td className="px-4 py-4 font-bold">{exercise.title || "—"}</td>
+                                      <td className="px-4 py-4 font-extrabold text-[#355fc8]">{exercise.title || "—"}</td>
                                       <td className="px-4 py-4 whitespace-nowrap"><span className="inline-flex rounded-lg bg-blue-50 px-2.5 py-1.5 text-[11px] font-bold text-blue-600">{exercise.topicName || "Chưa phân loại"}</span></td>
 
                                       <td className="px-4 py-4 font-medium">{exercise.listeningQuestions ? exercise.listeningQuestions.reduce((sum, q) => sum + questionCount(q), 0) : "—"}</td>

@@ -26,16 +26,15 @@
 .admin-management :is(button, a[href], input[type="checkbox"], input[type="radio"]) { cursor: pointer; }
 .admin-management :is(button, a)[class~="bg-[#4f7cf7]"]:not(.admin-row-action) { min-height: 40px; border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 800; }
 .admin-management table { width: 100%; font-size: 12px; }
-.admin-management table thead th { padding: 11px 14px; background: var(--am-subtle); color: var(--am-muted); font-size: 10px; font-weight: 900; letter-spacing: .04em; text-align: center; }
+.admin-management table thead th { padding: 11px 14px; background: var(--am-subtle); color: var(--am-muted); font-size: 10px; font-weight: 900; letter-spacing: .04em; text-align: left; }
 .admin-management table tbody td { padding: 12px 14px; border-color: var(--am-line); }
 .admin-management .admin-data-table { width: 100%; min-width: 0; table-layout: fixed; }
 .admin-management .admin-data-table :is(th, td) { width: auto; white-space: normal; overflow-wrap: anywhere; }
 .admin-management .admin-data-table thead th { font-size: 12px; line-height: 16px; }
 .admin-management .admin-data-table td > :is(a, div, span) { min-width: 0; max-width: 100%; }
-.admin-management .admin-data-table td:has(> .admin-badge, > span[class*="rounded-"]) { text-align: center; }
 .admin-management .admin-table-users td:nth-child(7) span { white-space: normal; }
 .admin-management .admin-table-users td:nth-child(3) > a { white-space: normal; }
-.admin-management .admin-row-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; width: 100%; min-width: 0; }
+.admin-management .admin-row-actions { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 6px; width: 100%; min-width: 0; }
 .admin-management .admin-row-actions > .admin-row-action { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 6px; width: auto; min-width: 32px; height: 34px; min-height: 34px; padding: 6px 9px; border: 1px solid var(--am-line); border-radius: 8px; background: var(--am-surface); color: var(--am-ink); font-size: 11px; font-weight: 800; line-height: 1.3; text-decoration: none; white-space: nowrap; box-shadow: none; }
 .admin-management .admin-row-action svg { width: 15px; height: 15px; flex-shrink: 0; }
 .admin-management .admin-visibility-icon { display: inline-flex; align-items: center; flex-shrink: 0; width: 27px; height: 16px; padding: 2px; border: 1px solid #9aa5b5; border-radius: 9px; background: #b9c2cf; transition: background-color 180ms ease, border-color 180ms ease; }
@@ -43,7 +42,7 @@
 .admin-management .admin-visibility-icon.is-on { border-color: #29946c; background: #38a77b; }
 .admin-management .admin-visibility-icon.is-on > span { transform: translateX(11px); }
 .admin-management .admin-visibility-icon.is-pending { opacity: .6; }
-.admin-management .admin-sort { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 16px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; line-height: inherit; cursor: pointer; }
+.admin-management .admin-sort { display: flex; align-items: center; justify-content: flex-start; gap: 4px; width: 100%; min-height: 16px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; line-height: inherit; cursor: pointer; }
 .admin-management .admin-sort svg { flex-shrink: 0; opacity: .55; }
 .admin-management .admin-sort > span { min-width: 0; overflow-wrap: normal; }
 .admin-management .admin-sort:is(:hover, .is-active) { color: var(--am-blue); }

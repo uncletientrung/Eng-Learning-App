@@ -204,7 +204,7 @@ export default function AdminPaymentsPage() {
                   <tr key={order.id} className="border-b border-[#e4e7ed] last:border-b-0 hover:bg-slate-50 transition-colors">
                     <td className="px-4 py-3 font-mono font-bold text-slate-600">{order.transferContent}</td>
                     <td className="px-4 py-3">
-                      <Link className="font-extrabold text-[#355fc8] hover:underline" to={`/admin/users/${order.userId}`}>
+                      <Link className="font-extrabold! text-[#355fc8] hover:underline" to={`/admin/users/${order.userId}`}>
                         {order.userName}
                       </Link>
                       <span className="mt-1 block text-[10px] text-slate-500">{order.email}</span>

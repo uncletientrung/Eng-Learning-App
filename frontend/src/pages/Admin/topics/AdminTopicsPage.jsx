@@ -301,7 +301,7 @@ export default function AdminTopicsPage() {
                             <Link
                               className="
                                 block max-w-[280px] truncate
-                                text-[11px] font-extrabold text-[#355fc8]
+                                text-xs! font-extrabold! text-[#355fc8]
                                 no-underline hover:underline
                               "
                               to={`/admin/topics/${topic.id}`}

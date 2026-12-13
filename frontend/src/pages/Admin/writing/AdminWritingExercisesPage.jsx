@@ -341,7 +341,7 @@ export default function AdminWritingExercisesPage() {
                         <Link
                           className="
                             block max-w-[320px] truncate
-                            text-xs! font-extrabold text-[#355fc8]
+                            text-xs! font-extrabold! text-[#355fc8]
                             no-underline hover:underline
                           "
                           to={`/admin/writing/${exercise.id}`}

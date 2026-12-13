@@ -176,7 +176,7 @@ export default function AdminReadingTestDetailPage() {
                                 {paginatedExercises.map((exercise) => (
                                     <tr key={exercise.id} className="border-t border-slate-100 hover:bg-[#f7f8fb] transition-colors">
                                       <td className="px-4 py-4 font-black">Part {exercise.passage}</td>
-                                      <td className="px-4 py-4 font-bold">{exercise.title || "—"}</td>
+                                      <td className="px-4 py-4 font-extrabold text-[#355fc8]">{exercise.title || "—"}</td>
                                       <td className="px-4 py-4 whitespace-nowrap"><span className="inline-flex rounded-lg bg-blue-50 px-2.5 py-1.5 text-[11px] font-bold text-blue-600">{exercise.topicName || "Chưa phân loại"}</span></td>
                                       <td className="max-w-[330px] truncate px-4 py-4 text-slate-500">{exercise.content || "—"}</td>
                                       <td className="px-4 py-4 font-medium">{exercise.readingQuestions?.length ?? "—"}</td>

@@ -84,7 +84,7 @@
 .av-hidden-label { display: block; width: fit-content; margin: 5px 0 0; padding: 0 6px; border: 1px solid var(--av-border); border-radius: 4px; color: var(--av-muted); background: var(--av-subtle); font-size: 10px; font-weight: 700; white-space: nowrap; }
 .av-page-heading > .av-hidden-label { margin: 0; }
 .av-text-link { color: #355fc8; text-decoration: none; }
-.av-name { display: block; overflow: hidden; text-overflow: ellipsis; }
+.av-name { display: block; overflow: hidden; text-overflow: ellipsis; font-weight: 800; }
 .av-description { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
 .av-muted { color: var(--av-muted); }
 .av-tag { display: inline-flex; align-items: center; min-height: 23px; padding: 3px 8px; font-size: 9px; line-height: 1.4; font-weight: 900; border-radius: 999px; background: var(--av-subtle); color: var(--av-text); }
@@ -100,7 +100,7 @@
 .av-notice button { display: flex; flex-shrink: 0; padding: 3px; border: 0; background: none; color: inherit; cursor: pointer; }
 .admin-layout.is-dark .av-notice { background: #193328; border-color: #2b6444; color: #a4e2bb; }
 .admin-layout.is-dark .av-notice.is-error { background: #3b252b; border-color: #724049; color: #ffafb5; }
-.av-word { font-weight: 700; }
+.av-word { color: #355fc8; font-weight: 800; }
 .av-word-id { display: block; color: var(--av-muted); font-size: 11px; margin-top: 3px; }
 .av-phonetic { font-family: "Segoe UI", "Arial", sans-serif; font-size: 13px; color: var(--av-muted); }
 .av-pos { background: var(--av-subtle); color: var(--av-text); border-color: var(--av-border); max-width: 100%; white-space: normal; }

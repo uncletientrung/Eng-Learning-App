@@ -251,7 +251,7 @@ export default function AdminSpeakingSubmissionsPage() {
                   {data.items.map((item, index) => <tr key={item.attemptId}>
                   <td className="px-4 py-3">{(page - 1) * (data.pageSize || 10) + index + 1}</td>
                   <td className="px-4 py-3"><strong className="block">{item.userName}</strong><span className="text-[10px] text-[#6b7080]">{item.userEmail}</span></td>
-                  <td className="px-4 py-3"><strong className="block">{item.exerciseTitle}</strong><span className="text-[10px] text-[#6b7080]">{item.topicName} · #{item.exerciseId}</span></td>
+                  <td className="px-4 py-3"><strong className="block font-extrabold text-[#355fc8]">{item.exerciseTitle}</strong><span className="text-[10px] text-[#6b7080]">{item.topicName} · #{item.exerciseId}</span></td>
                   <td className="px-4 py-3"><span className="admin-badge inline-flex whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-700">{typeNames[item.speakingType] || "Chưa xác định"}</span></td>
                   <td className="px-4 py-3 font-bold">{item.overallScore == null ? "—" : Number(item.overallScore).toFixed(1)}</td>
                   <td className="px-4 py-3"><StatusBadge status={item.status} /></td>

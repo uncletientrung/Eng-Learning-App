@@ -287,7 +287,7 @@ export default function AdminListeningExercisePage() {
                         <td className="px-4 py-3 text-slate-500 font-medium">#{test.id}</td>
                         <td className="px-4 py-3">
                           <Link
-                              className="font-extrabold text-[#355fc8] hover:underline"
+                              className="font-extrabold! text-[#355fc8] hover:underline"
                               to={`/admin/listening/${test.id}`}
                           >
                             {test.title || "(Chưa đặt tên)"}
