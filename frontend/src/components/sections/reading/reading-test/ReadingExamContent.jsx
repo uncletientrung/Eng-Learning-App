@@ -11,8 +11,9 @@ import ResetDraftDialog from "../ResetDraftDialog.jsx";
 import { gradeReading } from "../../../../utils/readingGrader.js";
 import ExamHeader from "./ExamHeader.jsx";
 import { getAccessToken } from "../../../../services/authApi";
+import { API_BASE_URL } from "../../../../constant/apiConfig";
 const EXAM_DURATION = 60 * 60;
-const BASE = (import.meta.env.VITE_BACKEND_ENDPOINT || "http://localhost:5167").replace(/\/+$/, "");
+const BASE = API_BASE_URL;
 
 const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,reviewMode,attemptId }) => {
     const [dialogbox, setDialogbox] = useState(false);

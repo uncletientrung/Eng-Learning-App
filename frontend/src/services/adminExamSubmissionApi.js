@@ -1,4 +1,5 @@
 import { getAccessToken } from "./authApi";
+import API_URL from "../constant/apiConfig";
 
 // ================= EXAM SUBMISSION =================
 
@@ -7,7 +8,7 @@ export const getAdminExamSubmissions = async (module, signal) => {
   const token = getAccessToken();
 
   const response = await fetch(
-      `http://localhost:5167/api/${module}-attempts`,
+      `${API_URL}/${module}-attempts`,
       {
         signal,
         headers: {
@@ -29,7 +30,7 @@ export const getAdminExamSubmission = async (module, id, signal) => {
   const token = getAccessToken();
 
   const response = await fetch(
-      `http://localhost:5167/api/${module}-attempts/${id}`,
+      `${API_URL}/${module}-attempts/${id}`,
       {
         signal,
         headers: {

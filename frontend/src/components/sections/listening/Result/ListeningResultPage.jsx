@@ -9,6 +9,7 @@ import {useNavigate, useParams} from "react-router-dom";
 import {useEffect, useState} from "react";
 import ResultHero from "../../reading/Result/ResultHero.jsx";
 import { getCurrentUser } from "../../../../services/authApi";
+import { API_BASE_URL } from "../../../../constant/apiConfig";
 
 const ListeningResultPage = () => {
     const navigate = useNavigate();
@@ -24,7 +25,7 @@ const ListeningResultPage = () => {
     }
     useEffect(() => {
         const fetchdata = async () =>{
-            const response = await fetch(`http://localhost:5167/api/users/${userid}/listening-attempts/${submissionid}`)
+            const response = await fetch(`${API_BASE_URL}/api/users/${userid}/listening-attempts/${submissionid}`)
             const data = await response.json();
             setAttempts(data);
         }
@@ -126,7 +127,7 @@ const ListeningResultPage = () => {
                     ></div>
 
                     <div className="relative z-10 px-6 pt-4 pb-8 md:px-10 max-w-5xl mx-auto">
-                        <ResultHeader backHref="http://localhost:5173/listening/" />
+                        <ResultHeader backHref="/listening/" />
 
                         {/* Hero Title & Mascot */}
                         <div className="relative mb-4 w-full">

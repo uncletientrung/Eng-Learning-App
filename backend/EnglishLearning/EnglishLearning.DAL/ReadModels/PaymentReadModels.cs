@@ -34,6 +34,8 @@ public class PaymentOrderDto
     public int DurationDays { get; set; }
     public string TransferContent { get; set; } = "";
     public string Status { get; set; } = "";
+    public string PaymentProvider { get; set; } = "";
+    public string? CheckoutUrl { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime ExpiresAtUtc { get; set; }
     public DateTime? PaidAtUtc { get; set; }

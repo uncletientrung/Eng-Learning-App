@@ -88,6 +88,19 @@ public class AppDbContext : DbContext
             .IsUnique();
 
         modelBuilder.Entity<PaymentOrder>()
+            .HasIndex(order => order.ProviderTransactionReference)
+            .IsUnique();
+
+        modelBuilder.Entity<PaymentOrder>()
+            .Property(order => order.PaymentProvider)
+            .HasDefaultValue(PaymentOrder.ManualProvider);
+
+        modelBuilder.Entity<PaymentOrder>()
+            .ToTable(table => table.HasCheckConstraint(
+                "CK_payment_orders_PaymentProvider",
+                "`PaymentProvider` IN ('MANUAL', 'VNPAY')"));
+
+        modelBuilder.Entity<PaymentOrder>()
             .HasIndex(order => new { order.Status, order.CreatedAtUtc });
 
         modelBuilder.Entity<PaymentOrder>()

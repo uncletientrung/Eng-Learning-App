@@ -457,6 +457,10 @@ namespace EnglishLearning.DAL.Data.Migrations
                     b.Property<decimal>("Amount")
                         .HasColumnType("decimal(18,0)");
 
+                    b.Property<string>("CheckoutUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("varchar(2048)");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime(6)");
 
@@ -465,6 +469,13 @@ namespace EnglishLearning.DAL.Data.Migrations
 
                     b.Property<DateTime?>("PaidAtUtc")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<string>("PaymentProvider")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("MANUAL");
 
                     b.Property<string>("PlanCode")
                         .IsRequired()
@@ -475,6 +486,10 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)");
+
+                    b.Property<string>("ProviderTransactionReference")
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
 
                     b.Property<string>("ReviewNote")
                         .HasMaxLength(500)
@@ -498,6 +513,9 @@ namespace EnglishLearning.DAL.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ProviderTransactionReference")
+                        .IsUnique();
+
                     b.HasIndex("ReviewedByUserId");
 
                     b.HasIndex("TransferContent")
@@ -507,7 +525,10 @@ namespace EnglishLearning.DAL.Data.Migrations
 
                     b.HasIndex("Status", "CreatedAtUtc");
 
-                    b.ToTable("payment_orders");
+                    b.ToTable("payment_orders", t =>
+                        {
+                            t.HasCheckConstraint("CK_payment_orders_PaymentProvider", "`PaymentProvider` IN ('MANUAL', 'VNPAY')");
+                        });
                 });
 
             modelBuilder.Entity("EnglishLearning.DAL.Entities.ReadingExercise", b =>

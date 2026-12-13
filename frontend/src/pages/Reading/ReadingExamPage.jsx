@@ -3,6 +3,7 @@ import ReadingExam from "../../components/sections/reading/reading-test/ReadingE
 import PartSelectionPage from "../../components/sections/PartSelectionPage.jsx";
 import {useEffect, useState} from "react";
 import { getAccessToken } from "../../services/authApi";
+import API_URL from "../../constant/apiConfig";
 
 const ReadingExamPage = () =>{
     const [ReadingTest, setReadingTest] = useState(null);
@@ -15,7 +16,7 @@ const ReadingExamPage = () =>{
     useEffect(() => {
         const fetchdata = async () => {
             const token = getAccessToken();
-            const response = await fetch(`http://localhost:5167/api/reading-tests/${examid}`,{
+            const response = await fetch(`${API_URL}/reading-tests/${examid}`,{
                 headers:{Authorization: `Bearer ${token}`}
             });
             const data = await response.json();

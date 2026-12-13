@@ -144,6 +144,12 @@ builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IAdminTranslationService, AdminTranslationService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<VnpayPaymentGateway>();
+builder.Services.AddSingleton<IVnpayPaymentGateway>(
+    services => services.GetRequiredService<VnpayPaymentGateway>());
+builder.Services.AddSingleton<IPaymentCheckoutProvider>(
+    services => services.GetRequiredService<VnpayPaymentGateway>());
 builder.Services.AddScoped<IAdminTopicService, AdminTopicService>();
 builder.Services.AddSingleton<TopicImageStorage>();
 builder.Services.AddSingleton<WritingImageStorage>();
@@ -213,12 +219,19 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     ));
 
 // Cấu hình CORS cho ReactJS
+var allowedOrigins = (builder.Configuration["Cors:AllowedOrigins"] ?? "http://localhost:5173")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
+if (allowedOrigins.Length == 0)
+    throw new InvalidOperationException("Cors:AllowedOrigins phải chứa ít nhất một origin.");
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
     {
         policy
-            .WithOrigins("http://localhost:5173")
+            .WithOrigins(allowedOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
@@ -226,6 +239,7 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+_ = app.Services.GetRequiredService<VnpayPaymentGateway>();
 
 // Migration và seed dữ liệu
 await using (var scope = app.Services.CreateAsyncScope())

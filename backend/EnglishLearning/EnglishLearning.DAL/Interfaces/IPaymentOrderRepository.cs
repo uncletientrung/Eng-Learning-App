@@ -10,6 +10,10 @@ public interface IPaymentOrderRepository
         CancellationToken cancellationToken);
     Task<string?> GetUserRoleAsync(int userId, CancellationToken cancellationToken);
     Task<PaymentOrder> CreateOrderAsync(PaymentOrder order, CancellationToken cancellationToken);
+    Task UpdateCheckoutUrlAsync(
+        int orderId,
+        string checkoutUrl,
+        CancellationToken cancellationToken);
     Task<UserPaymentOverviewDto?> GetUserOverviewAsync(
         int userId,
         CancellationToken cancellationToken);
@@ -29,6 +33,12 @@ public interface IPaymentOrderRepository
         string? note,
         DateTime reviewedAtUtc,
         CancellationToken cancellationToken);
+    Task<ExternalPaymentConfirmationResult> ConfirmVnpayPaymentAsync(
+        long orderCode,
+        decimal amount,
+        string reference,
+        DateTime paidAtUtc,
+        CancellationToken cancellationToken);
 }
 
 public enum PaymentOrderReviewResult
@@ -38,4 +48,16 @@ public enum PaymentOrderReviewResult
     Expired,
     AlreadyReviewed,
     UserNotFound
+}
+
+public enum ExternalPaymentConfirmationResult
+{
+    Updated,
+    AlreadyProcessed,
+    NotFound,
+    NotPending,
+    Expired,
+    ProviderMismatch,
+    AmountMismatch,
+    DuplicateReference
 }

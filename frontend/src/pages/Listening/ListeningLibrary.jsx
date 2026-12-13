@@ -6,8 +6,9 @@ import Navbar from '../../components/layout/Navbar.jsx';
 import Pagination from '../../components/layout/Pagination.jsx';
 import ListeningQuestionTypeFilter from '../../components/sections/listening/ListeningQuestionTypeFilter.jsx';
 import ListeningTestCard from '../../components/sections/listening/ListeningTestCard.jsx';
+import { API_BASE_URL } from "../../constant/apiConfig";
 
-const BASE = (import.meta.env.VITE_BACKEND_ENDPOINT || 'http://localhost:5167').replace(/\/+$/, '');
+const BASE = API_BASE_URL;
 const normalizeType = type => {
     const key = String(type ?? '').trim().toLowerCase().replace(/[\s_-]+/g, '-');
     if (key === 'multiple-choice') return 'Multiple-Choice';

@@ -72,7 +72,9 @@ export default function AdminPaymentsPage() {
   async function review(order, nextStatus) {
     const isPaid = nextStatus === "PAID";
     const action = isPaid ? "xác nhận đã nhận tiền và kích hoạt gói" : "từ chối đơn thanh toán";
-    if (!window.confirm(`Bạn đã đối soát giao dịch ${order.transferContent} và muốn ${action}?`)) return;
+    const source = order.paymentProvider === "VNPAY" ? "trên VNPay" : "với sao kê ngân hàng";
+    const paymentIdentifier = order.paymentProvider === "VNPAY" ? `#${order.id}` : order.transferContent;
+    if (!window.confirm(`Bạn đã đối soát giao dịch ${paymentIdentifier} ${source} và muốn ${action}?`)) return;
 
     let note = "";
     if (!isPaid) {
@@ -96,7 +98,7 @@ export default function AdminPaymentsPage() {
     }
   }
 
-  const filteredOrders = orders.filter((order) => [order.transferContent, order.userName, order.email, order.planName].some((value) => String(value || "").toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"))));
+  const filteredOrders = orders.filter((order) => [order.id, order.transferContent, order.paymentProvider, order.userName, order.email, order.planName].some((value) => String(value || "").toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"))));
   const currentPage = Math.min(page, Math.max(1, Math.ceil(filteredOrders.length / pageSize)));
   const visibleOrders = sorting.sortRows(filteredOrders).slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
@@ -106,7 +108,7 @@ export default function AdminPaymentsPage() {
         <div>
           <AdminPageTitle title="Quản lý thanh toán" />
           <p className="mb-0 mt-[5px] text-[13px] text-[#6b7080]">
-            Đối chiếu nội dung chuyển khoản với sao kê ngân hàng trước khi xác nhận đơn.
+            VNPay Sandbox tự xác nhận đơn qua IPN; chỉ duyệt thủ công sau khi đã đối soát giao dịch.
           </p>
         </div>
         <button
@@ -142,19 +144,21 @@ export default function AdminPaymentsPage() {
           <div className="overflow-x-auto">
             <table className="admin-data-table admin-table-payments w-full border-collapse text-left text-xs [&_th]:whitespace-nowrap [&_th]:bg-[#f1f3f7] [&_th]:px-3 [&_th]:py-3 [&_th]:font-black [&_th]:text-[#6b7080] [&_td]:border-t [&_td]:border-[#e4e7ed] [&_td]:px-3 [&_td]:py-3 [&_td]:align-middle">
                 <colgroup>
-                  <col style={{ width: "15%" }} />
-                  <col style={{ width: "20%" }} />
+                  <col style={{ width: "12%" }} />
+                  <col style={{ width: "17%" }} />
                   <col style={{ width: "13%" }} />
                   <col style={{ width: "10%" }} />
-                  <col style={{ width: "15%" }} />
                   <col style={{ width: "10%" }} />
-                  <col style={{ width: "17%" }} />
+                  <col style={{ width: "14%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "14%" }} />
                 </colgroup>
               <thead>
                 <tr>
-                  <AdminSortHeader column="transferContent" {...sorting}>Mã chuyển khoản</AdminSortHeader>
+                  <AdminSortHeader column="transferContent" {...sorting}>Mã giao dịch</AdminSortHeader>
                   <AdminSortHeader column="userName" {...sorting}>Người mua</AdminSortHeader>
                   <AdminSortHeader column="planName" {...sorting}>Gói</AdminSortHeader>
+                  <th scope="col">Cổng thanh toán</th>
                   <AdminSortHeader column="amount" {...sorting}>Số tiền</AdminSortHeader>
                   <AdminSortHeader column="createdAtUtc" {...sorting}>Ngày tạo</AdminSortHeader>
                   <th scope="col">Trạng thái</th>
@@ -164,7 +168,9 @@ export default function AdminPaymentsPage() {
               <tbody>
                 {visibleOrders.map((order) => (
                   <tr key={order.id}>
-                    <td className="whitespace-nowrap font-mono font-extrabold">{order.transferContent}</td>
+                    <td className="whitespace-nowrap font-mono font-extrabold">
+                      {order.paymentProvider === "VNPAY" ? `#${order.id}` : order.transferContent}
+                    </td>
                     <td>
                       <Link className="font-extrabold text-[#355fc8] no-underline hover:underline" to={`/admin/users/${order.userId}`}>
                         {order.userName}
@@ -172,6 +178,15 @@ export default function AdminPaymentsPage() {
                       <span className="mt-1 block text-[10px] text-[#6b7080]">{order.email}</span>
                     </td>
                     <td>{order.planName}</td>
+                    <td>
+                      <span className={`rounded-full px-2 py-1 text-[10px] font-black ${
+                        order.paymentProvider === "VNPAY"
+                          ? "bg-[#e9f2ff] text-[#2456a6]"
+                          : "bg-[#f1f3f7] text-[#6b7080]"
+                      }`}>
+                        {order.paymentProvider === "VNPAY" ? "VNPay Sandbox · tự động" : "Chuyển khoản tay"}
+                      </span>
+                    </td>
                     <td className="whitespace-nowrap font-extrabold">{formatAmount(order.amount)}</td>
                     <td className="whitespace-nowrap">{formatDate(order.createdAtUtc)}</td>
                     <td><span className={`admin-badge rounded-full px-2 py-1 text-[10px] font-black ${order.status === "PENDING" ? "bg-[#fff4db] text-[#986500]" : order.status === "PAID" ? "bg-[#e7f7ee] text-[#188452]" : "bg-[#fce9eb] text-[#b63a48]"}`}>{statusLabels[order.status] || order.status}</span></td>

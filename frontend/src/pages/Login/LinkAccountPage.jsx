@@ -1,9 +1,10 @@
 import Toast from "../../components/ui/Toast";
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import API_URL from "../../constant/apiConfig";
 
 // Đổi URL này nếu route thực tế trong AuthenticationController khác.
-const LINK_ACCOUNT_URL = 'http://localhost:5167/api/auth/oauth2/link-account';
+const LINK_ACCOUNT_URL = `${API_URL}/auth/oauth2/link-account`;
 
 const LinkAccountPage = () => {
     const navigate = useNavigate();

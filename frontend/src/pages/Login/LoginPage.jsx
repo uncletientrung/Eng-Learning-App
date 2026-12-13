@@ -2,6 +2,7 @@ import Toast from "../../components/ui/Toast";
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {login, Register} from '../../services/authApi';
+import API_URL from "../../constant/apiConfig";
 
 const LoginPage = () => {
     const [searchParams] = useSearchParams();
@@ -272,7 +273,7 @@ const LoginPage = () => {
                         </div>
 
                         <div className="mb-5">
-                            <Link to="http://localhost:5167/api/auth/oauth2/google">
+                            <Link to={`${API_URL}/auth/oauth2/google`}>
                             <button type="button" className="relative w-full h-[56px] flex items-center justify-center gap-3 rounded-2xl bg-white border-2 border-slate-200 text-slate-800 font-black text-[15px] shadow-[0_3px_0_rgba(15,23,42,0.10)] hover:border-[#8b9b63] hover:bg-[#fffadd]/50 hover:shadow-[0_3px_0_rgba(106,128,66,0.30)] active:translate-y-[3px] active:shadow-none transition-all disabled:opacity-60 disabled:pointer-events-none">
                                 <span className="absolute -top-2.5 right-4 px-2 py-0.5 rounded-full bg-amber-400 text-[#1e3006] text-[9px] font-black uppercase tracking-widest shadow-sm">Khuyên dùng</span>
                                 <svg className="w-[22px] h-[22px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">

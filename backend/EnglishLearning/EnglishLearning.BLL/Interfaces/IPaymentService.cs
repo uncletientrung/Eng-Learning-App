@@ -28,4 +28,9 @@ public interface IPaymentService
         ReviewPaymentOrderRequestDto request,
         int reviewerUserId,
         CancellationToken cancellationToken);
+    Task<ExternalPaymentConfirmationResult> ConfirmVnpayPaymentAsync(
+        long orderCode,
+        long amount,
+        string reference,
+        CancellationToken cancellationToken);
 }

@@ -1,12 +1,13 @@
 
 import { getAccessToken } from "./authApi";
+import API_URL from "../constant/apiConfig";
 
 // ================= READING TEST =================
 
 // Lấy tất cả Reading Test
 export const getReadingTests = async () => {
     const token = getAccessToken();
-    const response = await fetch("http://localhost:5167/api/reading-tests",
+    const response = await fetch(`${API_URL}/reading-tests`,
         {
             headers: {
                 Authorization: `Bearer ${token}`
@@ -24,7 +25,7 @@ export const getReadingTests = async () => {
 // Lấy Reading Test theo ID
 export const getReadingTest = async (testId) => {
     const token = getAccessToken();
-    const response = await fetch(`http://localhost:5167/api/reading-tests/${testId}`,
+    const response = await fetch(`${API_URL}/reading-tests/${testId}`,
         {
             headers: {
                 Authorization: `Bearer ${token}`
@@ -42,7 +43,7 @@ export const getReadingTest = async (testId) => {
 // Thêm Reading Test
 export const createReadingTest = async (payload) => {
     const token = getAccessToken();
-    const response = await fetch("http://localhost:5167/api/reading-tests", {
+    const response = await fetch(`${API_URL}/reading-tests`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -62,7 +63,7 @@ export const createReadingTest = async (payload) => {
 // Cập nhật Reading Test
 export const updateReadingTest = async (testId, payload) => {
     const token = getAccessToken();
-    const response = await fetch(`http://localhost:5167/api/reading-tests/${testId}`, {
+    const response = await fetch(`${API_URL}/reading-tests/${testId}`, {
         method: "PUT",
         headers: {
             "Content-Type": "application/json",
@@ -84,7 +85,7 @@ export const updateReadingTest = async (testId, payload) => {
 // Xóa Reading Test
 export const deleteReadingTest = async (testId) => {
     const token = getAccessToken();
-    const response = await fetch(`http://localhost:5167/api/reading-tests/${testId}`, {
+    const response = await fetch(`${API_URL}/reading-tests/${testId}`, {
         method: "DELETE",
         headers: {
             Authorization: `Bearer ${token}`
@@ -103,7 +104,7 @@ export const deleteReadingTest = async (testId) => {
 export const getReadingExercises = async (testId) => {
     const token = getAccessToken();
     const response = await fetch(
-        `http://localhost:5167/api/reading-tests/${testId}/reading-exercises`
+        `${API_URL}/reading-tests/${testId}/reading-exercises`
         ,
         {
             headers: {
@@ -121,7 +122,7 @@ export const getReadingExercises = async (testId) => {
 export const getReadingExercise = async (testId,exerciseId) => {
     const token = getAccessToken();
     const response = await fetch(
-        `http://localhost:5167/api/reading-tests/${testId}/reading-exercises/${exerciseId}`,
+        `${API_URL}/reading-tests/${testId}/reading-exercises/${exerciseId}`,
         {
             headers: {
                 Authorization: `Bearer ${token}`
@@ -140,7 +141,7 @@ export const getReadingExercise = async (testId,exerciseId) => {
 // Thêm Reading Exercise
 export const createReadingExercise = async (testId, payload) => {
     const token = getAccessToken();
-    const response = await fetch(`http://localhost:5167/api/reading-tests/${testId}/reading-exercises`, {
+    const response = await fetch(`${API_URL}/reading-tests/${testId}/reading-exercises`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -162,7 +163,7 @@ export const createReadingExercise = async (testId, payload) => {
 export const updateReadingExercise = async (testid,exerciseid, payload) => {
     const token = getAccessToken();
     const response = await fetch(
-        `http://localhost:5167/api/reading-tests/${testid}/reading-exercises/${exerciseid}`,
+        `${API_URL}/reading-tests/${testid}/reading-exercises/${exerciseid}`,
         {
             method: "PUT",
             headers: {
@@ -187,7 +188,7 @@ export const updateReadingExercise = async (testid,exerciseid, payload) => {
 // Lấy danh sách Question thuộc Exercise
 export const getReadingQuestions = async (exerciseId, signal) => {
     const token = getAccessToken();
-    const response = await fetch(`http://localhost:5167/api/reading-exercises/${exerciseId}/reading-questions`, {
+    const response = await fetch(`${API_URL}/reading-exercises/${exerciseId}/reading-questions`, {
         signal: signal,
         headers:{
             Authorization: `Bearer ${token}`
@@ -205,7 +206,7 @@ export const getReadingQuestions = async (exerciseId, signal) => {
 // Thêm Reading Question
 export const createReadingQuestion = async (exerciseId, payload) => {
     const token = getAccessToken();
-    const response = await fetch(`http://localhost:5167/api/reading-exercises/${exerciseId}/reading-questions`, {
+    const response = await fetch(`${API_URL}/reading-exercises/${exerciseId}/reading-questions`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -231,7 +232,7 @@ export const createReadingQuestion = async (exerciseId, payload) => {
 
 export const updateReadingQuestion = async (exerciseId,optionid, payload) => {
     const token = getAccessToken();
-    const response = await fetch(`http://localhost:5167/api/reading-exercises/${exerciseId}/reading-questions/${optionid}`, {
+    const response = await fetch(`${API_URL}/reading-exercises/${exerciseId}/reading-questions/${optionid}`, {
         method: "PUT",
         headers: {
             "Content-Type": "application/json",
@@ -245,7 +246,7 @@ export const updateReadingQuestion = async (exerciseId,optionid, payload) => {
 }
 export const deleteReadingQuestion = async (exerciseId,questionid) => {
     const token = getAccessToken();
-    const response = await fetch(`http://localhost:5167/api/reading-exercises/${exerciseId}/reading-questions/${questionid}`, {
+    const response = await fetch(`${API_URL}/reading-exercises/${exerciseId}/reading-questions/${questionid}`, {
         method: "DELETE",
         headers: {
             Authorization: `Bearer ${token}`
@@ -265,7 +266,7 @@ export const deleteReadingQuestion = async (exerciseId,questionid) => {
 // Thêm Fill Blank Answer
 export const createFillBlankAnswer = async (payload) => {
     const token = getAccessToken();
-    const response = await fetch(`http://localhost:5167/api/reading-questions/${payload.questionId}/reading-fill-blank`, {
+    const response = await fetch(`${API_URL}/reading-questions/${payload.questionId}/reading-fill-blank`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",

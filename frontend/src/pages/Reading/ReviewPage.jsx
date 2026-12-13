@@ -7,6 +7,7 @@ import ReviewQuestionCard from "../../components/sections/reading/Result/Review/
 import {useEffect, useRef, useState} from "react";
 import {useParams, useSearchParams} from "react-router-dom";
 import { getAccessToken } from "../../services/authApi";
+import API_URL from "../../constant/apiConfig";
 
 const ReviewPage = ({
                         title = "Reading",
@@ -46,7 +47,7 @@ const ReviewPage = ({
     useEffect(() => {
         const fetchData = async () => {
             const token = getAccessToken();
-            const response = await fetch(`http://localhost:5167/api/users/1/reading-attempts/${submissionid}`,{
+            const response = await fetch(`${API_URL}/users/1/reading-attempts/${submissionid}`,{
                 headers: {
                     Authorization: `Bearer ${token}`
                 }

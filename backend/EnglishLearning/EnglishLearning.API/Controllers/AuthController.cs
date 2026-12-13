@@ -20,9 +20,12 @@ namespace EnglishLearning.API.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
-    public AuthController(IAuthService authService)
+    private readonly IConfiguration _configuration;
+
+    public AuthController(IAuthService authService, IConfiguration configuration)
     {
         _authService = authService;
+        _configuration = configuration;
     }
 
     [HttpPost("login")]
@@ -56,7 +59,8 @@ public class AuthController : ControllerBase
     {
         var properties = new AuthenticationProperties
         {
-            RedirectUri = "http://localhost:5173/auth/google/callback"
+            RedirectUri = _configuration["Authentication:Google:FrontendCallbackUrl"]
+                ?? "http://localhost:5173/auth/google/callback"
         };
         return Challenge(properties, "Google");
     }

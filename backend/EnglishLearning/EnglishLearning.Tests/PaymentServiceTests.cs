@@ -1,4 +1,5 @@
 using EnglishLearning.BLL.Services;
+using EnglishLearning.BLL.Interfaces;
 using EnglishLearning.DAL.Entities;
 using EnglishLearning.DAL.Interfaces;
 using EnglishLearning.DAL.ReadModels;
@@ -11,11 +12,18 @@ public sealed class PaymentServiceTests
 {
     private readonly Mock<IPaymentOrderRepository> _repository = new();
     private readonly Mock<ILearningPackageRepository> _packageRepository = new();
+    private readonly Mock<IPaymentCheckoutProvider> _checkoutProvider = new();
     private readonly PaymentService _service;
 
     public PaymentServiceTests()
     {
-        _service = new PaymentService(_repository.Object, _packageRepository.Object);
+        _checkoutProvider
+            .SetupGet(provider => provider.ProviderName)
+            .Returns(PaymentOrder.ManualProvider);
+        _service = new PaymentService(
+            _repository.Object,
+            _packageRepository.Object,
+            _checkoutProvider.Object);
     }
 
     [Fact]
@@ -90,11 +98,64 @@ public sealed class PaymentServiceTests
         Assert.Equal("ALL_SKILLS_1M", createdOrder.PlanCode);
         Assert.Equal(30, createdOrder.DurationDays);
         Assert.Equal(PaymentOrder.PendingStatus, createdOrder.Status);
+        Assert.Equal(PaymentOrder.ManualProvider, createdOrder.PaymentProvider);
         Assert.StartsWith("EL", createdOrder.TransferContent);
         Assert.Equal(18, createdOrder.TransferContent.Length);
         Assert.Equal(
             TimeSpan.FromMinutes(10),
             result.ExpiresAtUtc - result.CreatedAtUtc);
+    }
+
+    [Fact]
+    public async Task CreateOrderAsync_PersistsVnpayCheckoutUrl()
+    {
+        _checkoutProvider
+            .SetupGet(provider => provider.ProviderName)
+            .Returns(PaymentOrder.VnpayProvider);
+        _checkoutProvider
+            .Setup(provider => provider.CreateCheckoutAsync(
+                It.IsAny<PaymentOrder>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PaymentCheckoutDetails(
+                "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?sample=123"));
+        _repository
+            .Setup(repository => repository.GetUserRoleAsync(12, It.IsAny<CancellationToken>()))
+            .ReturnsAsync("USER");
+        _packageRepository
+            .Setup(repository => repository.GetActivePackageByCodeAsync(
+                "ALL_SKILLS_1M",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new LearningPackage
+            {
+                Code = "ALL_SKILLS_1M",
+                Name = "Gói đủ kỹ năng",
+                Amount = 299000,
+                DurationDays = 30
+            });
+        _repository
+            .Setup(repository => repository.CreateOrderAsync(
+                It.IsAny<PaymentOrder>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((PaymentOrder order, CancellationToken _) =>
+            {
+                order.Id = 42;
+                return order;
+            });
+
+        var result = await _service.CreateOrderAsync(
+            12,
+            new CreatePaymentOrderRequestDto { PlanCode = "ALL_SKILLS_1M" },
+            CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal(PaymentOrder.VnpayProvider, result.PaymentProvider);
+        Assert.Equal(
+            "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?sample=123",
+            result.CheckoutUrl);
+        _repository.Verify(repository => repository.UpdateCheckoutUrlAsync(
+            42,
+            "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?sample=123",
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

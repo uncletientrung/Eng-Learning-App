@@ -45,6 +45,24 @@ public sealed class PaymentOrderRepository : IPaymentOrderRepository
         return order;
     }
 
+    public async Task UpdateCheckoutUrlAsync(
+        int orderId,
+        string checkoutUrl,
+        CancellationToken cancellationToken)
+    {
+        var order = await _context.PaymentOrders
+            .SingleOrDefaultAsync(candidate => candidate.Id == orderId, cancellationToken);
+        if (order is null ||
+            order.PaymentProvider != PaymentOrder.VnpayProvider ||
+            order.Status != PaymentOrder.PendingStatus)
+        {
+            throw new InvalidOperationException("Đơn VNPay không còn ở trạng thái chờ thanh toán.");
+        }
+
+        order.CheckoutUrl = checkoutUrl;
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<UserPaymentOverviewDto?> GetUserOverviewAsync(
         int userId,
         CancellationToken cancellationToken)
@@ -105,6 +123,8 @@ public sealed class PaymentOrderRepository : IPaymentOrderRepository
                 DurationDays = order.DurationDays,
                 TransferContent = order.TransferContent,
                 Status = order.Status,
+                PaymentProvider = order.PaymentProvider,
+                CheckoutUrl = order.CheckoutUrl,
                 CreatedAtUtc = order.CreatedAtUtc,
                 ExpiresAtUtc = order.CreatedAtUtc.AddMinutes(PaymentOrder.PaymentWindowMinutes),
                 PaidAtUtc = order.PaidAtUtc,
@@ -195,6 +215,71 @@ public sealed class PaymentOrderRepository : IPaymentOrderRepository
         return PaymentOrderReviewResult.Updated;
     }
 
+    public async Task<ExternalPaymentConfirmationResult> ConfirmVnpayPaymentAsync(
+        long orderCode,
+        decimal amount,
+        string reference,
+        DateTime paidAtUtc,
+        CancellationToken cancellationToken)
+    {
+        if (orderCode <= 0 || orderCode > int.MaxValue)
+            return ExternalPaymentConfirmationResult.NotFound;
+
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            IsolationLevel.ReadCommitted,
+            cancellationToken);
+
+        var orderId = (int)orderCode;
+        var order = await _context.PaymentOrders
+            .FromSqlInterpolated(
+                $"SELECT * FROM `payment_orders` WHERE `Id` = {orderId} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (order is null)
+            return ExternalPaymentConfirmationResult.NotFound;
+        if (order.Status == PaymentOrder.PaidStatus)
+            return ExternalPaymentConfirmationResult.AlreadyProcessed;
+        if (order.Status != PaymentOrder.PendingStatus)
+            return ExternalPaymentConfirmationResult.NotPending;
+        if (order.CreatedAtUtc <= paidAtUtc.AddMinutes(-PaymentOrder.PaymentWindowMinutes))
+            return ExternalPaymentConfirmationResult.Expired;
+        if (order.PaymentProvider != PaymentOrder.VnpayProvider)
+            return ExternalPaymentConfirmationResult.ProviderMismatch;
+        if (order.Amount != amount)
+            return ExternalPaymentConfirmationResult.AmountMismatch;
+
+        var referenceExists = await _context.PaymentOrders
+            .AnyAsync(
+                candidate =>
+                    candidate.Id != orderId &&
+                    candidate.ProviderTransactionReference == reference,
+                cancellationToken);
+        if (referenceExists)
+            return ExternalPaymentConfirmationResult.DuplicateReference;
+
+        var user = await _context.Users
+            .FromSqlInterpolated(
+                $"SELECT * FROM `user` WHERE `Id` = {order.UserId} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
+        if (user is null)
+            return ExternalPaymentConfirmationResult.NotFound;
+
+        var startAtUtc = user.PremiumExpiresAtUtc is { } expiresAtUtc &&
+            expiresAtUtc > paidAtUtc
+                ? expiresAtUtc
+                : paidAtUtc;
+        user.PremiumPlanCode = order.PlanCode;
+        user.PremiumExpiresAtUtc = startAtUtc.AddDays(order.DurationDays);
+
+        order.Status = PaymentOrder.PaidStatus;
+        order.PaidAtUtc = paidAtUtc;
+        order.ProviderTransactionReference = reference;
+
+        await _context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return ExternalPaymentConfirmationResult.Updated;
+    }
+
     private static IQueryable<AdminPaymentOrderDto> ProjectAdminOrders(
         IQueryable<PaymentOrder> orders,
         string? status)
@@ -215,6 +300,8 @@ public sealed class PaymentOrderRepository : IPaymentOrderRepository
             DurationDays = order.DurationDays,
             TransferContent = order.TransferContent,
             Status = order.Status,
+            PaymentProvider = order.PaymentProvider,
+            CheckoutUrl = order.CheckoutUrl,
             CreatedAtUtc = order.CreatedAtUtc,
             ExpiresAtUtc = order.CreatedAtUtc.AddMinutes(PaymentOrder.PaymentWindowMinutes),
             PaidAtUtc = order.PaidAtUtc,

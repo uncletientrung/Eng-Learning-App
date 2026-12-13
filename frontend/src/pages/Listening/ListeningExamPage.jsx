@@ -2,6 +2,7 @@ import {useParams, useSearchParams} from "react-router-dom";
 import ListeningExam from "./ListeningExam.jsx";
 import {useEffect, useState} from "react";
 import ListeningPartSelectionPage from "../../components/sections/listening/ListeningPartSelectionPage.jsx";
+import API_URL from "../../constant/apiConfig";
 
 const ListeningExamPage = () =>{
     const [ListeningTest, setListeningTest] = useState(null);
@@ -12,7 +13,7 @@ const ListeningExamPage = () =>{
     const part = sp.get("part");
     useEffect(() => {
         const fetchdata = async () => {
-            const response = await fetch(`http://localhost:5167/api/listening-tests/${examid}`);
+            const response = await fetch(`${API_URL}/listening-tests/${examid}`);
             const data = await response.json();
             setListeningTest(data);
         }

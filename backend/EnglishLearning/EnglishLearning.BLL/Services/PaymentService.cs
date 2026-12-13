@@ -10,13 +10,16 @@ public sealed class PaymentService : IPaymentService
 {
     private readonly IPaymentOrderRepository _repository;
     private readonly ILearningPackageRepository _packageRepository;
+    private readonly IPaymentCheckoutProvider _checkoutProvider;
 
     public PaymentService(
         IPaymentOrderRepository repository,
-        ILearningPackageRepository packageRepository)
+        ILearningPackageRepository packageRepository,
+        IPaymentCheckoutProvider checkoutProvider)
     {
         _repository = repository;
         _packageRepository = packageRepository;
+        _checkoutProvider = checkoutProvider;
     }
 
     public async Task<IReadOnlyList<PaymentPlanDto>> GetPlansAsync(
@@ -74,9 +77,20 @@ public sealed class PaymentService : IPaymentService
                 Amount = plan.Amount,
                 TransferContent = $"EL{Guid.NewGuid():N}"[..18].ToUpperInvariant(),
                 Status = PaymentOrder.PendingStatus,
+                PaymentProvider = _checkoutProvider.ProviderName,
                 CreatedAtUtc = DateTime.UtcNow
             },
             cancellationToken);
+
+        var checkout = await _checkoutProvider.CreateCheckoutAsync(order, cancellationToken);
+        if (checkout is not null)
+        {
+            await _repository.UpdateCheckoutUrlAsync(
+                order.Id,
+                checkout.CheckoutUrl,
+                cancellationToken);
+            order.CheckoutUrl = checkout.CheckoutUrl;
+        }
 
         return ToDto(order);
     }
@@ -166,6 +180,26 @@ public sealed class PaymentService : IPaymentService
             cancellationToken);
     }
 
+    public Task<ExternalPaymentConfirmationResult> ConfirmVnpayPaymentAsync(
+        long orderCode,
+        long amount,
+        string reference,
+        CancellationToken cancellationToken)
+    {
+        if (orderCode <= 0 || amount <= 0 ||
+            string.IsNullOrWhiteSpace(reference))
+        {
+            throw new ArgumentException("Thông tin xác nhận thanh toán không hợp lệ.");
+        }
+
+        return _repository.ConfirmVnpayPaymentAsync(
+            orderCode,
+            amount,
+            reference,
+            DateTime.UtcNow,
+            cancellationToken);
+    }
+
     private static PaymentOrderDto ToDto(PaymentOrder order)
     {
         var dto = new PaymentOrderDto
@@ -177,6 +211,8 @@ public sealed class PaymentService : IPaymentService
             DurationDays = order.DurationDays,
             TransferContent = order.TransferContent,
             Status = order.Status,
+            PaymentProvider = order.PaymentProvider,
+            CheckoutUrl = order.CheckoutUrl,
             CreatedAtUtc = order.CreatedAtUtc,
             ExpiresAtUtc = order.CreatedAtUtc.AddMinutes(PaymentOrder.PaymentWindowMinutes),
             PaidAtUtc = order.PaidAtUtc,

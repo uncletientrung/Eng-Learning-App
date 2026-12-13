@@ -151,7 +151,9 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
         </h2>
         <p className="mt-2 text-center text-[14px] leading-5 text-[#6b665e]">
           {isPending
-            ? 'Mở app ngân hàng, quét QR, sau đó nhập số tiền và nội dung chuyển khoản bên dưới.'
+            ? order?.paymentProvider === 'VNPAY'
+              ? 'Thanh toán trên VNPay Sandbox. Giữ trang này mở để trạng thái được cập nhật tự động.'
+              : 'Mở app ngân hàng, quét QR, sau đó nhập số tiền và nội dung chuyển khoản bên dưới.'
             : 'Thông tin giao dịch và thanh toán của đơn hàng.'}
         </p>
 
@@ -186,51 +188,88 @@ function PaymentDialog({ plan, order, loading, error, onRetry, onClose }) {
                 Hoàn tất thanh toán trong {Math.floor(remainingSeconds / 60)}:{String(remainingSeconds % 60).padStart(2, '0')}
               </p>
             )}
-            <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] sm:items-center">
-              <div className="flex flex-col items-center">
-                <div className="w-full max-w-[190px] overflow-hidden rounded-[18px] border-2 border-[#222] bg-white p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.10)] sm:max-w-[250px]">
-                  <img
-                    src="/assets/qr-payment.jpg"
-                    alt="Mã QR VietQR nhận thanh toán qua MB Bank"
-                    className="block h-auto w-full rounded-[14px]"
-                  />
+            {order.paymentProvider === 'VNPAY' ? (
+              <div className="mt-3 rounded-[18px] bg-[#faf9f6] p-4 text-center">
+                <div className="flex items-center justify-between gap-3 border-b border-[#e9e5dd] pb-3">
+                  <span className="text-[13px] font-semibold text-[#6b665e]">Trạng thái</span>
+                  <span className={`rounded-full px-2.5 py-1 text-[12px] font-extrabold ${
+                    order.status === 'PAID'
+                      ? 'bg-[#eaf7ed] text-[#23643a]'
+                      : order.status === 'REJECTED'
+                        ? 'bg-[#fff4f5] text-[#a63240]'
+                        : 'bg-[#fff7e6] text-[#795b19]'
+                  }`}>
+                    {paymentStatusLabel(order.status)}
+                  </span>
                 </div>
-                <p className="mb-0 mt-2 text-center text-[11px] leading-4 text-[#777166]">
-                  QR điền sẵn tài khoản nhận tiền.
-                </p>
-              </div>
-              <div>
-                <div className="rounded-[18px] bg-[#faf9f6] px-3 py-1 sm:px-4">
-                  <div className="flex items-center justify-between gap-3 border-b border-[#e9e5dd] py-2">
-                    <span className="text-[13px] font-semibold text-[#6b665e]">Trạng thái</span>
-                    <span className={`rounded-full px-2.5 py-1 text-[12px] font-extrabold ${
-                      order.status === 'PAID'
-                        ? 'bg-[#eaf7ed] text-[#23643a]'
-                        : order.status === 'REJECTED'
-                          ? 'bg-[#fff4f5] text-[#a63240]'
-                          : 'bg-[#fff7e6] text-[#795b19]'
-                    }`}>
-                      {paymentStatusLabel(order.status)}
-                    </span>
-                  </div>
-                  <PaymentDetail label="Số tài khoản" value="0352447642" onCopy={copyValue} copied={copiedLabel === 'Số tài khoản'} />
-                  <PaymentDetail label="Ngân hàng" value="MBBank" onCopy={copyValue} copied={copiedLabel === 'Ngân hàng'} />
-                  <PaymentDetail label="Chủ tài khoản" value="Nguyễn Tiến Trung" onCopy={copyValue} copied={copiedLabel === 'Chủ tài khoản'} />
-                  <PaymentDetail label="Số tiền" value={formatAmount(order.amount)} onCopy={copyValue} copied={copiedLabel === 'Số tiền'} />
-                  <div className="border-t border-dashed border-[#d9d3c8] py-2">
-                    <PaymentDetail label="Nội dung chuyển khoản" value={order.transferContent} onCopy={copyValue} copied={copiedLabel === 'Nội dung chuyển khoản'} />
-                    <p className="mb-0 mt-1 text-[11px] font-bold leading-4 text-[#e84d42]">
-                      Nhập đúng mã đơn để admin đối soát.
-                    </p>
-                  </div>
-                </div>
-                <p className="mb-0 mt-2 text-center text-[11px] leading-4 text-[#777166]">
+                {order.status === 'PENDING' && order.checkoutUrl && (
+                  <a
+                    href={order.checkoutUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-[#111] bg-[#ffe08a] px-5 py-3 font-baloo text-base font-extrabold text-[#111] shadow-[4px_4px_0_#111] transition-transform hover:-translate-y-0.5"
+                  >
+                    Mở trang thanh toán VNPay Sandbox
+                  </a>
+                )}
+                {order.status === 'PENDING' && !order.checkoutUrl && (
+                  <p role="alert" className="mb-0 mt-4 text-sm font-bold text-[#a63240]">
+                    Chưa tạo được liên kết VNPay. Vui lòng liên hệ quản trị viên.
+                  </p>
+                )}
+                <p className="mb-0 mt-3 text-[11px] leading-4 text-[#777166]">
                   {order.status === 'PENDING'
-                    ? `Đơn #${order.id} chờ xác nhận sau khi admin đối chiếu giao dịch.`
+                    ? `Đơn #${order.id} sẽ tự xác nhận sau khi VNPay gửi IPN.`
                     : `Mã đơn #${order.id} · ${paymentStatusLabel(order.status)}.`}
                 </p>
               </div>
-            </div>
+            ) : (
+              <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] sm:items-center">
+                <div className="flex flex-col items-center">
+                  <div className="w-full max-w-[190px] overflow-hidden rounded-[18px] border-2 border-[#222] bg-white p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.10)] sm:max-w-[250px]">
+                    <img
+                      src="/assets/qr-payment.jpg"
+                      alt="Mã QR VietQR nhận thanh toán qua MB Bank"
+                      className="block h-auto w-full rounded-[14px]"
+                    />
+                  </div>
+                  <p className="mb-0 mt-2 text-center text-[11px] leading-4 text-[#777166]">
+                    QR điền sẵn tài khoản nhận tiền.
+                  </p>
+                </div>
+                <div>
+                  <div className="rounded-[18px] bg-[#faf9f6] px-3 py-1 sm:px-4">
+                    <div className="flex items-center justify-between gap-3 border-b border-[#e9e5dd] py-2">
+                      <span className="text-[13px] font-semibold text-[#6b665e]">Trạng thái</span>
+                      <span className={`rounded-full px-2.5 py-1 text-[12px] font-extrabold ${
+                        order.status === 'PAID'
+                          ? 'bg-[#eaf7ed] text-[#23643a]'
+                          : order.status === 'REJECTED'
+                            ? 'bg-[#fff4f5] text-[#a63240]'
+                            : 'bg-[#fff7e6] text-[#795b19]'
+                      }`}>
+                        {paymentStatusLabel(order.status)}
+                      </span>
+                    </div>
+                    <PaymentDetail label="Số tài khoản" value="0352447642" onCopy={copyValue} copied={copiedLabel === 'Số tài khoản'} />
+                    <PaymentDetail label="Ngân hàng" value="MBBank" onCopy={copyValue} copied={copiedLabel === 'Ngân hàng'} />
+                    <PaymentDetail label="Chủ tài khoản" value="Nguyễn Tiến Trung" onCopy={copyValue} copied={copiedLabel === 'Chủ tài khoản'} />
+                    <PaymentDetail label="Số tiền" value={formatAmount(order.amount)} onCopy={copyValue} copied={copiedLabel === 'Số tiền'} />
+                    <div className="border-t border-dashed border-[#d9d3c8] py-2">
+                      <PaymentDetail label="Nội dung chuyển khoản" value={order.transferContent} onCopy={copyValue} copied={copiedLabel === 'Nội dung chuyển khoản'} />
+                      <p className="mb-0 mt-1 text-[11px] font-bold leading-4 text-[#e84d42]">
+                        Nhập đúng mã đơn để admin đối soát.
+                      </p>
+                    </div>
+                  </div>
+                  <p className="mb-0 mt-2 text-center text-[11px] leading-4 text-[#777166]">
+                    {order.status === 'PENDING'
+                      ? `Đơn #${order.id} chờ xác nhận sau khi admin đối chiếu giao dịch.`
+                      : `Mã đơn #${order.id} · ${paymentStatusLabel(order.status)}.`}
+                  </p>
+                </div>
+              </div>
+            )}
           </>
         )}
         {order && isExpired && (
@@ -332,6 +371,10 @@ function PremiumPage() {
   )
   const orderRequestId = useRef(0)
   const creatingOrder = useRef(false)
+  const activeVnpayOrderId = paymentState?.order?.paymentProvider === 'VNPAY' &&
+    paymentState.order.status === 'PENDING'
+    ? paymentState.order.id
+    : null
 
   useEffect(() => {
     let active = true
@@ -361,6 +404,50 @@ function PremiumPage() {
 
     return () => { active = false }
   }, [isAuthenticated, currentUserId])
+
+  useEffect(() => {
+    if (!isAuthenticated || activeVnpayOrderId === null) {
+      return undefined
+    }
+
+    let active = true
+    let refreshing = false
+    const refreshPaymentStatus = async () => {
+      if (refreshing) return
+      refreshing = true
+      try {
+        const data = await getMyPaymentOverview()
+        if (!active) return
+
+        setOverviewState({ userId: currentUserId, data, loading: false, error: '' })
+        const latestOrder = data.orders?.find((item) => item.id === activeVnpayOrderId)
+        setPaymentState((previous) => {
+          if (previous?.order?.id !== activeVnpayOrderId) return previous
+          return {
+            ...previous,
+            order: latestOrder || { ...previous.order, status: 'EXPIRED' },
+          }
+        })
+      } catch (error) {
+        if (active) {
+          setOverviewState((previous) => ({
+            ...previous,
+            userId: currentUserId,
+            loading: false,
+            error: error.message,
+          }))
+        }
+      } finally {
+        refreshing = false
+      }
+    }
+
+    const timer = window.setInterval(refreshPaymentStatus, 3000)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [isAuthenticated, currentUserId, activeVnpayOrderId])
 
   async function createOrderForPlan(plan) {
     if (creatingOrder.current) return

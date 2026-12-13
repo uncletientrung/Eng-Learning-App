@@ -7,6 +7,7 @@ import Pagination from '../../components/layout/Pagination.jsx';
 import {Link} from "react-router-dom";
 import {useEffect, useState} from "react";
 import { getAccessToken } from "../../services/authApi";
+import API_URL from "../../constant/apiConfig";
 
 const ReadingLibrary = () => {
     const [readingtests, setReadingtests] = useState([]);
@@ -17,7 +18,7 @@ const ReadingLibrary = () => {
     useEffect(() => {
        const fetchdata = async () =>{
            const token = getAccessToken();
-           const response = await fetch("http://localhost:5167/api/reading-tests",
+           const response = await fetch(`${API_URL}/reading-tests`,
                {
                    headers:{
                        Authorization: `Bearer ${token}`

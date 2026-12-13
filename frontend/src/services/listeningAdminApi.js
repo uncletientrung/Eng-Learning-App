@@ -1,8 +1,7 @@
 import { getAccessToken } from "./authApi";
+import { API_BASE_URL } from "../constant/apiConfig";
 
-const BASE = (
-    import.meta.env.VITE_BACKEND_ENDPOINT || "http://localhost:5167"
-).replace(/\/+$/, "");
+const BASE = API_BASE_URL;
 
 // Gửi JWT cho các API backend, giữ nguyên URL và payload.
 const responseError = async (response, message) => {
@@ -634,7 +633,7 @@ export const getListeningQuestionsTest = async (exercises, signal) => {
     return results.flat();
 };
 export const submitTest = async (userId,Payload) =>{
-    const response = await fetch(`http://localhost:5167/api/users/${userId}/listening-attempts`,
+    const response = await fetch(`${BASE}/api/users/${userId}/listening-attempts`,
         {
             method: 'POST',
             headers: {

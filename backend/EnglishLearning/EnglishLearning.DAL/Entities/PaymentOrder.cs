@@ -12,6 +12,8 @@ public sealed class PaymentOrder
     public const string PendingStatus = "PENDING";
     public const string PaidStatus = "PAID";
     public const string RejectedStatus = "REJECTED";
+    public const string ManualProvider = "MANUAL";
+    public const string VnpayProvider = "VNPAY";
 
     [Key]
     [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -35,6 +37,15 @@ public sealed class PaymentOrder
 
     [Required, StringLength(20)]
     public string Status { get; set; } = PendingStatus;
+
+    [Required, StringLength(20)]
+    public string PaymentProvider { get; set; } = ManualProvider;
+
+    [StringLength(128)]
+    public string? ProviderTransactionReference { get; set; }
+
+    [StringLength(2048)]
+    public string? CheckoutUrl { get; set; }
 
     public DateTime CreatedAtUtc { get; set; }
 
