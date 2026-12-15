@@ -50,14 +50,6 @@ body:has(.admin-layout) {
   color: #eef0f4;
 }
 
-.admin-layout.is-dark [class~="text-[#1e3006]"] {
-  color: #eef0f4;
-}
-
-.admin-layout.is-dark [class~="text-brand-dark"] {
-  color: #8da65c;
-}
-
 .admin-layout.is-dark [class~="text-[#6b7080]"] {
   color: #a1a7b3;
 }
@@ -69,60 +61,6 @@ body:has(.admin-layout) {
 
 .admin-layout.is-dark [class~="hover:bg-[#f1f3f7]"]:hover {
   background-color: #2a2f39;
-}
-
-.admin-layout table {
-  border-collapse: collapse;
-}
-
-.admin-layout table thead th {
-  padding: 11px 14px;
-  border-bottom: 1px solid #e4e7ed;
-  background-color: #f1f3f7;
-  color: #6b7080;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.admin-layout table thead th:first-child {
-  border-top-left-radius: 10px;
-}
-
-.admin-layout table thead th:last-child {
-  border-top-right-radius: 10px;
-}
-
-.admin-layout table tbody td {
-  padding: 12px 14px;
-  border-bottom: 1px solid #e4e7ed;
-  vertical-align: middle;
-}
-
-.admin-layout table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.admin-layout.is-dark table thead th {
-  border-bottom-color: #2a2f39;
-  background-color: #232833;
-  color: #a1a7b3;
-}
-
-.admin-layout.is-dark table tbody td {
-  border-bottom-color: #2a2f39;
-}
-
-.admin-table-pagination {
-  border-top: 1px solid #e4e7ed;
-  background-color: #f1f3f7;
-}
-
-.admin-layout.is-dark .admin-table-pagination {
-  border-top-color: #2a2f39;
-  background-color: #232833;
 }
 
 .admin-dashboard {
@@ -293,4 +231,61 @@ body:has(.admin-layout) {
 .admin-layout.is-dark textarea,
 .admin-layout.is-dark select {
   color-scheme: dark;
+}
+
+/* Sky shared by every admin page, same as the vocabulary dashboard; clouds stay put while the page scrolls. */
+.admin-layout .admin-sky-page {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(#78b8e9, #c2e3f7);
+}
+
+/* Dialogs rendered inside a page must also cover the sidebar. */
+.admin-layout .admin-sky-page:has(.admin-management .fixed.inset-0) { z-index: 300; }
+
+.admin-layout.is-dark .admin-sky-page {
+  background: #0e1014;
+}
+
+.admin-layout .admin-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.admin-layout.is-dark .admin-sky {
+  display: none;
+}
+
+.admin-layout .admin-sky > span {
+  position: absolute;
+  width: clamp(120px, 14vw, 230px);
+  aspect-ratio: 2 / 1;
+  opacity: .8;
+  filter: blur(3px);
+  background:
+    radial-gradient(ellipse 28% 25% at 28% 65%, #fff 0%, #ffffffb3 45%, transparent 100%),
+    radial-gradient(ellipse 24% 38% at 46% 43%, #fff 0%, #ffffffb3 45%, transparent 100%),
+    radial-gradient(ellipse 22% 30% at 65% 54%, #fff 0%, #ffffffb3 45%, transparent 100%),
+    radial-gradient(ellipse 22% 22% at 78% 68%, #fff 0%, transparent 100%),
+    radial-gradient(ellipse 42% 22% at 50% 72%, #fff 0%, transparent 100%);
+  animation: admin-cloud-float 4.5s ease-in-out infinite alternate;
+}
+
+.admin-layout .admin-sky > span:nth-child(1) { left: 7%; top: 1%; animation-delay: -1.5s; }
+.admin-layout .admin-sky > span:nth-child(2) { left: 41%; top: -2%; width: clamp(100px, 10vw, 170px); animation-duration: 6s; animation-delay: -3.5s; }
+.admin-layout .admin-sky > span:nth-child(3) { right: 12%; top: 3%; animation-duration: 5.5s; animation-delay: -2.5s; }
+.admin-layout .admin-sky > span:nth-child(4) { left: -3%; top: 55%; animation-duration: 7s; animation-delay: -4.5s; }
+.admin-layout .admin-sky > span:nth-child(5) { right: -3%; top: 73%; animation-duration: 5s; animation-delay: -2s; }
+.admin-layout .admin-sky > span:nth-child(6) { left: 46%; bottom: 1%; animation-duration: 6.5s; animation-delay: -4s; }
+
+@keyframes admin-cloud-float {
+  from { transform: translate3d(-60px, 0, 0); }
+  to { transform: translate3d(60px, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-layout .admin-sky > span { animation: none; }
 }

@@ -17,9 +17,9 @@ import {
 } from "../../../services/adminApi";
 
 const statusLabels = { DRAFT: "Bản nháp", PUBLISHED: "Công khai", HIDDEN: "Đã ẩn" };
-const inputClass = "min-h-10 w-full rounded-[10px] border border-[#e4e7ed]/100 bg-white/100 px-3 py-2 text-xs text-[#1b1d22] placeholder:text-[#9aa0ad] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed disabled:bg-[#f1f3f7] disabled:text-[#8a909c] [.is-dark_&]:[color-scheme:dark] [.is-dark_&]:border-[#3a4150] [.is-dark_&]:bg-[#14171d] [.is-dark_&]:placeholder:text-[#6b7280] [.is-dark_&]:disabled:bg-[#111419] [.is-dark_&]:disabled:text-[#6b7280]";
-const buttonClass = "inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-[#e4e7ed]/100 bg-white/100 px-3 py-2 text-xs font-bold text-[#1b1d22] shadow-sm transition-colors hover:border-[#cfd6e6] hover:bg-[#f1f3f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed disabled:opacity-55 [.is-dark_&]:border-[#4d566b] [.is-dark_&]:bg-[#2e3545] [.is-dark_&]:hover:border-[#66718a] [.is-dark_&]:hover:bg-[#3a4256]";
-const primaryButtonClass = "inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-[#4d63ad] bg-[#4d63ad] px-4 py-2 text-xs font-extrabold text-white shadow-sm transition-colors hover:border-[#3f5399] hover:bg-[#3f5399] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5268b8] disabled:cursor-not-allowed disabled:opacity-55";
+const inputClass = "admin-field";
+const buttonClass = "admin-button";
+const primaryButtonClass = "admin-button is-primary";
 const modalScrollbarClass = "[scrollbar-width:thin] [scrollbar-color:#8a94a5_transparent] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#8a94a5] [&::-webkit-scrollbar-thumb:hover]:bg-[#667085]";
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" });
 
@@ -38,14 +38,14 @@ function truncatePreview(text, maxLength = 180) {
 function ScoreBadge({ score }) {
   if (score === null || score === undefined) {
     return (
-      <span className="inline-flex items-center rounded-full bg-[#f1f3f7] px-2.5 py-1 text-[11px] font-black text-[#6b7080] [.is-dark_&]:bg-[#262b36]">
+      <span className="admin-badge">
         Chưa chấm
       </span>
     );
   }
   const passed = score >= 50;
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-black ${passed ? "bg-[#e7f7ee] text-[#188452] [.is-dark_&]:bg-[#133826] [.is-dark_&]:text-[#6ee7b7]" : "bg-[#fff3d8] text-[#a76a00] [.is-dark_&]:bg-[#3b2a10] [.is-dark_&]:text-[#fcd34d]"}`}>
+    <span className={`admin-badge ${passed ? "admin-badge-green" : "admin-badge-amber"}`}>
       {score}/100
     </span>
   );
@@ -54,7 +54,7 @@ function ScoreBadge({ score }) {
 function StatusSelect({ value, onChange, disabled = false }) {
   return (
     <select
-      className={`${inputClass} w-auto py-1 text-[11px]`}
+      className="rounded-[13px] border px-3.5 font-bold"
       value={value}
       disabled={disabled}
       aria-label="Trạng thái bài dịch"
@@ -70,7 +70,7 @@ function StatusSelect({ value, onChange, disabled = false }) {
 function Notice({ error, notice, onRetry, onClose }) {
   if (!error && !notice) return null;
   return error ? (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-4 py-3 text-xs text-[#a63240] [.is-dark_&]:border-[#6b2630] [.is-dark_&]:bg-[#2e161b] [.is-dark_&]:text-[#fda4af]" role="alert"><Toast message={error} type="error" />
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-4 py-3 text-[15px] text-[#a63240] [.is-dark_&]:border-[#6b2630] [.is-dark_&]:bg-[#2e161b] [.is-dark_&]:text-[#fda4af]" role="alert"><Toast message={error} type="error" />
       <span>{error}</span>
       {onRetry && <button className={buttonClass} type="button" onClick={onRetry}><RefreshCw size={14} />Thử lại</button>}
     </div>
@@ -114,24 +114,24 @@ function ParentForm({ value, saving, error, onChange, onClose, onSave }) {
   const update = (field, fieldValue) => onChange((current) => ({ ...current, [field]: fieldValue }));
   return (
     <ModalOverlay onClose={onClose}>
-      {(requestClose) => <form data-modal-panel className={`max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#e4e7ed] bg-white shadow-2xl ${modalScrollbarClass}`} onSubmit={onSave}>
+      {(requestClose) => <form data-modal-panel className={`max-h-[92vh] w-full max-w-xl overflow-y-auto admin-dialog is-split shadow-2xl ${modalScrollbarClass}`} onSubmit={onSave}>
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[#e4e7ed] bg-[#f1f3f7] px-5 py-4">
           <h2 className="m-0 text-lg font-black text-[#1b1d22]">{value.id ? "Chỉnh sửa nhóm bài dịch" : "Thêm nhóm bài dịch"}</h2>
-          <button type="button" className={`${buttonClass} w-10 p-0`} aria-label="Đóng" onClick={requestClose}><X size={16} /></button>
+          <button type="button" className="admin-button is-icon" aria-label="Đóng" onClick={requestClose}><X size={16} /></button>
         </div>
         <div className="grid gap-4 px-5 py-5">
         {error && <Toast message={error} type="error" />}
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1 text-xs font-bold text-[#6b7080] sm:col-span-2">Tên nhóm
+          <label className="grid gap-1 text-[15px] font-bold text-[#6b7080] sm:col-span-2">Tên nhóm
             <input className={inputClass} value={value.title} maxLength={255} required onChange={(event) => update("title", event.target.value)} />
           </label>
-          <label className="grid gap-1 text-xs font-bold text-[#6b7080]">Cấp độ
+          <label className="grid gap-1 text-[15px] font-bold text-[#6b7080]">Cấp độ
             <input className={inputClass} value={value.level} maxLength={2} placeholder="Ví dụ: 1" onChange={(event) => update("level", event.target.value)} />
           </label>
-          <label className="grid gap-1 text-xs font-bold text-[#6b7080]">Thứ tự hiển thị
+          <label className="grid gap-1 text-[15px] font-bold text-[#6b7080]">Thứ tự hiển thị
             <input className={inputClass} type="number" min="0" value={value.displayOrder} onChange={(event) => update("displayOrder", event.target.value)} />
           </label>
-          <label className="grid gap-1 text-xs font-bold text-[#6b7080] sm:col-span-2">Trạng thái
+          <label className="grid gap-1 text-[15px] font-bold text-[#6b7080] sm:col-span-2">Trạng thái
             <StatusSelect value={value.status} onChange={(status) => update("status", status)} />
           </label>
         </div>
@@ -164,32 +164,32 @@ function ExerciseForm({ value, saving, error, onChange, onClose, onSave }) {
 
   return (
     <ModalOverlay onClose={onClose}>
-      {(requestClose) => <form data-modal-panel className={`max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-[#e4e7ed] bg-white shadow-2xl ${modalScrollbarClass}`} onSubmit={onSave}>
+      {(requestClose) => <form data-modal-panel className={`max-h-[92vh] w-full max-w-4xl overflow-y-auto admin-dialog is-split shadow-2xl ${modalScrollbarClass}`} onSubmit={onSave}>
         <div className="sticky top-0 z-10 mb-4 flex items-center justify-between gap-3 border-b border-[#e4e7ed] bg-[#f1f3f7] px-5 py-4">
           <div>
             <h2 className="m-0 text-lg font-black text-[#1b1d22]">{value.id ? "Chỉnh sửa bài dịch" : "Thêm bài dịch"}</h2>
-            <p className="mb-0 mt-1 text-xs text-[#6b7080]">Nhóm: {value.parentTitle}</p>
+            <p className="mb-0 mt-1 text-[15px] text-[#6b7080]">Nhóm: {value.parentTitle}</p>
           </div>
-          <button type="button" className={`${buttonClass} w-10 p-0`} aria-label="Đóng" onClick={requestClose}><X size={16} /></button>
+          <button type="button" className="admin-button is-icon" aria-label="Đóng" onClick={requestClose}><X size={16} /></button>
         </div>
         <div className="grid gap-4 px-5 pb-5">
         {error && <Toast message={error} type="error" />}
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1 text-xs font-bold text-[#6b7080] sm:col-span-2">Tiêu đề bài tập
+          <label className="grid gap-1 text-[15px] font-bold text-[#6b7080] sm:col-span-2">Tiêu đề bài tập
             <input className={inputClass} value={value.title} maxLength={255} required onChange={(event) => update("title", event.target.value)} />
           </label>
-          <label className="grid gap-1 text-xs font-bold text-[#6b7080]">Cấp độ
+          <label className="grid gap-1 text-[15px] font-bold text-[#6b7080]">Cấp độ
             <input className={inputClass} value={value.level} maxLength={2} placeholder="Không bắt buộc" onChange={(event) => update("level", event.target.value)} />
           </label>
-          <label className="grid gap-1 text-xs font-bold text-[#6b7080]">Thứ tự hiển thị
+          <label className="grid gap-1 text-[15px] font-bold text-[#6b7080]">Thứ tự hiển thị
             <input className={inputClass} type="number" min="0" value={value.displayOrder} onChange={(event) => update("displayOrder", event.target.value)} />
           </label>
-          <label className="grid gap-1 text-xs font-bold text-[#6b7080] sm:col-span-2">Trạng thái
+          <label className="grid gap-1 text-[15px] font-bold text-[#6b7080] sm:col-span-2">Trạng thái
             <StatusSelect value={value.status} onChange={(status) => update("status", status)} />
           </label>
         </div>
         <div className="flex items-center justify-between gap-3">
-          <h3 className="m-0 text-sm font-black text-[#1b1d22]">Câu dịch ({value.contents.length})</h3>
+          <h3 className="m-0 text-base font-black text-[#1b1d22]">Câu dịch ({value.contents.length})</h3>
           <button type="button" className={buttonClass} onClick={addContent}><Plus size={14} />Thêm câu</button>
         </div>
         <div className="mt-3 grid gap-3">
@@ -199,26 +199,26 @@ function ExerciseForm({ value, saving, error, onChange, onClose, onSave }) {
                           .map(({ content, index }) => (
             <section className="rounded-xl border border-[#e4e7ed] bg-[#f1f3f7] p-3" key={content.id || `new-${index}`}>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <strong className="text-xs text-[#1b1d22]">Câu {index + 1}</strong>
+                <strong className="text-[15px] text-[#1b1d22]">Câu {index + 1}</strong>
                 <div className="flex items-center gap-2">
                   <StatusSelect value={content.status} onChange={(status) => updateContent(index, "status", status)} />
-                          <label className="flex items-center gap-2 text-[11px] font-bold text-[#6b7080] whitespace-nowrap shrink-0">Thứ tự
+                          <label className="flex items-center gap-2 text-[14px] font-bold text-[#6b7080] whitespace-nowrap shrink-0">Thứ tự
                     <input className={`${inputClass} min-h-8 w-20 py-1`} type="number" min="0" value={content.displayOrder} onChange={(event) => updateContent(index, "displayOrder", event.target.value)} />
                   </label>
                   <button type="button" className={buttonClass} aria-label={`Xóa câu ${index + 1}`} onClick={() => removeContent(index)}><Trash2 size={14} /></button>
                 </div>
               </div>
               <div className="grid gap-3 md:grid-cols-2">
-                <label className="grid gap-1 text-xs font-bold text-[#6b7080]">Câu tiếng Việt
+                <label className="grid gap-1 text-[15px] font-bold text-[#6b7080]">Câu tiếng Việt
                   <textarea className={`${inputClass} min-h-24 resize-y`} value={content.vietnameseText} required onChange={(event) => updateContent(index, "vietnameseText", event.target.value)} />
                 </label>
-                <label className="grid gap-1 text-xs font-bold text-[#6b7080]">Bản dịch tham khảo
+                <label className="grid gap-1 text-[15px] font-bold text-[#6b7080]">Bản dịch tham khảo
                   <textarea className={`${inputClass} min-h-24 resize-y`} value={content.answer} required onChange={(event) => updateContent(index, "answer", event.target.value)} />
                 </label>
               </div>
             </section>
           ))}
-          {value.contents.length === 0 && <p className="rounded-xl bg-[#f1f3f7] p-4 text-center text-xs text-[#6b7080]">Thêm ít nhất một câu để lưu bài tập.</p>}
+          {value.contents.length === 0 && <p className="rounded-xl bg-[#f1f3f7] p-4 text-center text-[15px] text-[#6b7080]">Thêm ít nhất một câu để lưu bài tập.</p>}
         </div>
         </div>
         <div className="sticky bottom-0 flex justify-end gap-2 border-t border-[#e4e7ed] bg-[#f1f3f7] px-5 py-4">
@@ -329,7 +329,7 @@ function SubmissionDetailModal({ submission, onClose, onSaved }) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="submission-modal-title"
-          className={`flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#e4e7ed] bg-white shadow-2xl ${modalScrollbarClass}`}
+          className={`flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden admin-dialog is-split shadow-2xl ${modalScrollbarClass}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4e7ed] bg-[#f1f3f7] px-5 py-4">
             <div className="min-w-0">
@@ -339,7 +339,7 @@ function SubmissionDetailModal({ submission, onClose, onSaved }) {
                 </h2>
                 <ScoreBadge score={submission.score} />
               </div>
-              <p className="mb-0 mt-1 truncate text-xs text-[#6b7080]">
+              <p className="mb-0 mt-1 truncate text-[15px] text-[#6b7080]">
                 {submission.studentName} ({submission.username}) · User ID #{submission.userId} · {submission.email}
               </p>
             </div>
@@ -348,19 +348,19 @@ function SubmissionDetailModal({ submission, onClose, onSaved }) {
                 <button
                   type="button"
                   onClick={() => { setEditing(false); setSaveError(""); }}
-                  className={`cursor-pointer rounded-[8px] px-3 py-1.5 text-[11px] font-extrabold transition-colors ${!editing ? "bg-[#4d63ad] text-white" : "text-[#6b7080] hover:text-[#1b1d22]"}`}
+                  className={`cursor-pointer rounded-[8px] px-3 py-1.5 text-[14px] font-extrabold transition-colors ${!editing ? "bg-[#4f7cf7] text-white" : "text-[#6b7080] hover:text-[#1b1d22]"}`}
                 >
                   <span className="inline-flex items-center gap-1.5"><Eye size={13} />Xem kết quả</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => { setDraft(createDraftFromSubmission(submission)); setEditing(true); setSaveError(""); }}
-                  className={`cursor-pointer rounded-[8px] px-3 py-1.5 text-[11px] font-extrabold transition-colors ${editing ? "bg-[#4d63ad] text-white" : "text-[#6b7080] hover:text-[#1b1d22]"}`}
+                  className={`cursor-pointer rounded-[8px] px-3 py-1.5 text-[14px] font-extrabold transition-colors ${editing ? "bg-[#4f7cf7] text-white" : "text-[#6b7080] hover:text-[#1b1d22]"}`}
                 >
                   <span className="inline-flex items-center gap-1.5"><Pencil size={13} />Chỉnh sửa</span>
                 </button>
               </div>
-              <button type="button" className={`${buttonClass} w-10 p-0`} aria-label="Đóng" onClick={requestClose}>
+              <button type="button" className="admin-button is-icon" aria-label="Đóng" onClick={requestClose}>
                 <X size={16} />
               </button>
             </div>
@@ -368,37 +368,37 @@ function SubmissionDetailModal({ submission, onClose, onSaved }) {
 
           <div className={`flex-1 overflow-y-auto px-5 py-5 ${modalScrollbarClass}`}>
             <div className="mb-4 rounded-xl border border-[#e4e7ed] bg-[#f1f3f7] p-4">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6b7080]">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[15px] text-[#6b7080]">
                 <span className="font-bold text-[#1b1d22]">
                   {submission.parentTitle ? `${submission.parentTitle} / ` : ""}{submission.exerciseTitle}
                   {submission.contentId != null && (
-                    <span className="ml-2 rounded bg-white px-1.5 py-0.5 text-[10px] font-extrabold text-[#6b7080]">
+                    <span className="ml-2 rounded bg-white px-1.5 py-0.5 text-[13px] font-extrabold text-[#6b7080]">
                       Content #{submission.contentId}
                     </span>
                   )}
                 </span>
-                <time dateTime={submission.createdAt} className="text-[11px]">{formatDateSafe(submission.createdAt)}</time>
+                <time dateTime={submission.createdAt} className="text-[14px]">{formatDateSafe(submission.createdAt)}</time>
               </div>
               <div className="grid gap-3 md:grid-cols-2">
                 <div className="rounded-lg border border-[#e4e7ed] bg-white p-3">
-                  <p className="mb-1 mt-0 text-[11px] font-bold uppercase tracking-wide text-[#6b7080]">Câu tiếng Việt</p>
-                  <p className="m-0 whitespace-pre-wrap text-xs leading-5 text-[#1b1d22]">{submission.vietnameseText || "Câu hỏi không còn khả dụng."}</p>
+                  <p className="mb-1 mt-0 text-[14px] font-bold uppercase tracking-wide text-[#6b7080]">Câu tiếng Việt</p>
+                  <p className="m-0 whitespace-pre-wrap text-[15px] leading-5 text-[#1b1d22]">{submission.vietnameseText || "Câu hỏi không còn khả dụng."}</p>
                 </div>
                 <div className="rounded-lg border border-[#e4e7ed] bg-white p-3">
-                  <p className="mb-1 mt-0 text-[11px] font-bold uppercase tracking-wide text-[#6b7080]">Bản dịch tham khảo</p>
-                  <p className="m-0 whitespace-pre-wrap text-xs leading-5 text-[#1b1d22]">{submission.referenceAnswer || "Không còn dữ liệu tham khảo."}</p>
+                  <p className="mb-1 mt-0 text-[14px] font-bold uppercase tracking-wide text-[#6b7080]">Bản dịch tham khảo</p>
+                  <p className="m-0 whitespace-pre-wrap text-[15px] leading-5 text-[#1b1d22]">{submission.referenceAnswer || "Không còn dữ liệu tham khảo."}</p>
                 </div>
               </div>
             </div>
 
             <div className="mb-4 rounded-xl border border-[#e4e7ed] bg-white p-4">
-              <p className="mb-1.5 mt-0 text-[11px] font-bold uppercase tracking-wide text-[#6b7080]">Bài làm của học viên</p>
-              <p className="m-0 whitespace-pre-wrap text-sm leading-6 text-[#1b1d22]">{submission.userResponse}</p>
+              <p className="mb-1.5 mt-0 text-[14px] font-bold uppercase tracking-wide text-[#6b7080]">Bài làm của học viên</p>
+              <p className="m-0 whitespace-pre-wrap text-base leading-6 text-[#1b1d22]">{submission.userResponse}</p>
             </div>
 
             {!editing ? (
               <div className="grid gap-4 transition-opacity duration-200 motion-reduce:transition-none">
-                <div className={`rounded-2xl border p-4 text-sm transition-colors duration-200 ${resultCardClass}`}>
+                <div className={`rounded-2xl border p-4 text-base transition-colors duration-200 ${resultCardClass}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="m-0 font-extrabold">
                       {isUngraded ? "Bài nộp chưa có điểm" : isPassed ? "Đạt yêu cầu" : "Cần cải thiện"}
@@ -408,7 +408,7 @@ function SubmissionDetailModal({ submission, onClose, onSaved }) {
                   {submission.feedback ? (
                     <p className="mb-0 mt-2 leading-relaxed">{submission.feedback}</p>
                   ) : (
-                    <p className="mb-0 mt-2 text-xs italic opacity-75">Chưa có nhận xét tổng quan.</p>
+                    <p className="mb-0 mt-2 text-[15px] italic opacity-75">Chưa có nhận xét tổng quan.</p>
                   )}
                   {submission.issues?.length > 0 && (
                     <ul className="mb-0 mt-3 list-none space-y-2 p-0">
@@ -416,7 +416,7 @@ function SubmissionDetailModal({ submission, onClose, onSaved }) {
                         <li key={`${issueIndex}-${issue.originalText}`} className="rounded-xl border border-[#e4e7ed] bg-white p-3 text-[#1b1d22] shadow-xs">
                           <p className="m-0"><span className="font-bold">Bạn viết:</span> {issue.originalText || "—"}</p>
                           <p className="mb-0 mt-1"><span className="font-bold">Gợi ý sửa:</span> {issue.correction || "—"}</p>
-                          {issue.explanation && <p className="mb-0 mt-1 text-xs leading-relaxed text-[#6b7080]">{issue.explanation}</p>}
+                          {issue.explanation && <p className="mb-0 mt-1 text-[15px] leading-relaxed text-[#6b7080]">{issue.explanation}</p>}
                         </li>
                       ))}
                     </ul>
@@ -435,7 +435,7 @@ function SubmissionDetailModal({ submission, onClose, onSaved }) {
                   <Toast message={saveError} type="error" />
                 )}
                 <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
-                  <label className="grid gap-1 text-xs font-bold text-[#6b7080]">
+                  <label className="grid gap-1 text-[15px] font-bold text-[#6b7080]">
                     Điểm (0–100)
                     <input
                       className={inputClass}
@@ -458,7 +458,7 @@ function SubmissionDetailModal({ submission, onClose, onSaved }) {
                   </div>
                 </div>
 
-                <label className="grid gap-1 text-xs font-bold text-[#6b7080]">
+                <label className="grid gap-1 text-[15px] font-bold text-[#6b7080]">
                   Nhận xét tổng quan (feedback)
                   <textarea
                     className={`${inputClass} min-h-24 resize-y`}
@@ -470,19 +470,19 @@ function SubmissionDetailModal({ submission, onClose, onSaved }) {
 
                 <div className="rounded-xl border border-[#e4e7ed] bg-[#f1f3f7] p-3">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="text-xs font-black text-[#1b1d22]">Danh sách lỗi &amp; gợi ý sửa ({draft.issues.length})</span>
+                    <span className="text-[15px] font-black text-[#1b1d22]">Danh sách lỗi &amp; gợi ý sửa ({draft.issues.length})</span>
                     <button type="button" className={buttonClass} onClick={addIssue}>
                       <Plus size={14} />Thêm lỗi
                     </button>
                   </div>
                   {draft.issues.length === 0 ? (
-                    <p className="m-0 py-3 text-center text-xs text-[#6b7080]">Chưa có mục lỗi nào.</p>
+                    <p className="m-0 py-3 text-center text-[15px] text-[#6b7080]">Chưa có mục lỗi nào.</p>
                   ) : (
                     <div className="grid gap-2.5">
                       {draft.issues.map((issue, index) => (
                         <div key={index} className="grid gap-2 rounded-xl border border-[#e4e7ed] bg-white p-3">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-extrabold text-[#1b1d22]">Lỗi #{index + 1}</span>
+                            <span className="text-[14px] font-extrabold text-[#1b1d22]">Lỗi #{index + 1}</span>
                             <button
                               type="button"
                               className={buttonClass}
@@ -493,7 +493,7 @@ function SubmissionDetailModal({ submission, onClose, onSaved }) {
                             </button>
                           </div>
                           <div className="grid gap-2 sm:grid-cols-2">
-                            <label className="grid gap-1 text-[11px] font-bold text-[#6b7080]">
+                            <label className="grid gap-1 text-[14px] font-bold text-[#6b7080]">
                               Bạn viết (originalText)
                               <input
                                 className={inputClass}
@@ -501,7 +501,7 @@ function SubmissionDetailModal({ submission, onClose, onSaved }) {
                                 onChange={(event) => updateIssue(index, "originalText", event.target.value)}
                               />
                             </label>
-                            <label className="grid gap-1 text-[11px] font-bold text-[#6b7080]">
+                            <label className="grid gap-1 text-[14px] font-bold text-[#6b7080]">
                               Gợi ý sửa (correction)
                               <input
                                 className={inputClass}
@@ -510,7 +510,7 @@ function SubmissionDetailModal({ submission, onClose, onSaved }) {
                               />
                             </label>
                           </div>
-                          <label className="grid gap-1 text-[11px] font-bold text-[#6b7080]">
+                          <label className="grid gap-1 text-[14px] font-bold text-[#6b7080]">
                             Giải thích (explanation)
                             <textarea
                               className={`${inputClass} min-h-16 resize-y`}
@@ -524,7 +524,7 @@ function SubmissionDetailModal({ submission, onClose, onSaved }) {
                   )}
                 </div>
 
-                <label className="grid gap-1 text-xs font-bold text-[#6b7080]">
+                <label className="grid gap-1 text-[15px] font-bold text-[#6b7080]">
                   Bản dịch gợi ý (improvedVersion)
                   <textarea
                     className={`${inputClass} min-h-20 resize-y`}
@@ -695,22 +695,20 @@ function TranslationSubmissionsTab({ parents, filterRequest }) {
 
   return (
     <div>
-      <div className="mb-4 rounded-2xl border border-[#e4e7ed] bg-white p-3 shadow-sm">
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6b7080]" size={15} />
+      <div className="my-7">
+        <div className="admin-list-filters m-0!">
+          <label>
+            <Search size={15} />
             <input
-              className={`${inputClass} pl-9`}
               value={userSearch}
               placeholder="Học viên: tên, email hoặc ID..."
               aria-label="Tìm theo học viên (tên, email hoặc ID)"
               onChange={(event) => updateFilter(setUserSearch, event.target.value)}
             />
           </label>
-          <label className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6b7080]" size={15} />
+          <label>
+            <Search size={15} />
             <input
-              className={`${inputClass} pl-9`}
               value={responseSearch}
               placeholder="Tìm trong bài làm (user_response)..."
               aria-label="Tìm nội dung trong bài làm"
@@ -718,7 +716,6 @@ function TranslationSubmissionsTab({ parents, filterRequest }) {
             />
           </label>
           <select
-            className={inputClass}
             value={exerciseId}
             aria-label="Lọc theo bài dịch"
             onChange={(event) => updateFilter(setExerciseId, event.target.value)}
@@ -733,7 +730,7 @@ function TranslationSubmissionsTab({ parents, filterRequest }) {
             ))}
           </select>
           <input
-            className={inputClass}
+            className="w-40"
             type="number"
             min="1"
             value={contentId}
@@ -741,11 +738,8 @@ function TranslationSubmissionsTab({ parents, filterRequest }) {
             aria-label="Lọc theo content_id"
             onChange={(event) => updateFilter(setContentId, event.target.value)}
           />
-        </div>
 
-        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(160px,1fr)_110px_110px_150px_150px_auto]">
           <select
-            className={inputClass}
             value={gradingStatus}
             aria-label="Trạng thái chấm điểm"
             onChange={(event) => {
@@ -763,7 +757,6 @@ function TranslationSubmissionsTab({ parents, filterRequest }) {
             <option value="ungraded">Chưa chấm (Score NULL)</option>
           </select>
           <input
-            className={inputClass}
             type="number"
             min="0"
             max="100"
@@ -774,7 +767,6 @@ function TranslationSubmissionsTab({ parents, filterRequest }) {
             onChange={(event) => updateFilter(setMinScore, event.target.value)}
           />
           <input
-            className={inputClass}
             type="number"
             min="0"
             max="100"
@@ -785,7 +777,6 @@ function TranslationSubmissionsTab({ parents, filterRequest }) {
             onChange={(event) => updateFilter(setMaxScore, event.target.value)}
           />
           <input
-            className={inputClass}
             type="date"
             value={fromDate}
             aria-label="Từ ngày tạo"
@@ -793,14 +784,13 @@ function TranslationSubmissionsTab({ parents, filterRequest }) {
             onChange={(event) => updateFilter(setFromDate, event.target.value)}
           />
           <input
-            className={inputClass}
             type="date"
             value={toDate}
             aria-label="Đến ngày tạo"
             title="Đến ngày"
             onChange={(event) => updateFilter(setToDate, event.target.value)}
           />
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             {hasActiveFilters && (
               <button type="button" className={buttonClass} onClick={resetFilters}>
                 <RotateCcw size={14} />Xóa lọc
@@ -816,32 +806,32 @@ function TranslationSubmissionsTab({ parents, filterRequest }) {
       <Notice error={error} notice={notice} onRetry={() => setRefreshVersion((value) => value + 1)} onClose={() => setNotice("")} />
 
       {pageData === null && loading ? (
-        <p className="py-10 text-center text-xs text-[#6b7080]" role="status">Đang tải bài nộp...</p>
+        <p className="admin-detail-card admin-list-empty" role="status">Đang tải bài nộp...</p>
       ) : pageData?.items?.length ? (
         <div className="grid gap-3">
           {pageData.items.map((item) => (
             <article
               key={item.attemptId}
-              className="rounded-xl border border-[#e4e7ed] bg-white p-4 shadow-sm transition-[border-color,box-shadow] duration-200 hover:border-[#cfd6e6] hover:shadow-md motion-reduce:transition-none [.is-dark_&]:hover:border-[#3e4656]"
+              className="admin-detail-card"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="m-0 text-sm font-extrabold text-[#1b1d22]">
+                    <h3 className="m-0 text-xl font-extrabold text-[#1b1d22]">
                       {item.studentName} <span className="font-normal text-[#6b7080]">({item.username})</span>
                     </h3>
-                    <span className="rounded bg-[#f1f3f7] px-1.5 py-0.5 text-[10px] font-bold text-[#6b7080] [.is-dark_&]:bg-[#262b36]">
+                    <span className="rounded bg-[#f1f3f7] px-1.5 py-0.5 text-[13px] font-bold text-[#6b7080] [.is-dark_&]:bg-[#262b36]">
                       ID #{item.userId}
                     </span>
                   </div>
-                  <p className="mb-0 mt-1 text-xs text-[#6b7080]">
+                  <p className="mb-0 mt-1 text-[15px] text-[#6b7080]">
                     {item.email} · <span className="font-semibold text-[#1b1d22]">{item.parentTitle ? `${item.parentTitle} / ` : ""}{item.exerciseTitle}</span>
-                    {item.contentId != null && <span className="ml-1.5 text-[11px] text-[#6b7080]">(Content #{item.contentId})</span>}
+                    {item.contentId != null && <span className="ml-1.5 text-[14px] text-[#6b7080]">(Content #{item.contentId})</span>}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <ScoreBadge score={item.score} />
-                  <time dateTime={item.createdAt} className="text-[11px] text-[#6b7080]">{formatDateSafe(item.createdAt)}</time>
+                  <time dateTime={item.createdAt} className="text-[14px] text-[#6b7080]">{formatDateSafe(item.createdAt)}</time>
                   <button
                     type="button"
                     className={buttonClass}
@@ -852,8 +842,8 @@ function TranslationSubmissionsTab({ parents, filterRequest }) {
                 </div>
               </div>
               <div className="mt-3 rounded-lg bg-[#f1f3f7] p-3">
-                <p className="mb-1 mt-0 text-[11px] font-bold uppercase tracking-wide text-[#6b7080]">Bài làm của học viên</p>
-                <p className="m-0 line-clamp-2 whitespace-pre-wrap text-xs leading-5 text-[#1b1d22]">
+                <p className="mb-1 mt-0 text-[14px] font-bold uppercase tracking-wide text-[#6b7080]">Bài làm của học viên</p>
+                <p className="m-0 line-clamp-2 whitespace-pre-wrap text-[15px] leading-5 text-[#1b1d22]">
                   {truncatePreview(item.userResponse)}
                 </p>
               </div>
@@ -861,14 +851,14 @@ function TranslationSubmissionsTab({ parents, filterRequest }) {
           ))}
         </div>
       ) : (
-        <p className="rounded-xl border border-dashed border-[#e4e7ed] p-10 text-center text-xs text-[#6b7080]">
+        <p className="admin-detail-card admin-list-empty">
           Chưa có bài nộp phù hợp.
         </p>
       )}
 
       {pageData && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs text-[#6b7080]">Tổng {pageData.totalCount || 0} bài nộp · Trang {page} / {pageCount}</span>
+          <span className="admin-page-note m-0!">Tổng {pageData.totalCount || 0} bài nộp · Trang {page} / {pageCount}</span>
           <div className="flex gap-2">
             <button className={buttonClass} type="button" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}>Trước</button>
             <button className={buttonClass} type="button" disabled={page >= pageCount || loading} onClick={() => setPage(page + 1)}>Tiếp</button>
@@ -1100,24 +1090,23 @@ export default function AdminTranslationPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1440px]">
+    <div>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <AdminPageTitle title="Quản lý Translation" />
-          <p className="mb-0 mt-1 text-xs text-[#6b7080]">Quản lý nhóm, bài tập dịch, nội dung và bài nộp của học viên.</p>
+          <p className="mb-0 mt-1 text-[15px] text-[#6b7080]">Quản lý nhóm, bài tập dịch, nội dung và bài nộp của học viên.</p>
         </div>
         {activeTab === "manage" && (
           <button type="button" className={buttonClass} onClick={refresh}><RefreshCw size={14} />Làm mới</button>
         )}
       </div>
-      <div className="mb-4 flex flex-wrap gap-2 border-b border-[#e4e7ed]" role="tablist" aria-label="Quản lý Translation">
+      <div className="admin-section-nav" role="tablist" aria-label="Quản lý Translation">
         <button
           id="translation-tab-manage"
           type="button"
           role="tab"
           aria-selected={activeTab === "manage"}
           aria-controls="translation-panel-manage"
-          className={`inline-flex cursor-pointer items-center gap-2 border-b-2 px-4 py-3 text-xs font-extrabold transition-colors ${activeTab === "manage" ? "border-[#4f7cf7] text-[#1b1d22]" : "border-transparent text-[#6b7080] hover:text-[#1b1d22]"}`}
           onClick={() => setActiveTab("manage")}
         >
           <Languages size={16} />Quản lý bài tập
@@ -1128,7 +1117,6 @@ export default function AdminTranslationPage() {
           role="tab"
           aria-selected={activeTab === "submissions"}
           aria-controls="translation-panel-submissions"
-          className={`inline-flex cursor-pointer items-center gap-2 border-b-2 px-4 py-3 text-xs font-extrabold transition-colors ${activeTab === "submissions" ? "border-[#4f7cf7] text-[#1b1d22]" : "border-transparent text-[#6b7080] hover:text-[#1b1d22]"}`}
           onClick={() => { setHasOpenedSubmissions(true); setActiveTab("submissions"); }}
         >
           <ClipboardList size={16} />Bài nộp học viên
@@ -1136,16 +1124,16 @@ export default function AdminTranslationPage() {
       </div>
       <section id="translation-panel-manage" role="tabpanel" aria-labelledby="translation-tab-manage" hidden={activeTab !== "manage"}>
           <Notice error={error} notice={notice} onRetry={refresh} onClose={() => setNotice("")} />
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <label className="relative min-w-[240px] flex-1 sm:max-w-md"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6b7080]" size={16} />
-              <input className={`${inputClass} pl-10`} value={search} placeholder="Tìm nhóm hoặc bài tập..." aria-label="Tìm nhóm hoặc bài dịch" onChange={(event) => { setError(""); setSearch(event.target.value); }} />
+          <div className="admin-list-filters">
+            <label><Search size={16} />
+              <input value={search} placeholder="Tìm nhóm hoặc bài tập..." aria-label="Tìm nhóm hoặc bài dịch" onChange={(event) => { setError(""); setSearch(event.target.value); }} />
             </label>
             <button type="button" className={primaryButtonClass} onClick={() => openParentForm()}><Plus size={15} />Thêm nhóm</button>
           </div>
-          {loading ? <p className="py-10 text-center text-xs text-[#6b7080]" role="status">Đang tải dữ liệu Translation...</p> : filteredParents.length ? (
+          {loading ? <p className="admin-detail-card admin-list-empty" role="status">Đang tải dữ liệu Translation...</p> : filteredParents.length ? (
             <div className="grid gap-4">
               {filteredParents.map((parent) => (
-                <article key={parent.id} className="overflow-hidden rounded-2xl border border-[#e4e7ed] bg-white shadow-sm">
+                <article key={parent.id} className="admin-detail-card p-0! overflow-hidden">
                   <div className="flex flex-wrap items-center justify-between gap-3 bg-[#f1f3f7] px-4 py-3">
                     <button
                       type="button"
@@ -1161,8 +1149,8 @@ export default function AdminTranslationPage() {
                     >
                       <ChevronDown className={`shrink-0 text-[#4f7cf7] transition-transform duration-300 motion-reduce:transition-none ${Boolean(search.trim()) || expandedParentIds.has(parent.id) ? "rotate-0" : "-rotate-90"}`} size={18} />
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-black">{parent.title}</span>
-                        <span className="mt-1 block text-[11px] font-medium text-[#6b7080]">Cấp {parent.level || "—"} · Thứ tự {parent.displayOrder} · {parent.exercises.length} bài · {parent.submissionCount} bài nộp</span>
+                        <span className="block truncate text-xl font-extrabold">{parent.title}</span>
+                        <span className="mt-1 block text-[14px] font-medium text-[#6b7080]">Cấp {parent.level || "—"} · Thứ tự {parent.displayOrder} · {parent.exercises.length} bài · {parent.submissionCount} bài nộp</span>
                       </span>
                     </button>
                     <div className="flex flex-wrap justify-end gap-2">
@@ -1181,8 +1169,8 @@ export default function AdminTranslationPage() {
                     {parent.exercises.map((exercise) => (
                       <div key={exercise.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e4e7ed]/100 bg-white/100 px-3 py-2.5 shadow-sm [.is-dark_&]:border-[#303644] [.is-dark_&]:bg-[#181c23]">
                         <div className="min-w-0">
-                          <p className="mb-1 mt-0 truncate text-xs font-extrabold text-[#1b1d22]">{exercise.title}</p>
-                          <p className="mb-0 mt-0 text-[11px] text-[#6b7080]">Cấp {exercise.level || parent.level || "—"} · Thứ tự {exercise.displayOrder} · {exercise.contentCount} câu · {exercise.submissionCount} bài nộp</p>
+                          <p className="mb-1 mt-0 truncate text-[15px] font-extrabold text-[#1b1d22]">{exercise.title}</p>
+                          <p className="mb-0 mt-0 text-[14px] text-[#6b7080]">Cấp {exercise.level || parent.level || "—"} · Thứ tự {exercise.displayOrder} · {exercise.contentCount} câu · {exercise.submissionCount} bài nộp</p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           <StatusSelect value={exercise.status} disabled={busyId === exercise.id} onChange={(status) => changeStatus(exercise.id, status)} />
@@ -1198,14 +1186,14 @@ export default function AdminTranslationPage() {
                         </div>
                       </div>
                     ))}
-                    {parent.exercises.length === 0 && <p className="m-0 py-4 text-center text-xs text-[#8a909c]">Chưa có bài tập trong nhóm này.</p>}
+                    {parent.exercises.length === 0 && <p className="m-0 py-4 text-center text-[15px] text-[#8a909c]">Chưa có bài tập trong nhóm này.</p>}
                       </div>
                     </div>
                   </div>
                 </article>
               ))}
             </div>
-          ) : <p className="rounded-xl border border-dashed border-[#e4e7ed] p-10 text-center text-xs text-[#6b7080]">Không tìm thấy nhóm hoặc bài tập phù hợp.</p>}
+          ) : <p className="admin-detail-card admin-list-empty">Không tìm thấy nhóm hoặc bài tập phù hợp.</p>}
       </section>
       <section id="translation-panel-submissions" role="tabpanel" aria-labelledby="translation-tab-submissions" hidden={activeTab !== "submissions"}>
         {hasOpenedSubmissions && <TranslationSubmissionsTab parents={parents} filterRequest={submissionFilterRequest} />}

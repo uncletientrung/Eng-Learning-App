@@ -82,30 +82,28 @@ export default function AdminVocabularySetDetailPage() {
 
         <div className="av-table-scroll" aria-busy={refreshing}><table className="admin-data-table admin-table-vocabulary-words av-table av-words-table" aria-labelledby="av-word-list-heading">
                 <colgroup>
-                  <col style={{ width: "4%" }} />
-                  <col style={{ width: "16%" }} />
-                  <col style={{ width: "13%" }} />
-                  <col style={{ width: "12%" }} />
-                  <col style={{ width: "20%" }} />
-                  <col style={{ width: "17%" }} />
                   <col style={{ width: "18%" }} />
+                  <col style={{ width: "15%" }} />
+                  <col style={{ width: "13%" }} />
+                  <col style={{ width: "21%" }} />
+                  <col style={{ width: "20%" }} />
+                  <col style={{ width: "13%" }} />
                 </colgroup>
           <thead><tr>
-            <th scope="col">STT</th>
             <VocabularySortHeader column="word" {...sorting}>Từ vựng</VocabularySortHeader>
             <VocabularySortHeader column="phonetic" {...sorting}>Phiên âm</VocabularySortHeader>
             <th scope="col">Từ loại</th>
             <VocabularySortHeader column="meaning" {...sorting}>Nghĩa</VocabularySortHeader>
             <VocabularySortHeader column="example" {...sorting}>Ví dụ</VocabularySortHeader>
             <th scope="col">Thao tác</th></tr></thead>
-          <tbody>{data.words.items.map((word, index) => <tr key={word.id}>
-            <td className="av-muted">{(data.words.page - 1) * data.words.pageSize + index + 1}</td><td><strong className="av-word">{word.word}</strong><small className="av-word-id">#{word.id}</small>
+          <tbody>{data.words.items.map((word) => <tr key={word.id}>
+            <td><strong className="av-word">{word.word}</strong><small className="av-word-id">#{word.id}</small>
               {!word.isActive && <span className="av-hidden-label">Đã ẩn</span>}</td>
             <td><span className="av-phonetic">{word.phonetic || "—"}</span></td><td><span className="admin-badge av-tag av-pos">{partOfSpeechLabel(word.partOfSpeech)}</span></td>
             <td className="av-meaning">{word.meaning}</td><td className="av-example">{word.example || <span className="av-muted">Chưa có ví dụ</span>}</td>
-            <td><AdminRowActions><Link className="av-icon-button" to={`/admin/vocabulary/${id}/words/${word.id}/edit`} state={routeState} title="Chỉnh sửa từ" aria-label={`Chỉnh sửa ${word.word}`}><Pencil size={15} /></Link>
+            <td><AdminRowActions><Link to={`/admin/vocabulary/${id}/words/${word.id}/edit`} state={routeState} title="Chỉnh sửa từ" aria-label={`Chỉnh sửa ${word.word}`}><Pencil size={15} /></Link>
               <VocabularyVisibilityButton isActive={word.isActive} name={`từ ${word.word}`} pending={pendingId === word.id} disabled={refreshing || pendingId !== null} onClick={() => changeStatus(word)} />
-              <button type="button" className="av-icon-button av-delete" title="Xóa từ" aria-label={`Xóa ${word.word}`} disabled={refreshing || pendingId !== null} onClick={() => setDeleting(word)}><Trash2 size={15} /></button></AdminRowActions></td>
+              <button type="button" title="Xóa từ" aria-label={`Xóa ${word.word}`} disabled={refreshing || pendingId !== null} onClick={() => setDeleting(word)}><Trash2 size={15} /></button></AdminRowActions></td>
           </tr>)}</tbody>
         </table></div>
         {!data.words.items.length && <VocabularyEmpty filtered={!!(search || partOfSpeech || isActive)}>Bộ từ này chưa có từ vựng. Bấm “Thêm từ vựng” để thêm từ.</VocabularyEmpty>}

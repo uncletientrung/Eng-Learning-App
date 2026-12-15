@@ -16,8 +16,8 @@ const QUESTION_TYPES = [
 ];
 
 const fieldClass =
-    "mt-2 min-h-10 w-full rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-xs text-[#1b1d22] outline-none focus:border-[#4f7cf7] disabled:bg-slate-100";
-const labelClass = "block text-[11px] font-extrabold text-[#1b1d22]";
+    "admin-field mt-2";
+const labelClass = "block text-[14px] font-extrabold text-[#1b1d22]";
 
 function makeOptions(questionType) {
     const values =
@@ -237,28 +237,28 @@ export default function AdminReadingQuestionEditPage() {
         return (
             <div className="flex h-[50vh] w-full flex-col items-center justify-center text-slate-500">
                 <Loader2 className="mb-3 h-8 w-8 animate-spin text-[#4f7cf7]" />
-                <p className="text-sm font-bold">Đang tải dữ liệu câu hỏi...</p>
+                <p className="text-base font-bold">Đang tải dữ liệu câu hỏi...</p>
             </div>
         );
     }
 
     return (
-        <div className="mx-auto w-full max-w-[1440px] rounded-2xl bg-white p-6 shadow-[0_4px_0px_#1a1a1210]">
+        <div>
             <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <AdminPageTitle title={`Chỉnh sửa Question #${question.questionNumber}`} />
-                    <p className="mt-1 text-xs text-[#6b7080]">
+                    <p className="mt-1 text-[15px] text-[#6b7080]">
                         Reading Exercise #{exerciseId} · Cập nhật thông tin và đáp án cho câu hỏi
                     </p>
                 </div>
-                <Link to={backUrl} className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-[#e4e7ed] px-4 text-xs font-bold text-[#1b1d22] no-underline hover:bg-[#f1f3f7]">
+                <Link to={backUrl} className="admin-button">
                     <ArrowLeft size={16} /> Hủy & Quay lại
                 </Link>
             </div>
 
             <form onSubmit={handleSubmit}>
-                <section className="mb-5 rounded-2xl border border-[#e4e7ed] bg-white p-5">
-                    <h3 className="mb-5 text-sm font-black text-[#1b1d22]">Thông tin câu hỏi</h3>
+                <section className="admin-detail-card mb-5">
+                    <h3 className="mb-5 text-base font-black text-[#1b1d22]">Thông tin câu hỏi</h3>
                     <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-2">
                         <label className={labelClass}>
                             Question Number *
@@ -291,19 +291,19 @@ export default function AdminReadingQuestionEditPage() {
                     </label>
                 </section>
 
-                <section className="mb-5 rounded-2xl border border-[#e4e7ed] bg-white p-5">
+                <section className="admin-detail-card mb-5">
                     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h3 className="text-sm font-black text-[#1b1d22]">
+                            <h3 className="text-base font-black text-[#1b1d22]">
                                 {isFillBlank ? "Fill Blank Answers" : "Question Options"}
                             </h3>
-                            <p className="mt-1 text-[11px] text-[#6b7080]">
+                            <p className="mt-1 text-[14px] text-[#6b7080]">
                                 {isFillBlank ? "Nhập đáp án đúng cho từng ô trống." : "Nhập các lựa chọn và đánh dấu đáp án đúng."}
                             </p>
                         </div>
                         { isMultipleChoice ? (
                             <button type="button" disabled={options.length >= 8} onClick={addOption}
-                                    className="inline-flex items-center gap-2 rounded-lg border border-[#4f7cf7] px-3 py-2 text-xs font-bold text-[#4f7cf7] disabled:opacity-50">
+                                    className="admin-button">
                                 <Plus size={15} /> Thêm Option
                             </button>
                         ) : null}
@@ -330,15 +330,15 @@ export default function AdminReadingQuestionEditPage() {
                         <div className="space-y-3">
                             {options.map((option, index) => (
                                 <div key={option.optionKey} className="flex items-center gap-3 rounded-xl border border-[#e4e7ed] p-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f1f3f7] text-xs font-black">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f1f3f7] text-[15px] font-black">
                     {option.optionKey}
                   </span>
                                     <input type="text" required value={option.optionText}
                                            disabled={!isMultipleChoice}
                                            onChange={(e) => updateOption(index, e.target.value)}
                                            placeholder={`Nội dung đáp án ${option.optionKey}`}
-                                           className="min-h-10 min-w-0 flex-1 rounded-[10px] border border-[#e4e7ed] px-3 text-xs outline-none focus:border-[#4f7cf7] disabled:bg-slate-100" />
-                                    <label className="flex shrink-0 items-center gap-2 text-[11px] font-bold text-[#1b1d22]">
+                                           className="admin-field min-w-0 flex-1" />
+                                    <label className="flex shrink-0 items-center gap-2 text-[14px] font-bold text-[#1b1d22]">
                                         <input type={isMultipleChoice ? "checkbox" : "radio"} name="correctOption"
                                                checked={option.isCorrect}
                                                onChange={() => markCorrect(index)} className="h-4 w-4 accent-[#4f7cf7]" />
@@ -357,16 +357,16 @@ export default function AdminReadingQuestionEditPage() {
                     )}
                 </section>
                 {error && (
-                    <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700"><Toast message={error} type="error" />
+                    <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[15px] text-red-700"><Toast message={error} type="error" />
                         {error}
                     </div>
                 )}
                 <div className="flex justify-end gap-3 border-t border-[#e4e7ed] pt-5">
-                    <Link to={backUrl} className="inline-flex min-h-10 items-center rounded-[10px] border border-[#e4e7ed] px-5 text-xs font-bold text-[#1b1d22] no-underline hover:bg-[#f1f3f7]">
+                    <Link to={backUrl} className="admin-button">
                         Hủy
                     </Link>
                     <button type="submit" disabled={saving}
-                            className="inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-[#4f7cf7] px-5 text-xs font-extrabold text-white hover:bg-[#3d68d8] disabled:opacity-50">
+                            className="admin-button is-primary">
                         <Save size={15} /> {saving ? "Đang lưu..." : "Lưu thay đổi"}
                     </button>
                 </div>

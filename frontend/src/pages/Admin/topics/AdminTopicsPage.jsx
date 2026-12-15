@@ -13,22 +13,6 @@ import TopicStatusBadge from "./TopicStatusBadge";
 import { TOPIC_MODULES, getUsageTotal, moduleLabel, topicButtonClass } from "./adminTopicUtils";
 
 
-const selectClass = `
-  min-h-10 w-auto min-w-31.25 rounded-[10px]
-  border border-[#e4e7ed] bg-white px-2.75 py-2.25
-  text-xs text-[#1b1d22] focus-visible:outline-2
-  focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]
-`;
-
-const rowButtonBase = `
-  inline-flex min-h-7.5 shrink-0 cursor-pointer
-  items-center justify-center gap-1 rounded-lg border
-  px-2 py-1.25 text-[10px] font-extrabold no-underline
-  focus-visible:outline-2 focus-visible:outline-offset-2
-  focus-visible:outline-[#4f7cf7]
-  disabled:cursor-not-allowed disabled:opacity-55
-`;
-
 export default function AdminTopicsPage() {
   const location = useLocation();
   const [pageData, setPageData] = useState(null);
@@ -126,7 +110,7 @@ export default function AdminTopicsPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-360">
+    <div>
       <div
         className="
           mb-5.5 flex items-start justify-between gap-4
@@ -135,8 +119,8 @@ export default function AdminTopicsPage() {
         "
       >
         <AdminPageTitle title="Quản lý Topics" />
-        <Link className={topicButtonClass.primary} to="/admin/topics/create">
-          <Plus size={16} />
+        <Link className="admin-list-create" to="/admin/topics/create">
+          <Plus size={20} />
           Thêm topic
         </Link>
       </div>
@@ -147,7 +131,7 @@ export default function AdminTopicsPage() {
         <div
           className="
             mb-3.25 rounded-xl border border-[#f1c1c5]
-            bg-[#fff4f5] px-3.75 py-3.25 text-xs text-[#a63240]
+            bg-[#fff4f5] px-3.75 py-3.25 text-[15px] text-[#a63240]
             [&_p]:mb-2 [&_p]:mt-0
           "
           role="alert"
@@ -162,27 +146,14 @@ export default function AdminTopicsPage() {
 
       <div
         className="
-          mb-3.5 flex flex-wrap items-center gap-2.25
+          admin-list-filters
           [&>select]:max-[760px]:min-w-[calc(50%-5px)]
           [&>select]:max-[760px]:flex-[1_1_130px]
         "
       >
-        <label
-          className="
-            relative min-w-[min(100%,250px)] flex-[1_1_245px]
-            [&_svg]:absolute [&_svg]:left-3 [&_svg]:top-1/2
-            [&_svg]:-translate-y-1/2 [&_svg]:text-[#6b7080]
-            [&_input]:pl-9.25
-          "
-        >
-          <Search size={16} />
+        <label>
+          <Search size={20} />
           <input
-            className="
-              min-h-10 w-full rounded-[10px] border border-[#e4e7ed]
-              bg-white px-2.75 py-2.25 text-xs text-[#1b1d22]
-              placeholder:text-[#9aa0ad] focus-visible:outline-2
-              focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]
-            "
             value={search}
             maxLength={255}
             onChange={(event) => changeFilter(setSearch, event.target.value)}
@@ -192,7 +163,7 @@ export default function AdminTopicsPage() {
         </label>
 
         <select
-          className={selectClass}
+         
           value={moduleType}
           onChange={(event) => changeFilter(setModuleType, event.target.value)}
           aria-label="Lọc theo module"
@@ -204,7 +175,7 @@ export default function AdminTopicsPage() {
         </select>
 
         <select
-          className={selectClass}
+         
           value={status}
           onChange={(event) => changeFilter(setStatus, event.target.value)}
           aria-label="Lọc theo trạng thái"
@@ -215,53 +186,25 @@ export default function AdminTopicsPage() {
         </select>
       </div>
 
-      <section
-        className="
-          min-w-0 rounded-2xl border border-[#e4e7ed]
-          bg-white shadow-[0_7px_22px_#17203308]
-        "
-      >
+      <section className="admin-list-table-wrap">
         {loading ? (
-          <div
-            className="
-              rounded-xl border border-[#e4e7ed] bg-white
-              px-3.75 py-8.75 text-center text-xs text-[#6b7080]
-            "
-            role="status"
-          >
+          <div className="admin-list-empty" role="status">
             Đang tải topic...
           </div>
         ) : pageData?.items?.length ? (
           <>
             <div className="w-full overflow-x-auto">
-              <table
-                className="admin-data-table admin-table-topics
-                  w-full border-collapse text-left text-xs
-                  [&_th]:whitespace-nowrap [&_th]:border-b
-                  [&_th]:border-[#e4e7ed] [&_th]:bg-[#f1f3f7]
-                  [&_th]:px-3.5 [&_th]:py-2.75 [&_th]:text-xs!
-                  [&_th]:font-black [&_th]:tracking-[.04em]
-                  [&_th]:text-[#6b7080]
-                  [&_th:first-child]:rounded-tl-[10px]
-                  [&_th:last-child]:rounded-tr-[10px]
-                  [&_td]:border-b [&_td]:border-[#e4e7ed]
-                  [&_td]:px-3.5 [&_td]:py-3 [&_td]:align-middle
-                  [&_tbody_tr:last-child_td]:border-b-0
-                  [&_tbody_tr:hover]:bg-[#f7f8fb]
-                "
-              >
+              <table className="admin-data-table">
                 <colgroup>
-                  <col style={{ width: "4%" }} />
-                  <col style={{ width: "5%" }} />
-                  <col style={{ width: "30%" }} />
+                  <col style={{ width: "7%" }} />
+                  <col style={{ width: "28%" }} />
+                  <col style={{ width: "12%" }} />
                   <col style={{ width: "11%" }} />
-                  <col style={{ width: "10%" }} />
-                  <col style={{ width: "10%" }} />
-                  <col style={{ width: "30%" }} />
+                  <col style={{ width: "14%" }} />
+                  <col style={{ width: "28%" }} />
                 </colgroup>
                 <thead>
                   <tr>
-                    <th scope="col">STT</th>
                     <AdminSortHeader column="id" {...sorting}>ID</AdminSortHeader>
                     <AdminSortHeader column="name" {...sorting}>Topic</AdminSortHeader>
                     <th scope="col">Module</th>
@@ -271,18 +214,17 @@ export default function AdminTopicsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {pageData.items.map((topic, index) => {
+                  {pageData.items.map((topic) => {
                     const usageTotal = getUsageTotal(topic.usage);
                     const imageSrc = getAdminImageSrc(topic.imageURL);
                     return (
                       <tr key={topic.id}>
-                        <td>{(page - 1) * pageSize + index + 1}</td>
-                        <td>#{topic.id}</td>
+                        <td className="admin-list-id">#{topic.id}</td>
                         <td>
-                          <div className="flex items-center gap-2.5">
+                          <div className="flex items-center gap-3.5">
                             {imageSrc ? (
                               <img
-                                className="size-9 shrink-0 rounded-lg border border-[#e4e7ed] object-cover"
+                                className="size-13 shrink-0 rounded-xl border border-[#e4e7ed] object-cover"
                                 src={imageSrc}
                                 alt=""
                                 loading="lazy"
@@ -290,8 +232,8 @@ export default function AdminTopicsPage() {
                             ) : (
                               <span
                                 className="
-                                  inline-flex size-9 shrink-0 items-center justify-center
-                                  rounded-lg bg-[#e7edff] text-xs font-black text-[#355fc8]
+                                  inline-flex size-13 shrink-0 items-center justify-center
+                                  rounded-xl bg-[#e7edff] text-xl font-black text-[#355fc8]
                                 "
                                 aria-hidden="true"
                               >
@@ -299,11 +241,7 @@ export default function AdminTopicsPage() {
                               </span>
                             )}
                             <Link
-                              className="
-                                block max-w-[280px] truncate
-                                text-xs! font-extrabold! text-[#355fc8]
-                                no-underline hover:underline
-                              "
+                              className="admin-list-name min-w-0"
                               to={`/admin/topics/${topic.id}`}
                             >
                               {topic.name}
@@ -316,26 +254,12 @@ export default function AdminTopicsPage() {
                         <td>
                           <AdminRowActions>
                             <Link
-                              className="
-                                inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
-                                gap-[7px] rounded-[10px] border border-[#4f7cf7] bg-[#4f7cf7]
-                                px-2 py-[5px] text-[10px] font-extrabold text-white no-underline
-                                whitespace-nowrap shadow-[0_3px_8px_#315fc52e]
-                                hover:translate-y-[-1px] hover:border-[#3d68d8]
-                                hover:bg-[#3d68d8] hover:shadow-[0_5px_12px_#315fc545]
-                                focus-visible:outline-2 focus-visible:outline-offset-2
-                                focus-visible:outline-[#4f7cf7]
-                              "
                               to={`/admin/topics/${topic.id}`}
                             >
                               Xem chi tiết
                               <ArrowUpRight size={14} />
                             </Link>
                             <Link
-                              className={`
-                                ${rowButtonBase} border-[#d8e2ff] bg-[#f3f6ff]
-                                text-[#315fc5] hover:bg-[#e8eeff]
-                              `}
                               to={`/admin/topics/${topic.id}/edit`}
                             >
                               <Pencil size={13} />
@@ -343,10 +267,6 @@ export default function AdminTopicsPage() {
                             </Link>
                             <button
                               type="button"
-                              className={`
-                                ${rowButtonBase} border-[#e4e7ed] bg-white
-                                text-[#1b1d22] hover:bg-[#f1f3f7]
-                              `}
                               disabled={busyId === topic.id}
                               onClick={() => changeStatus(topic)}
                             >
@@ -355,10 +275,6 @@ export default function AdminTopicsPage() {
                             </button>
                             <button
                               type="button"
-                              className={`
-                                ${rowButtonBase} border-[#f1c1c5] bg-white
-                                text-[#a63240] hover:bg-[#fff4f5]
-                              `}
                               disabled={busyId === topic.id || usageTotal > 0}
                               title={usageTotal > 0
                                 ? "Topic đang có nội dung, hãy ẩn thay vì xóa"
@@ -379,14 +295,8 @@ export default function AdminTopicsPage() {
             <AdminPagination page={page} pageSize={pageSize} totalCount={(pageData?.totalCount || 0)} disabled={loading} onChange={(nextPage, nextSize) => { setPageSize(nextSize); changePage(nextPage); }} />
           </>
         ) : (
-          <div
-            className="
-              rounded-xl border border-[#e4e7ed] bg-white
-              px-3.75 py-8.75 text-center text-xs text-[#6b7080]
-              [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[#1b1d22]
-            "
-          >
-            <strong>Không tìm thấy topic</strong>
+          <div className="admin-list-empty">
+            <strong className="mb-1 block text-[#1b1d22]">Không tìm thấy topic</strong>
             Thử đổi bộ lọc hoặc tạo topic mới.
           </div>
         )}

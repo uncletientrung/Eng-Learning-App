@@ -3,9 +3,7 @@ import { Upload } from "lucide-react";
 export default function AdminImageUpload({ imageFile, imageInput, onChange }) {
   return (
     <span className="
-      flex min-h-14 w-full cursor-pointer items-center justify-center gap-2
-      rounded-[10px] border-2 border-dashed border-[#4f7cf7] bg-[#f5f8ff]
-      px-3 py-3 text-center text-[#3865d6] hover:bg-[#eaf0ff]
+      admin-upload flex w-full cursor-pointer items-center justify-center gap-2 px-3 py-2 text-center
       focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#4f7cf7]
     ">
       <input

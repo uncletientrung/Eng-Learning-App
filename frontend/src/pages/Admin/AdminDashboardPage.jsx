@@ -184,7 +184,7 @@ export default function AdminDashboardPage() {
   }
 
   if (loading) {
-    return <div className="py-9 text-center text-sm text-[#6b7080]" role="status">Đang tải số liệu quản trị...</div>;
+    return <div className="py-9 text-center text-base text-[#6b7080]" role="status">Đang tải số liệu quản trị...</div>;
   }
 
   const retryButton = (

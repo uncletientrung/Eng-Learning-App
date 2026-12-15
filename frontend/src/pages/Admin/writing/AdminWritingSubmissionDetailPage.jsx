@@ -153,94 +153,40 @@ export default function AdminWritingSubmissionDetailPage() {
     }
   }
 
-  if (loading) return <div className="mx-auto w-full max-w-[1440px]"><div className="
-    min-w-0 rounded-2xl border border-[#e4e7ed] bg-white
-    shadow-[0_7px_22px_#17203308] rounded-xl border border-[#e4e7ed] bg-white
-    px-[15px] py-[35px] text-center text-xs text-[#6b7080] [&_strong]:mb-1
-    [&_strong]:block [&_strong]:text-[#1b1d22]
-  " role="status">Đang tải bài làm...</div></div>;
-  if (error && !submission) return <div className="mx-auto w-full max-w-[1440px]"><div className="
+  if (loading) return <div><div className="admin-list-empty admin-detail-card" role="status">Đang tải bài làm...</div></div>;
+  if (error && !submission) return <div><div className="
     mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
-    py-[13px] text-xs text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
-  " role="alert"><Toast message={error} type="error" /><p>{error}</p><button type="button" className="
-    inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
-    gap-[7px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2
-    text-[11px] font-extrabold text-[#1b1d22] no-underline hover:bg-[#f1f3f7]
-    focus-visible:outline-2 focus-visible:outline-offset-2
-    focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed
-    disabled:opacity-55
-  " onClick={retryLoad}><RefreshCw size={14} /> Thử lại</button></div></div>;
-  if (!submission) return <div className="mx-auto w-full max-w-[1440px]"><div className="
-    rounded-xl border border-[#e4e7ed] bg-white px-[15px] py-[35px] text-center
-    text-xs text-[#6b7080] [&_strong]:mb-1 [&_strong]:block
-    [&_strong]:text-[#1b1d22]
-  ">Không tìm thấy bài nộp.</div></div>;
+    py-[13px] text-[15px] text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
+  " role="alert"><Toast message={error} type="error" /><p>{error}</p><button type="button" className="admin-button" onClick={retryLoad}><RefreshCw size={14} /> Thử lại</button></div></div>;
+  if (!submission) return <div><div className="admin-list-empty admin-detail-card">Không tìm thấy bài nộp.</div></div>;
 
   return (
-    <div className="mx-auto w-full max-w-[1440px]">
+    <div>
       <div className="
-        mb-[22px] flex items-start justify-between gap-4 [&_p]:mt-[5px] [&_p]:mb-0 [&_p]:text-[13px]
+        mb-[22px] flex items-start justify-between gap-4 [&_p]:mt-[5px] [&_p]:mb-0 [&_p]:text-[15px]
         [&_p]:text-[#6b7080] max-[760px]:mb-4 max-[760px]:items-stretch
         max-[760px]:flex-col
       ">
         <div><AdminPageTitle title={`Chi tiết bài nộp #${submission.attemptId}`} /><p>{submission.exerciseTitle} · {submission.topicName}</p></div>
-        <div className="flex flex-wrap gap-[5px]">
-          {!editing && submission.status === "COMPLETED" && <button type="button" className="
-            inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
-            gap-[7px] rounded-[10px] border border-[#4f7cf7] bg-[#4f7cf7] px-3 py-2
-            text-[11px] font-extrabold text-white hover:border-[#3d68d8]
-            hover:bg-[#3d68d8] focus-visible:outline-2 focus-visible:outline-offset-2
-            focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed
-            disabled:opacity-55
-          " onClick={startEditing}><Pencil size={14} /> Sửa kết quả</button>}
-          {editing && <button type="button" className="
-            inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
-            gap-[7px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2
-            text-[11px] font-extrabold text-[#1b1d22] hover:bg-[#f1f3f7]
-            focus-visible:outline-2 focus-visible:outline-offset-2
-            focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed
-            disabled:opacity-55
-          " onClick={() => setEditing(false)} disabled={saving}><X size={14} /> Hủy sửa</button>}
-          <button type="button" className="
-            inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
-            gap-[7px] rounded-[10px] border border-[#f1c1c5] bg-white px-3 py-2
-            text-[11px] font-extrabold text-[#a63240] hover:bg-[#fff4f5]
-            focus-visible:outline-2 focus-visible:outline-offset-2
-            focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed
-            disabled:opacity-55
-          " onClick={deleteSubmission} disabled={deleting || saving}><Trash2 size={14} /> {deleting ? "Đang xóa..." : "Xóa bài nộp"}</button>
-          <Link className="
-            inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
-            gap-[7px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2
-            text-[11px] font-extrabold text-[#1b1d22] no-underline hover:bg-[#f1f3f7]
-            focus-visible:outline-2 focus-visible:outline-offset-2
-            focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed
-            disabled:opacity-55
-          " to={`/admin/writing/submissions?userId=${submission.userId}`} >Xem lịch sử học viên</Link>
-          <Link className="
-            inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
-            gap-[7px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2
-            text-[11px] font-extrabold text-[#1b1d22] no-underline hover:bg-[#f1f3f7]
-            focus-visible:outline-2 focus-visible:outline-offset-2
-            focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed
-            disabled:opacity-55
-          " to="/admin/writing/submissions"><ArrowLeft size={15} /> Danh sách bài nộp</Link>
+        <div className="flex flex-wrap gap-2">
+          {!editing && submission.status === "COMPLETED" && <button type="button" className="admin-button is-primary" onClick={startEditing}><Pencil size={14} /> Sửa kết quả</button>}
+          {editing && <button type="button" className="admin-button" onClick={() => setEditing(false)} disabled={saving}><X size={14} /> Hủy sửa</button>}
+          <button type="button" className="admin-button is-danger" onClick={deleteSubmission} disabled={deleting || saving}><Trash2 size={14} /> {deleting ? "Đang xóa..." : "Xóa bài nộp"}</button>
+          <Link className="admin-button" to={`/admin/writing/submissions?userId=${submission.userId}`} >Xem lịch sử học viên</Link>
+          <Link className="admin-button" to="/admin/writing/submissions"><ArrowLeft size={15} /> Danh sách bài nộp</Link>
         </div>
       </div>
       <Toast message={notice} onClose={() => setNotice("")} />
       {error && <div className="
         mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
-        py-[13px] text-xs text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
+        py-[13px] text-[15px] text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
       " role="alert"><Toast message={error} type="error" />{error}</div>}
       <div className="mb-[14px] grid grid-cols-2 gap-[14px] max-[760px]:grid-cols-1">
-        <section className="
-          min-w-0 rounded-2xl border border-[#e4e7ed] bg-white
-          shadow-[0_7px_22px_#17203308] p-4 [&_h3]:mb-3 [&_h3]:mt-0 [&_h3]:text-sm
-        ">
+        <section className="admin-detail-card">
           <h3>Thông tin học viên</h3>
           <dl className="
             m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-[14px] gap-y-2
-            text-[11px] max-[760px]:grid-cols-1 max-[760px]:gap-y-[3px]
+            text-[14px] max-[760px]:grid-cols-1 max-[760px]:gap-y-[3px]
             [&_dt]:text-[#6b7080] [&_dd]:m-0 [&_dd]:min-w-0
             [&_dd]:[overflow-wrap:anywhere] [&_dd]:font-extrabold
           ">
@@ -250,14 +196,11 @@ export default function AdminWritingSubmissionDetailPage() {
             <dt>Trạng thái</dt><dd>{submission.status === "COMPLETED" ? "Đã hoàn thành" : "Đang làm dở"}</dd>
           </dl>
         </section>
-        <section className="
-          min-w-0 rounded-2xl border border-[#e4e7ed] bg-white
-          shadow-[0_7px_22px_#17203308] p-4 [&_h3]:mb-3 [&_h3]:mt-0 [&_h3]:text-sm
-        ">
+        <section className="admin-detail-card">
           <h3>Thông tin bài làm</h3>
           <dl className="
             m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-[14px] gap-y-2
-            text-[11px] max-[760px]:grid-cols-1 max-[760px]:gap-y-[3px]
+            text-[14px] max-[760px]:grid-cols-1 max-[760px]:gap-y-[3px]
             [&_dt]:text-[#6b7080] [&_dd]:m-0 [&_dd]:min-w-0
             [&_dd]:[overflow-wrap:anywhere] [&_dd]:font-extrabold
           ">
@@ -270,97 +213,65 @@ export default function AdminWritingSubmissionDetailPage() {
         </section>
       </div>
       <section className={`
-        ${"min-w-0 rounded-2xl border border-[#e4e7ed] bg-white shadow-[0_7px_22px_#17203308] p-4 [&_h3]:mb-3 [&_h3]:mt-0 [&_h3]:text-sm"} mb-[14px]
+        admin-detail-card mb-5
       `}>
         <h3>Đề bài</h3>
         {submission.imageUrl && <img className="
           my-[10px] block max-h-[280px] max-w-full rounded-xl border border-[#e4e7ed]
           object-contain
         " src={getAdminImageSrc(submission.imageUrl)} alt={`Hình minh họa ${submission.exerciseTitle}`} />}
-        <div className="whitespace-pre-wrap break-words text-xs leading-[1.75] text-[#1b1d22]">{submission.questionText}</div>
+        <div className="whitespace-pre-wrap break-words text-[15px] leading-[1.75] text-[#1b1d22]">{submission.questionText}</div>
         {submission.instruction && <div className="
-          mt-[9px] text-[11px] leading-[1.6] [&_strong]:mb-0.5 [&_strong]:block
+          mt-[9px] text-[14px] leading-[1.6] [&_strong]:mb-0.5 [&_strong]:block
           [&_p]:m-0 [&_p]:whitespace-pre-wrap [&_p]:text-[#6b7080]
         "><strong>Hướng dẫn</strong><p>{submission.instruction}</p></div>}
       </section>
       <section className={`
-        ${"min-w-0 rounded-2xl border border-[#e4e7ed] bg-white shadow-[0_7px_22px_#17203308] p-4 [&_h3]:mb-3 [&_h3]:mt-0 [&_h3]:text-sm"} mb-[14px]
+        admin-detail-card mb-5
       `}>
         <h3>Câu trả lời của học viên</h3>
-        <div className="whitespace-pre-wrap break-words text-xs leading-[1.75] text-[#1b1d22]">{submission.userResponse || "Bài làm trống."}</div>
+        <div className="whitespace-pre-wrap break-words text-[15px] leading-[1.75] text-[#1b1d22]">{submission.userResponse || "Bài làm trống."}</div>
       </section>
-      <section className="
-        min-w-0 rounded-2xl border border-[#e4e7ed] bg-white
-        shadow-[0_7px_22px_#17203308]
-      ">
-        <div className="
-          flex items-start justify-between gap-3 p-[17px_18px] [&_h3]:m-0
-          [&_h3]:text-[15px] [&_h3]:font-black [&_p]:mt-[3px] [&_p]:mb-0
-          [&_p]:text-[11px] [&_p]:text-[#6b7080]
-        ">
-          <div><h3>Kết quả theo tiêu chí</h3><p>{editing ? "Nội dung bài viết và các lỗi gốc của AI được giữ nguyên." : "Điểm tổng được tính lại từ bốn tiêu chí."}</p></div>
-        </div>
+      <section className="admin-detail-card">
+        <h3>Kết quả theo tiêu chí</h3><p>{editing ? "Nội dung bài viết và các lỗi gốc của AI được giữ nguyên." : "Điểm tổng được tính lại từ bốn tiêu chí."}</p>
         {editing ? (
           <form onSubmit={saveGrading}>
             <div className="
-              mx-4 mb-3 rounded-xl bg-[#f1f3f7] px-3 py-2 text-xs font-extrabold
+              mb-3 rounded-xl bg-[#f1f3f7] px-3 py-2 text-[15px] font-extrabold
               text-[#1b1d22]
             ">Điểm tổng sau khi lưu: <span className="text-[#4f7cf7]">{draftOverallScore.toFixed(1)} / 9</span> <span className="font-normal text-[#6b7080]">(tự tính từ bốn tiêu chí)</span></div>
-            <div className="grid grid-cols-2 gap-3 px-4 pb-4 max-[760px]:grid-cols-1">
+            <div className="grid grid-cols-2 gap-3 max-[760px]:grid-cols-1">
               {draftCriteria.map((criterion) => (
-                <article className="rounded-xl border border-[#e4e7ed] p-[14px] [&_h4]:m-0 [&_h4]:text-xs" key={criterion.criterionCode}>
+                <article className="rounded-xl border border-[#e4e7ed] p-[14px] [&_h4]:m-0 [&_h4]:text-[15px]" key={criterion.criterionCode}>
                   <h4>{criterionNames[criterion.criterionCode]}</h4>
-                  <label className="mt-3 block text-[11px] font-bold text-[#6b7080]">Điểm (0–9, bước 0,5)
-                    <input className="
-                      mt-1 min-h-10 w-full rounded-[10px] border border-[#e4e7ed] bg-white
-                      px-[11px] py-[9px] text-xs text-[#1b1d22] focus-visible:outline-2
-                      focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]
-                    " type="number" min="0" max="9" step="0.5" required value={criterion.score} onChange={(event) => updateDraftCriterion(criterion.criterionCode, "score", event.target.value)} />
+                  <label className="mt-3 block text-[14px] font-bold text-[#6b7080]">Điểm (0–9, bước 0,5)
+                    <input className="admin-field mt-1" type="number" min="0" max="9" step="0.5" required value={criterion.score} onChange={(event) => updateDraftCriterion(criterion.criterionCode, "score", event.target.value)} />
                   </label>
                   {criterionFields.map((field) => (
-                    <label className="mt-3 block text-[11px] font-bold text-[#6b7080]" key={field.key}>{field.label}
-                      <textarea className="
-                        mt-1 min-h-[78px] w-full rounded-[10px] border border-[#e4e7ed] bg-white
-                        px-[11px] py-[9px] text-xs font-normal leading-[1.6] text-[#1b1d22]
-                        focus-visible:outline-2 focus-visible:outline-offset-2
-                        focus-visible:outline-[#4f7cf7]
-                      " value={criterion[field.key]} onChange={(event) => updateDraftCriterion(criterion.criterionCode, field.key, event.target.value)} />
+                    <label className="mt-3 block text-[14px] font-bold text-[#6b7080]" key={field.key}>{field.label}
+                      <textarea className="admin-field mt-1 min-h-[78px] leading-[1.6]" value={criterion[field.key]} onChange={(event) => updateDraftCriterion(criterion.criterionCode, field.key, event.target.value)} />
                     </label>
                   ))}
                 </article>
               ))}
             </div>
             <div className="flex justify-end gap-2 border-t border-[#e4e7ed] px-4 py-3">
-              <button type="button" className="
-                inline-flex min-h-[39px] cursor-pointer items-center justify-center
-                gap-[7px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2
-                text-[11px] font-extrabold text-[#1b1d22] hover:bg-[#f1f3f7]
-                focus-visible:outline-2 focus-visible:outline-offset-2
-                focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed
-                disabled:opacity-55
-              " onClick={() => setEditing(false)} disabled={saving}>Hủy</button>
-              <button type="submit" className="
-                inline-flex min-h-[39px] cursor-pointer items-center justify-center
-                gap-[7px] rounded-[10px] border border-[#4f7cf7] bg-[#4f7cf7] px-3 py-2
-                text-[11px] font-extrabold text-white hover:border-[#3d68d8]
-                hover:bg-[#3d68d8] focus-visible:outline-2 focus-visible:outline-offset-2
-                focus-visible:outline-[#4f7cf7] disabled:cursor-not-allowed
-                disabled:opacity-55
-              " disabled={saving}><Save size={14} /> {saving ? "Đang lưu..." : "Lưu kết quả"}</button>
+              <button type="button" className="admin-button" onClick={() => setEditing(false)} disabled={saving}>Hủy</button>
+              <button type="submit" className="admin-button is-primary" disabled={saving}><Save size={14} /> {saving ? "Đang lưu..." : "Lưu kết quả"}</button>
             </div>
           </form>
         ) : submission.criteria?.length ? (
-          <div className="grid grid-cols-2 gap-3 px-4 pb-4 max-[760px]:grid-cols-1">
+          <div className="grid grid-cols-2 gap-3 max-[760px]:grid-cols-1">
             {submission.criteria.map((criterion) => (
-              <article className="rounded-xl border border-[#e4e7ed] p-[14px] [&_h4]:m-0 [&_h4]:text-xs" key={criterion.criterionCode}>
+              <article className="rounded-xl border border-[#e4e7ed] p-[14px] [&_h4]:m-0 [&_h4]:text-[15px]" key={criterion.criterionCode}>
                 <h4>{criterionNames[criterion.criterionCode] || criterion.criterionCode}</h4>
                 <span className="my-[9px] inline-block text-xl font-black text-[#4f7cf7]">{Number(criterion.score).toFixed(1)} / 9</span>
                 {criterionFields.map((field) => <div className="
-                  mt-[9px] text-[11px] leading-[1.6] [&_strong]:mb-0.5 [&_strong]:block
+                  mt-[9px] text-[14px] leading-[1.6] [&_strong]:mb-0.5 [&_strong]:block
                   [&_p]:m-0 [&_p]:whitespace-pre-wrap [&_p]:text-[#6b7080]
                 " key={field.key}><strong>{field.label}</strong><p>{criterion[field.key] || "—"}</p></div>)}
                 <div className="
-                  mt-[9px] text-[11px] leading-[1.6] [&_strong]:mb-0.5 [&_strong]:block
+                  mt-[9px] text-[14px] leading-[1.6] [&_strong]:mb-0.5 [&_strong]:block
                   [&_p]:m-0 [&_p]:whitespace-pre-wrap [&_p]:text-[#6b7080]
                 ">
                   <strong>Issues ({criterion.issues?.length || 0})</strong>
@@ -372,11 +283,7 @@ export default function AdminWritingSubmissionDetailPage() {
             ))}
           </div>
         ) : (
-          <div className="
-            rounded-xl border border-[#e4e7ed] bg-white px-[15px] py-[35px] text-center
-            text-xs text-[#6b7080] [&_strong]:mb-1 [&_strong]:block
-            [&_strong]:text-[#1b1d22]
-          "><strong>Chưa có điểm theo tiêu chí</strong>{submission.status === "COMPLETED" ? "Bài nộp chưa có dữ liệu chấm được lưu." : "Bài đang làm dở, chưa được chấm."}</div>
+          <div className="admin-list-empty"><strong>Chưa có điểm theo tiêu chí</strong>{submission.status === "COMPLETED" ? "Bài nộp chưa có dữ liệu chấm được lưu." : "Bài đang làm dở, chưa được chấm."}</div>
         )}
       </section>
     </div>

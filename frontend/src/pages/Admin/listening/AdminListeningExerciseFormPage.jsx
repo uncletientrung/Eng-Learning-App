@@ -25,10 +25,10 @@ import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
 import {getTopics} from "../../../services/topicAPI.js";
 
 const field =
-    "mt-2 min-h-10 w-full rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-xs outline-none focus:border-[#4f7cf7] disabled:bg-slate-100";
+    "admin-field mt-2";
 
 const label =
-    "block text-[11px] font-extrabold text-[#1b1d22]";
+    "block text-[14px] font-extrabold text-[#1b1d22]";
 
 export default function AdminListeningExerciseFormPage() {
   const { testId, exerciseId } = useParams();
@@ -241,7 +241,7 @@ function AdminListeningExerciseFormPageContent() {
   // ================= RENDER =================
 
   return (
-      <div className="mx-auto w-full max-w-[1440px] rounded-2xl bg-white p-6 shadow-[0_4px_0px_#1a1a1210]">
+      <div>
 
         {/* HEADER */}
 
@@ -256,14 +256,14 @@ function AdminListeningExerciseFormPageContent() {
                 }
             />
 
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-[15px] text-slate-500">
               Listening Test #{testId} · Quản lý audio và transcript
             </p>
           </div>
 
           <Link
               to={backUrl}
-              className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-[#e4e7ed] px-4 text-xs font-bold hover:bg-slate-50"
+              className="admin-button"
           >
             <ArrowLeft size={16} />
             Danh sách Part
@@ -274,7 +274,7 @@ function AdminListeningExerciseFormPageContent() {
         {/* LOADING */}
 
         {loading && (
-            <p className="p-6 text-center text-xs text-slate-500">
+            <p className="p-6 text-center text-[15px] text-slate-500">
               Đang tải dữ liệu...
             </p>
         )}
@@ -284,7 +284,7 @@ function AdminListeningExerciseFormPageContent() {
         {error && (
             <p
                 role="alert"
-                className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-[15px] text-red-700"
             ><Toast message={error} type="error" />
               {error}
             </p>
@@ -295,7 +295,7 @@ function AdminListeningExerciseFormPageContent() {
         {ready && (
             <form
                 onSubmit={submit}
-                className="rounded-[15px] border border-[#e4e7ed] p-4"
+                className="admin-detail-card"
             >
 
               <fieldset
@@ -381,17 +381,17 @@ function AdminListeningExerciseFormPageContent() {
 
                     <div className="flex-1">
 
-                      <p className="text-xs font-extrabold text-[#1b1d22]">
+                      <p className="text-[15px] font-extrabold text-[#1b1d22]">
                         Chọn file audio
                       </p>
 
-                      <p className="mt-1 text-[11px] text-slate-500">
+                      <p className="mt-1 text-[14px] text-slate-500">
                         Hỗ trợ MP3, WAV, M4A, OGG
                       </p>
 
                     </div>
 
-                    <span className="rounded-lg border border-[#e4e7ed] bg-white px-4 py-2 text-xs font-bold text-[#4f7cf7]">
+                    <span className="rounded-lg border border-[#e4e7ed] bg-white px-4 py-2 text-[15px] font-bold text-[#4f7cf7]">
                                     Chọn file
                                 </span>
 
@@ -403,7 +403,7 @@ function AdminListeningExerciseFormPageContent() {
                     />
 
                   </label>
-                  <p className="mt-2 text-[11px] text-slate-500">
+                  <p className="mt-2 text-[14px] text-slate-500">
                     File audio sẽ được tự động lưu khi tạo Part.
                   </p>
 
@@ -421,13 +421,13 @@ function AdminListeningExerciseFormPageContent() {
 
                           <div className="min-w-0">
 
-                            <p className="text-xs font-bold">
+                            <p className="text-[15px] font-bold">
                               {audioFile
                                   ? audioFile.name
                                   : "File Audio hiện tại"}
                             </p>
 
-                            <p className="mt-1 break-all text-[11px] text-slate-500">
+                            <p className="mt-1 break-all text-[14px] text-slate-500">
                               {audioFile
                                   ? `${(audioFile.size / 1024 / 1024).toFixed(2)} MB`
                                   : form.audioUrl}
@@ -450,7 +450,7 @@ function AdminListeningExerciseFormPageContent() {
                         />
 
                         {audioError && (
-                            <p className="mt-2 text-xs text-red-500"><Toast message={audioError} type="error" />
+                            <p className="mt-2 text-[15px] text-red-500"><Toast message={audioError} type="error" />
                               {audioError}
                             </p>
                         )}
@@ -485,7 +485,7 @@ function AdminListeningExerciseFormPageContent() {
 
                 <Link
                     to={backUrl}
-                    className="inline-flex min-h-10 items-center rounded-[10px] border border-[#e4e7ed] px-5 text-xs font-bold hover:bg-slate-50"
+                    className="admin-button"
                 >
                   Hủy
                 </Link>
@@ -493,7 +493,7 @@ function AdminListeningExerciseFormPageContent() {
                 <button
                     type="submit"
                     disabled={!valid || saving}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-[#4f7cf7] px-5 text-xs font-extrabold text-white hover:bg-[#3d68d8] disabled:opacity-50"
+                    className="admin-button is-primary"
                 >
 
                   <Save size={15} />

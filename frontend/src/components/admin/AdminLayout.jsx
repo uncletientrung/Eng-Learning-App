@@ -4,7 +4,6 @@ import {
   ClipboardList,
   LogOut,
   Menu,
-  Mic,
 } from "lucide-react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { getCurrentUser, logout } from "../../services/authApi";
@@ -12,30 +11,26 @@ import AdminSidebar from "./AdminSidebar";
 import "./AdminLayout.css";
 import "./AdminManagement.css";
 
-const writingNavigation = [
-  { label: "Quản lý đề Writing", to: "/admin/writing", icon: FileText },
-  { label: "Bài nộp Writing", to: "/admin/writing/submissions", icon: ClipboardList },
-];
+const examModules = { writing: "Writing", speaking: "Speaking", reading: "Reading", listening: "Listening" };
 
-const speakingNavigation = [
-  { label: "Quản lý đề Speaking", to: "/admin/speaking", icon: Mic },
-  { label: "Bài nộp Speaking", to: "/admin/speaking/submissions", icon: ClipboardList },
-];
-const readingNavigation = [
-  { label: "Quản lý đề Reading", to: "/admin/reading", icon: Mic },
-  { label: "Bài nộp Reading", to: "/admin/reading/submissions", icon: ClipboardList },
-];
-const listeningNavigation = [
-  { label: "Quản lý đề Listening", to: "/admin/listening", icon: Mic },
-  { label: "Bài nộp Listening", to: "/admin/listening/submissions", icon: ClipboardList },
-];
-const adminGridStyle = {
-  backgroundImage: `
-    linear-gradient(rgba(255,255,255,0.15) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.15) 1px, transparent 1px)
-  `,
-  backgroundSize: "32px 32px",
-};
+function AdminExamNav({ pathname }) {
+  const module = pathname.split("/")[2];
+  const label = examModules[module];
+  if (!label) return null;
+  const submissionsPath = `/admin/${module}/submissions`;
+  const onSubmissions = pathname.startsWith(submissionsPath);
+  const links = [
+    { label: `Quản lý đề ${label}`, to: `/admin/${module}`, icon: FileText, active: !onSubmissions },
+    { label: `Bài nộp ${label}`, to: submissionsPath, icon: ClipboardList, active: onSubmissions },
+  ];
+  return (
+    <nav className="admin-section-nav" aria-label={`Điều hướng quản lý ${label}`}>
+      {links.map(({ label: text, to, icon: Icon, active }) => (
+        <Link key={to} to={to} aria-current={active ? "page" : undefined}><Icon size={18} aria-hidden="true" />{text}</Link>
+      ))}
+    </nav>
+  );
+}
 
 function loadPreferences() {
   try {
@@ -63,6 +58,8 @@ function currentTitle(pathname) {
   if (pathname.startsWith("/admin/payments")) return "Quản lý đơn hàng";
   if (pathname.startsWith("/admin/packages")) return "Quản lý gói học";
   if (pathname.startsWith("/admin/statistics")) return "Thống kê";
+  if (pathname.startsWith("/admin/translation")) return "Quản lý Translation";
+  if (pathname.startsWith("/admin/idioms")) return "Quản lý Idioms";
   if (pathname.startsWith("/admin/topics")) {
     if (pathname.endsWith("/create")) return "Thêm topic";
     if (pathname.endsWith("/edit")) return "Chỉnh sửa topic";
@@ -155,7 +152,8 @@ export default function AdminLayout() {
         onToggleTheme={() => setPreferences((previous) => ({ ...previous, dark: !previous.dark }))}
       />
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="admin-sky-page flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="admin-sky" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <span key={index} />)}</div>
         <header className="admin-header relative z-10 flex min-h-[76px] items-center justify-between gap-[18px] border-b border-[#e4e7ed] bg-white px-[30px] py-3 max-[768px]:min-h-[68px] max-[768px]:justify-start max-[768px]:gap-2.5 max-[768px]:px-[14px] max-[768px]:py-2.5">
           <button
             type="button"
@@ -193,91 +191,9 @@ export default function AdminLayout() {
             )}
           </div>
         </header>
-        <main
-          className="min-h-0 min-w-0 flex-1 overflow-auto bg-brand px-[30px] pb-[34px] pt-[26px] max-[768px]:px-[14px] max-[768px]:pb-7 max-[768px]:pt-[19px]"
-          style={adminGridStyle}
-        >
-          {location.pathname.startsWith("/admin/writing") && (
-            <nav className="mx-auto mb-5 flex w-full max-w-[1440px] gap-1 overflow-x-auto rounded-2xl border-3 border-[#111] bg-white p-1.5" aria-label="Điều hướng quản lý Writing">
-              {writingNavigation.map(({ label, to, icon: Icon }) => {
-                const active = to.endsWith("/submissions")
-                  ? location.pathname.startsWith(to)
-                  : !location.pathname.startsWith("/admin/writing/submissions");
-                return (
-                  <Link
-                    key={to}
-                    to={to}
-                    aria-current={active ? "page" : undefined}
-                    className={`inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[9px] px-4 py-2 text-xs font-extrabold no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7] ${active ? "bg-[#4f7cf7] text-white shadow-[0_3px_8px_#315fc52e]" : "text-[#6b7080] hover:bg-[#f1f3f7] hover:text-[#1b1d22]"}`}
-                  >
-                    <Icon size={16} />
-                    {label}
-                  </Link>
-                );
-              })}
-            </nav>
-          )}
-          {location.pathname.startsWith("/admin/speaking") && (
-            <nav className="mx-auto mb-5 flex w-full max-w-[1440px] gap-1 overflow-x-auto rounded-2xl border-3 border-[#111] bg-white p-1.5" aria-label="Điều hướng quản lý Speaking">
-              {speakingNavigation.map(({ label, to, icon: Icon }) => {
-                const active = to.endsWith("/submissions")
-                  ? location.pathname.startsWith(to)
-                  : !location.pathname.startsWith("/admin/speaking/submissions");
-                return (
-                  <Link
-                    key={to}
-                    to={to}
-                    aria-current={active ? "page" : undefined}
-                    className={`inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[9px] px-4 py-2 text-xs font-extrabold no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7] ${active ? "bg-[#4f7cf7] text-white shadow-[0_3px_8px_#315fc52e]" : "text-[#6b7080] hover:bg-[#f1f3f7] hover:text-[#1b1d22]"}`}
-                  >
-                    <Icon size={16} />
-                    {label}
-                  </Link>
-                );
-              })}
-            </nav>
-          )}
-          {location.pathname.startsWith("/admin/reading") && (
-              <nav className="mx-auto mb-5 flex w-full max-w-[1440px] gap-1 overflow-x-auto rounded-2xl border-3 border-[#111] bg-white p-1.5" aria-label="Điều hướng quản lý Speaking">
-                {readingNavigation.map(({ label, to, icon: Icon }) => {
-                  const active = to.endsWith("/submissions")
-                      ? location.pathname.startsWith(to)
-                      : !location.pathname.startsWith("/admin/reading/submissions");
-                  return (
-                      <Link
-                          key={to}
-                          to={to}
-                          aria-current={active ? "page" : undefined}
-                          className={`inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[9px] px-4 py-2 text-xs font-extrabold no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7] ${active ? "bg-[#4f7cf7] text-white shadow-[0_3px_8px_#315fc52e]" : "text-[#6b7080] hover:bg-[#f1f3f7] hover:text-[#1b1d22]"}`}
-                      >
-                        <Icon size={16} />
-                        {label}
-                      </Link>
-                  );
-                })}
-              </nav>
-          )}
-          {location.pathname.startsWith("/admin/listening") && (
-              <nav className="mx-auto mb-5 flex w-full max-w-[1440px] gap-1 overflow-x-auto rounded-2xl border-3 border-[#111] bg-white p-1.5" aria-label="Điều hướng quản lý Speaking">
-                {listeningNavigation.map(({ label, to, icon: Icon }) => {
-                  const active = to.endsWith("/submissions")
-                      ? location.pathname.startsWith(to)
-                      : !location.pathname.startsWith("/admin/listening/submissions");
-                  return (
-                      <Link
-                          key={to}
-                          to={to}
-                          aria-current={active ? "page" : undefined}
-                          className={`inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[9px] px-4 py-2 text-xs font-extrabold no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7] ${active ? "bg-[#4f7cf7] text-white shadow-[0_3px_8px_#315fc52e]" : "text-[#6b7080] hover:bg-[#f1f3f7] hover:text-[#1b1d22]"}`}
-                      >
-                        <Icon size={16} />
-                        {label}
-                      </Link>
-                  );
-                })}
-              </nav>
-          )}
-          <div className={`mx-auto w-full max-w-[1440px] rounded-2xl border-3 border-[#111] bg-white p-6 max-[760px]:p-4${/^\/admin\/(grammar|idioms|translation)(\/|$)/.test(location.pathname) ? "" : " admin-management"}`}>
+        <main className="min-h-0 min-w-0 flex-1 overflow-auto px-[30px] pb-[34px] pt-[26px] max-[768px]:px-[14px] max-[768px]:pb-7 max-[768px]:pt-[19px]">
+          <div className="admin-management">
+            <AdminExamNav pathname={location.pathname} />
             <Suspense fallback={<div className="grid min-h-[50vh] place-items-center text-sm font-bold text-[#737987]" role="status">Đang mở bài học…</div>}>
               <Outlet />
             </Suspense>

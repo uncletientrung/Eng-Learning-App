@@ -51,46 +51,35 @@ export default function AdminVocabularySetsPage() {
       {data && <>
         <div className="av-table-scroll" aria-busy={refreshing}><table className="admin-data-table admin-table-vocabulary av-table av-sets-table">
                 <colgroup>
-                  <col style={{ width: "4%" }} />
-                  <col style={{ width: "5%" }} />
+                  <col style={{ width: "7%" }} />
+                  <col style={{ width: "25%" }} />
                   <col style={{ width: "29%" }} />
-                  <col style={{ width: "23%" }} />
-                  <col style={{ width: "9%" }} />
-                  <col style={{ width: "30%" }} />
+                  <col style={{ width: "11%" }} />
+                  <col style={{ width: "28%" }} />
                 </colgroup>
-          <thead><tr><th scope="col">STT</th>
+          <thead><tr>
             <VocabularySortHeader column="id" {...sorting}>ID</VocabularySortHeader>
             <VocabularySortHeader column="name" {...sorting}>Tên bộ từ</VocabularySortHeader>
             <VocabularySortHeader column="description" {...sorting}>Mô tả</VocabularySortHeader>
             <VocabularySortHeader column="wordCount" {...sorting}>Số từ</VocabularySortHeader>
             <th scope="col">Thao tác</th></tr></thead>
-          <tbody>{data.items.map((set, index) => <tr key={set.id}>
-            <td className="av-muted">{(data.page - 1) * data.pageSize + index + 1}</td><td>#{set.id}</td>
+          <tbody>{data.items.map((set) => <tr key={set.id}>
+            <td className="admin-list-id">#{set.id}</td>
             <td><Link className="av-text-link av-name" to={`/admin/vocabulary/${set.id}`} state={{ listUrl }}>{set.name}</Link>
               {!set.isActive && <span className="av-hidden-label">Đã ẩn</span>}</td>
             <td><span className="av-description">{set.description || <span className="av-muted">Chưa có mô tả</span>}</span></td>
             <td><span className="admin-badge av-tag">{set.wordCount} từ</span></td>
             <td><AdminRowActions>
               <Link
-                className="
-                  inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
-                  gap-[7px] rounded-[10px] border border-[#4f7cf7] bg-[#4f7cf7]
-                  px-2 py-[5px] text-[10px] font-extrabold text-white no-underline
-                  whitespace-nowrap shadow-[0_3px_8px_#315fc52e]
-                  hover:translate-y-[-1px] hover:border-[#3d68d8]
-                  hover:bg-[#3d68d8] hover:shadow-[0_5px_12px_#315fc545]
-                  focus-visible:outline-2 focus-visible:outline-offset-2
-                  focus-visible:outline-[#4f7cf7]
-                "
                 to={`/admin/vocabulary/${set.id}`}
                 state={{ listUrl }}
               >
                 Xem chi tiết
                 <ArrowUpRight size={14} />
               </Link>
-              <Link className="av-icon-button" to={`/admin/vocabulary/${set.id}/edit`} state={{ listUrl }} title="Chỉnh sửa" aria-label={`Chỉnh sửa ${set.name}`}><Pencil size={15} /></Link>
+              <Link to={`/admin/vocabulary/${set.id}/edit`} state={{ listUrl }} title="Chỉnh sửa" aria-label={`Chỉnh sửa ${set.name}`}><Pencil size={15} /></Link>
               <VocabularyVisibilityButton isActive={set.isActive} name={`bộ từ ${set.name}`} pending={pendingId === set.id} disabled={refreshing || pendingId !== null} onClick={() => changeStatus(set)} />
-              <button type="button" className="av-icon-button av-delete" title="Xóa bộ từ" aria-label={`Xóa ${set.name}`} disabled={refreshing || pendingId !== null} onClick={() => setDeleting(set)}><Trash2 size={15} /></button>
+              <button type="button" title="Xóa bộ từ" aria-label={`Xóa ${set.name}`} disabled={refreshing || pendingId !== null} onClick={() => setDeleting(set)}><Trash2 size={15} /></button>
             </AdminRowActions></td>
           </tr>)}</tbody>
         </table></div>

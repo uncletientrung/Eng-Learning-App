@@ -45,11 +45,7 @@ const criterionFields = [
   { key: "suggestions", label: "Gợi ý" },
 ];
 const controlClass =
-  [
-  "mt-1 min-h-10 w-full rounded-lg border border-[#e4e7ed] bg-white px-3 py-2",
-  "  text-xs text-[#1b1d22] focus-visible:outline-2",
-  "  focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]",
-].join(" ");
+  "admin-field mt-1";
 
 function makeDraftCriteria(submission) {
   const savedCriteria = new Map(
@@ -116,10 +112,7 @@ function AudioAnswer({ answer }) {
         <button
           type="button"
           disabled={loading}
-          className="
-            inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-xs
-            font-bold disabled:opacity-50
-          "
+          className="admin-button"
           onClick={loadAudio}
         >
           <Headphones size={15} />
@@ -127,7 +120,7 @@ function AudioAnswer({ answer }) {
         </button>
       )}
       {error && (
-        <p className="mb-0 text-xs text-rose-700" role="alert"><Toast message={error} type="error" />
+        <p className="mb-0 text-[15px] text-rose-700" role="alert"><Toast message={error} type="error" />
           {error}
         </p>
       )}
@@ -268,7 +261,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
 
   if (loading) {
     return (
-      <p className="rounded-xl bg-white p-8 text-center text-sm" role="status">
+      <p className="rounded-xl bg-white p-8 text-center text-base" role="status">
         Đang tải bài nộp Speaking...
       </p>
     );
@@ -276,7 +269,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
   if (error && !submission) {
     return (
       <div
-        className="rounded-xl border border-rose-200 bg-white p-4 text-sm text-rose-700"
+        className="rounded-xl border border-rose-200 bg-white p-4 text-base text-rose-700"
         role="alert"
       ><Toast message={error} type="error" />
         <p>{error}</p>
@@ -297,15 +290,15 @@ export default function AdminSpeakingSubmissionDetailPage() {
   if (!submission) return null;
 
   return (
-    <div className="mx-auto w-full max-w-[1100px]">
+    <div>
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="mb-1 text-xs text-slate-500">
+          <p className="admin-page-note">
             {submission.userEmail} · {submission.topicName} ·{" "}
             {submission.speakingType}
           </p>
           <AdminPageTitle title={submission.userName} />
-          <p className="mb-0 mt-1 text-sm text-slate-600">
+          <p className="mb-0 mt-1 text-base text-slate-600">
             {submission.exerciseTitle} · Lượt #{submission.attemptId}
           </p>
         </div>
@@ -314,10 +307,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
             <button
               type="button"
               onClick={startEditing}
-              className="
-                inline-flex items-center gap-2 rounded-lg bg-[#4f7cf7] px-3 py-2 text-xs
-                font-bold text-white
-              "
+              className="admin-button is-primary"
             >
               <Pencil size={14} /> Sửa kết quả
             </button>
@@ -327,10 +317,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
               type="button"
               disabled={saving}
               onClick={cancelEditing}
-              className="
-                inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-xs
-                font-bold disabled:opacity-50
-              "
+              className="admin-button"
             >
               <X size={14} /> Hủy sửa
             </button>
@@ -340,10 +327,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
               type="button"
               disabled={busy || deleting}
               onClick={retry}
-              className="
-                inline-flex items-center gap-2 rounded-lg bg-[#4f7cf7] px-3 py-2 text-xs
-                font-bold text-white disabled:opacity-50
-              "
+              className="admin-button is-primary"
             >
               <RefreshCw size={14} />
               {busy ? "Đang gửi..." : "Chấm lại"}
@@ -353,19 +337,13 @@ export default function AdminSpeakingSubmissionDetailPage() {
             type="button"
             disabled={deleting || saving || busy}
             onClick={deleteSubmission}
-            className="
-              inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-white
-              px-3 py-2 text-xs font-bold text-rose-700 disabled:opacity-50
-            "
+            className="admin-button is-danger"
           >
             <Trash2 size={14} />
             {deleting ? "Đang xóa..." : "Xóa bài nộp"}
           </button>
           <Link
-            className="
-              inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-xs
-              font-bold text-slate-700 no-underline
-            "
+            className="admin-button"
             to="/admin/speaking/submissions"
           >
             <ArrowLeft size={15} />
@@ -376,15 +354,15 @@ export default function AdminSpeakingSubmissionDetailPage() {
       <Toast message={notice} onClose={() => setNotice("")} />
       {error && (
         <p
-          className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"
+          className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-base text-rose-800"
           role="alert"
         ><Toast message={error} type="error" />
           {error}
         </p>
       )}
-      <section className="mb-4 grid gap-3 rounded-2xl border border-[#e4e7ed] bg-white p-5 sm:grid-cols-4">
+      <section className="admin-detail-card mb-4 grid gap-3 sm:grid-cols-4">
         <div>
-          <p className="m-0 text-[10px] font-bold uppercase text-slate-500">
+          <p className="m-0 text-[13px] font-bold uppercase text-slate-500">
             Trạng thái
           </p>
           <p className="mb-0 mt-1 font-black">
@@ -392,58 +370,58 @@ export default function AdminSpeakingSubmissionDetailPage() {
           </p>
         </div>
         <div>
-          <p className="m-0 text-[10px] font-bold uppercase text-slate-500">
+          <p className="m-0 text-[13px] font-bold uppercase text-slate-500">
             Điểm tổng
           </p>
           <p className="mb-0 mt-1 text-xl font-black">
             {submission.overallScore ?? "—"}
-            <span className="text-sm text-slate-500"> / 9</span>
+            <span className="text-base text-slate-500"> / 9</span>
           </p>
         </div>
         <div>
-          <p className="m-0 text-[10px] font-bold uppercase text-slate-500">
+          <p className="m-0 text-[13px] font-bold uppercase text-slate-500">
             Bắt đầu
           </p>
-          <p className="mb-0 mt-1 text-sm">{formatDate(submission.startedAt)}</p>
+          <p className="mb-0 mt-1 text-base">{formatDate(submission.startedAt)}</p>
         </div>
         <div>
-          <p className="m-0 text-[10px] font-bold uppercase text-slate-500">
+          <p className="m-0 text-[13px] font-bold uppercase text-slate-500">
             Hoàn thành
           </p>
-          <p className="mb-0 mt-1 text-sm">{formatDate(submission.completedAt)}</p>
+          <p className="mb-0 mt-1 text-base">{formatDate(submission.completedAt)}</p>
         </div>
       </section>
       {submission.overallFeedback && (
-        <section className="mb-4 rounded-2xl border border-[#e4e7ed] bg-white p-5">
-          <h3 className="mt-0 font-black">Nhận xét tổng quan</h3>
-          <p className="mb-0 whitespace-pre-wrap text-sm leading-6">
+        <section className="admin-detail-card mb-4">
+          <h3>Nhận xét tổng quan</h3>
+          <p className="mb-0 whitespace-pre-wrap text-base leading-6">
             {submission.overallFeedback}
           </p>
         </section>
       )}
-      <h3 className="mb-3 text-lg font-black">Câu trả lời</h3>
+      <h3 className="admin-section-title">Câu trả lời</h3>
       <div className="grid gap-3">
         {submission.answers.map((answer) => (
           <article
             key={answer.id}
-            className="rounded-2xl border border-[#e4e7ed] bg-white p-5"
+            className="admin-detail-card"
           >
-            <h4 className="m-0 text-sm font-black">
+            <h4 className="m-0 text-base font-black">
               Câu {answer.questionNumber}
             </h4>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-6">
+            <p className="mt-2 whitespace-pre-wrap text-base leading-6">
               {answer.questionText}
             </p>
             <div className="rounded-xl bg-[#f7f8fa] p-3">
-              <p className="mb-1 mt-0 text-[10px] font-bold uppercase text-slate-500">
+              <p className="mb-1 mt-0 text-[13px] font-bold uppercase text-slate-500">
                 Transcript
               </p>
-              <p className="mb-0 whitespace-pre-wrap text-sm">
+              <p className="mb-0 whitespace-pre-wrap text-base">
                 {answer.transcript || "Không có transcript."}
               </p>
             </div>
             {answer.answerFeedback && (
-              <p className="mb-0 mt-3 text-sm">
+              <p className="mb-0 mt-3 text-base">
                 <strong>Nhận xét câu trả lời:</strong> {answer.answerFeedback}
               </p>
             )}
@@ -451,20 +429,20 @@ export default function AdminSpeakingSubmissionDetailPage() {
           </article>
         ))}
       </div>
-      <h3 className="mb-3 mt-6 text-lg font-black">Điểm theo tiêu chí</h3>
+      <h3 className="admin-section-title">Điểm theo tiêu chí</h3>
       {editing ? (
         <form onSubmit={saveGrading}>
           <div className="grid gap-3 md:grid-cols-2">
             {draftCriteria.map((criterion) => (
               <article
-                className="rounded-2xl border border-[#e4e7ed] bg-white p-5"
+                className="admin-detail-card"
                 key={criterion.criterionCode}
               >
                 <header className="mb-3 flex items-start justify-between gap-3">
-                  <h4 className="m-0 text-sm font-black">
+                  <h4 className="m-0 text-base font-black">
                     {criterionNames[criterion.criterionCode]}
                   </h4>
-                  <label className="w-24 text-[10px] font-bold text-slate-500">
+                  <label className="w-24 text-[13px] font-bold text-slate-500">
                     Điểm / 9
                     <input
                       className={controlClass}
@@ -486,7 +464,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
                 </header>
                 {criterionFields.map((field) => (
                   <label
-                    className="mb-3 block text-[10px] font-bold text-slate-500"
+                    className="mb-3 block text-[13px] font-bold text-slate-500"
                     key={field.key}
                   >
                     {field.label}
@@ -505,7 +483,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
                   </label>
                 ))}
                 {criterion.issues?.length > 0 && (
-                  <ul className="list-disc space-y-1 pl-5 text-xs text-slate-600">
+                  <ul className="list-disc space-y-1 pl-5 text-[15px] text-slate-600">
                     {criterion.issues.map((issue, index) => (
                       <li key={`${issue.originalText}-${index}`}>
                         <strong>{issue.originalText}</strong>
@@ -519,7 +497,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
             ))}
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4">
-            <p className="m-0 text-sm font-bold">
+            <p className="m-0 text-base font-bold">
               Điểm tổng sau khi lưu:{" "}
               <span className="text-[#4f7cf7]">
                 {draftOverallScore.toFixed(1)} / 9
@@ -533,10 +511,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
                 type="button"
                 disabled={saving}
                 onClick={cancelEditing}
-                className="
-                  inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-xs
-                  font-bold disabled:opacity-50
-                "
+                className="admin-button"
               >
                 Hủy
               </button>
@@ -549,10 +524,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
                     Number(criterion.score) > 9 ||
                     Number(criterion.score) * 2 % 1 !== 0,
                 )}
-                className="
-                  inline-flex items-center gap-2 rounded-lg bg-[#4f7cf7] px-3 py-2 text-xs
-                  font-bold text-white disabled:opacity-50
-                "
+                className="admin-button is-primary"
               >
                 <Save size={14} />
                 {saving ? "Đang lưu..." : "Lưu kết quả"}
@@ -564,39 +536,39 @@ export default function AdminSpeakingSubmissionDetailPage() {
         <div className="grid gap-3 md:grid-cols-2">
           {submission.criteria.map((criterion) => (
             <article
-              className="rounded-2xl border border-[#e4e7ed] bg-white p-5"
+              className="admin-detail-card"
               key={criterion.criterionCode}
             >
               <header className="mb-3 flex items-start justify-between gap-3">
-                <h4 className="m-0 text-sm font-black">
+                <h4 className="m-0 text-base font-black">
                   {criterionNames[criterion.criterionCode] ||
                     criterion.criterionCode}
                 </h4>
                 <span className="text-lg font-black">
                   {criterion.score}
-                  <span className="text-xs text-slate-500"> / 9</span>
+                  <span className="text-[15px] text-slate-500"> / 9</span>
                 </span>
               </header>
               {criterion.feedback && (
-                <p className="text-sm leading-6">{criterion.feedback}</p>
+                <p className="text-base leading-6">{criterion.feedback}</p>
               )}
               {criterion.strengths && (
-                <p className="text-sm">
+                <p className="text-base">
                   <strong>Điểm mạnh:</strong> {criterion.strengths}
                 </p>
               )}
               {criterion.weaknesses && (
-                <p className="text-sm">
+                <p className="text-base">
                   <strong>Cần cải thiện:</strong> {criterion.weaknesses}
                 </p>
               )}
               {criterion.suggestions && (
-                <p className="text-sm">
+                <p className="text-base">
                   <strong>Gợi ý:</strong> {criterion.suggestions}
                 </p>
               )}
               {criterion.issues?.length > 0 && (
-                <ul className="list-disc space-y-1 pl-5 text-xs text-slate-600">
+                <ul className="list-disc space-y-1 pl-5 text-[15px] text-slate-600">
                   {criterion.issues.map((issue, index) => (
                     <li key={`${issue.originalText}-${index}`}>
                       <strong>{issue.originalText}</strong>
@@ -610,7 +582,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
           ))}
         </div>
       ) : (
-        <p className="rounded-xl border border-dashed bg-white p-5 text-sm text-slate-500">
+        <p className="rounded-xl border border-dashed bg-white p-5 text-base text-slate-500">
           Chưa có kết quả theo tiêu chí.
         </p>
       )}

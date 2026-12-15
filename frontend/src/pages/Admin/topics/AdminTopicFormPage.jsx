@@ -9,7 +9,7 @@ import AdminImageUpload from "../../../components/admin/AdminImageUpload";
 import { TOPIC_MODULES, getUsageParts, getUsageTotal, moduleLabel, topicButtonClass, topicFieldClass } from "./adminTopicUtils";
 
 const emptyForm = { name: "", description: "", imageURL: "", moduleType: "WRITING" };
-const labelClass = "flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold text-[#424b5a]";
+const labelClass = "flex flex-wrap items-center gap-1.5 text-[15px] font-extrabold text-[#424b5a]";
 
 export default function AdminTopicFormPage() {
   const { id } = useParams();
@@ -111,10 +111,7 @@ export default function AdminTopicFormPage() {
   if (loading) {
     return (
       <div
-        className="
-          mx-auto max-w-225 rounded-2xl border border-[#e4e7ed] bg-white
-          px-4 py-10 text-center text-xs text-[#6b7080]
-        "
+        className="admin-detail-card admin-list-empty"
         role="status"
       >
         Đang tải topic...
@@ -125,7 +122,7 @@ export default function AdminTopicFormPage() {
   const missing = isEdit && !topic;
 
   return (
-    <div className="mx-auto w-full max-w-225">
+    <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <AdminPageTitle title={isEdit ? "Chỉnh sửa Topic" : "Thêm Topic"} />
@@ -143,7 +140,7 @@ export default function AdminTopicFormPage() {
         <div
           className="
             mb-3.25 rounded-xl border border-[#f1c1c5] bg-[#fff4f5]
-            px-3.75 py-3.25 text-xs text-[#a63240]
+            px-3.75 py-3.25 text-[15px] text-[#a63240]
           "
           role="alert"
         ><Toast message={error} type="error" />
@@ -159,16 +156,13 @@ export default function AdminTopicFormPage() {
 
       {missing ? (
         !error && (
-          <div className="rounded-2xl border border-[#e4e7ed] bg-white px-4 py-10 text-center text-xs text-[#6b7080]">
+          <div className="admin-detail-card admin-list-empty">
             Không tìm thấy topic.
           </div>
         )
       ) : (
         <form
-          className="
-            rounded-2xl border border-[#e4e7ed] bg-white p-5
-            shadow-[0_7px_22px_#17203308] sm:p-7
-          "
+          className="admin-detail-card"
           onSubmit={submit}
         >
           <div className="grid gap-4 sm:grid-cols-2">
@@ -221,7 +215,7 @@ export default function AdminTopicFormPage() {
             <div
               className="
                 mt-4 flex items-start gap-2 rounded-xl border border-[#e4e7ed]
-                bg-[#f7f8fb] px-4 py-3 text-xs text-[#6b7080]
+                bg-[#f7f8fb] px-4 py-3 text-[15px] text-[#6b7080]
               "
             >
               <Lock size={14} className="mt-0.5 shrink-0" />
@@ -234,9 +228,9 @@ export default function AdminTopicFormPage() {
 
           {previewSrc && (
             <div className="mt-4">
-              <span className="mb-1.5 block text-[11px] font-extrabold text-[#424b5a]">Xem trước ảnh</span>
+              <span className="mb-1.5 block text-[15px] font-extrabold text-[#424b5a]">Xem trước ảnh</span>
               {previewFailed ? (
-                <div className="rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-3 py-2 text-xs text-[#a63240]">
+                <div className="rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-3 py-2 text-[15px] text-[#a63240]">
                   Không tải được ảnh xem trước.
                 </div>
               ) : (

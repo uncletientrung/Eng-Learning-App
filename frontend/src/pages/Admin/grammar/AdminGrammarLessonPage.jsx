@@ -8,7 +8,7 @@ import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 import { createAdminGrammarLesson, deleteAdminGrammarLesson, getAdminGrammar, updateAdminGrammarLesson } from "../../../services/adminApi";
 import GrammarDeleteDialog from "./GrammarDeleteDialog";
 
-const input = "w-full rounded-xl border border-[#dfe3ea] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#343943] outline-none transition focus:border-[#82965d] focus:ring-2 focus:ring-[#82965d]/15 [.is-dark_&]:border-[#343944] [.is-dark_&]:bg-[#20242c] [.is-dark_&]:text-[#eef0f4]";
+const input = "admin-field";
 const tool = "grid h-9 w-9 place-items-center rounded-lg border border-[#dfe3ea] bg-white text-[#515866] transition hover:bg-[#f1f3f7] [.is-dark_&]:border-[#343944] [.is-dark_&]:bg-[#20242c] [.is-dark_&]:text-[#e5e7eb]";
 
 function EditorToolButton({ label, onClick, children }) {
@@ -20,7 +20,7 @@ function EditorToolButton({ label, onClick, children }) {
     className={`${tool} group relative`}
   >
     {children}
-    <span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#20242c] px-2.5 py-1.5 text-[11px] font-bold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+    <span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#20242c] px-2.5 py-1.5 text-[14px] font-bold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
       {label}
     </span>
   </button>;
@@ -40,7 +40,7 @@ export default function AdminGrammarLessonPage() {
   const [deleteOpen, setDeleteOpen] = useState(false); const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState(""); const [deleteComplete, setDeleteComplete] = useState(false);
   const [deletedGrammarData, setDeletedGrammarData] = useState(null);
-  const editor = useEditor({ extensions: [StarterKit], content: "", editorProps: { attributes: { class: "grammar-tiptap-editor h-auto min-h-full w-full px-5 py-4 text-sm leading-7 outline-none prose max-w-none focus:outline-none", style: "height:auto;min-height:100%;width:100%;box-sizing:border-box;background-color:#ffffff;color:#343943;" } } });
+  const editor = useEditor({ extensions: [StarterKit], content: "", editorProps: { attributes: { class: "grammar-tiptap-editor h-auto min-h-full w-full px-5 py-4 text-base leading-7 outline-none prose max-w-none focus:outline-none", style: "height:auto;min-height:100%;width:100%;box-sizing:border-box;" } } });
   useEffect(() => {
     let alive = true;
     getAdminGrammar().then((data) => {
@@ -131,17 +131,17 @@ export default function AdminGrammarLessonPage() {
       setDeleteBusy(false);
     }
   };
-  return <section className="flex min-h-full flex-col p-4 sm:p-6 lg:p-8">
-    <div className="mb-3 shrink-0"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><Link to="/admin/grammar" className="inline-flex items-center gap-2 rounded-lg border border-[#dfe3ea] bg-white px-3 py-2 text-xs font-extrabold text-[#424956] hover:bg-[#f1f3f7] [.is-dark_&]:border-[#343944] [.is-dark_&]:bg-[#20242c] [.is-dark_&]:text-[#e5e7eb]"><ArrowLeft size={15}/>Danh sách Grammar</Link>
-      {lesson && <button type="button" onClick={() => { setDeleteError(""); setDeleteOpen(true); }} disabled={saving || deleteBusy} className="inline-flex items-center gap-2 rounded-lg border border-[#f0c7cb] bg-[#fff7f7] px-3 py-2 text-xs font-extrabold text-[#a63240] transition hover:bg-[#ffebed] disabled:opacity-50 [.is-dark_&]:border-[#6b2630] [.is-dark_&]:bg-[#2e161b] [.is-dark_&]:text-[#fda4af]"><Trash2 size={15}/>Xóa bài học</button>}
+  return <section className="flex min-h-full flex-col">
+    <div className="mb-3 shrink-0"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><Link to="/admin/grammar" className="admin-button"><ArrowLeft size={15}/>Danh sách Grammar</Link>
+      {lesson && <button type="button" onClick={() => { setDeleteError(""); setDeleteOpen(true); }} disabled={saving || deleteBusy} className="admin-button is-danger"><Trash2 size={15}/>Xóa bài học</button>}
     </div>
-      <p className="mb-1 text-xs font-black uppercase tracking-[.16em] text-[#89909e]">{category?.name || "Grammar"}</p><AdminPageTitle title={isCreate ? "Thêm bài học" : "Chỉnh sửa bài học"} />
+      <p className="admin-page-note">{category?.name || "Grammar"}</p><AdminPageTitle title={isCreate ? "Thêm bài học" : "Chỉnh sửa bài học"} />
     </div>
-    {error && <div className="mb-3 shrink-0 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] p-3 text-sm text-[#a63240]" role="alert"><Toast message={error} type="error" />{error}</div>}
-    {loading ? <div className="min-h-0 flex-1 rounded-2xl border border-[#e4e7ed] bg-white p-8 text-center text-sm text-[#737987]">Đang tải bài học…</div> : (lesson || isCreate) && <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className={`grid shrink-0 gap-3 rounded-2xl border border-[#e4e7ed] bg-white p-4 shadow-sm sm:grid-cols-[1fr_160px_200px] sm:p-5 [.is-dark_&]:border-[#2a2f39] [.is-dark_&]:bg-[#1f232b] ${isCreate ? "lg:grid-cols-[1fr_220px_140px_180px]" : ""}`}>
-        <label className="grid gap-1.5 text-xs font-extrabold text-[#6b7080]">Tên bài học<input className={`${input} ${titleError ? "border-[#d64a56] focus:border-[#d64a56] focus:ring-[#d64a56]/15" : ""}`} value={title} onChange={(e) => { setTitle(e.target.value); setTitleError(""); }} maxLength={255} aria-invalid={Boolean(titleError)} aria-describedby={titleError ? "grammar-title-error" : undefined}/></label>
-        {isCreate && <label className="grid gap-1.5 text-xs font-extrabold text-[#6b7080]">Chủ đề con<select className={input} value={category?.id ?? ""} onChange={(event) => {
+    {error && <div className="mb-3 shrink-0 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] p-3 text-base text-[#a63240]" role="alert"><Toast message={error} type="error" />{error}</div>}
+    {loading ? <div className="admin-detail-card admin-list-empty min-h-0 flex-1">Đang tải bài học…</div> : (lesson || isCreate) && <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className={`admin-detail-card grid shrink-0 gap-3 sm:grid-cols-[1fr_160px_200px] ${isCreate ? "lg:grid-cols-[1fr_220px_140px_180px]" : ""}`}>
+        <label className="grid gap-1.5 text-[15px] font-extrabold text-[#6b7080]">Tên bài học<input className={`${input} ${titleError ? "border-[#d64a56] focus:border-[#d64a56] focus:ring-[#d64a56]/15" : ""}`} value={title} onChange={(e) => { setTitle(e.target.value); setTitleError(""); }} maxLength={255} aria-invalid={Boolean(titleError)} aria-describedby={titleError ? "grammar-title-error" : undefined}/></label>
+        {isCreate && <label className="grid gap-1.5 text-[15px] font-extrabold text-[#6b7080]">Chủ đề con<select className={input} value={category?.id ?? ""} onChange={(event) => {
           const selected = grammarData?.categories.find((item) => item.id === Number(event.target.value) && item.parentId != null) || null;
           setCategory(selected);
           const siblings = selected ? grammarData.lessons.filter((item) => item.categoryId === selected.id) : [];
@@ -151,32 +151,32 @@ export default function AdminGrammarLessonPage() {
           setOrderError("");
           setError("");
         }}><option value="">Chọn chủ đề con…</option>{(grammarData?.categories || []).filter((item) => item.parentId != null).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
-        <label className="grid gap-1.5 text-xs font-extrabold text-[#6b7080]">Thứ tự hiển thị<input className={`${input} ${orderError ? "border-[#d64a56] focus:border-[#d64a56] focus:ring-[#d64a56]/15" : ""}`} type="number" min="0" step="1" value={order} placeholder={`Ban đầu: ${initialOrder}`} aria-invalid={Boolean(orderError)} aria-describedby={orderError ? "grammar-order-error" : undefined} onChange={(e) => { setOrder(e.target.value); setOrderError(""); }}/></label>
-        <label className="grid gap-1.5 text-xs font-extrabold text-[#6b7080]">Trạng thái<select className={input} value={active ? "true" : "false"} onChange={(e) => setActive(e.target.value === "true")}><option value="true">Đang hiển thị</option><option value="false">Đã ẩn</option></select></label>
+        <label className="grid gap-1.5 text-[15px] font-extrabold text-[#6b7080]">Thứ tự hiển thị<input className={`${input} ${orderError ? "border-[#d64a56] focus:border-[#d64a56] focus:ring-[#d64a56]/15" : ""}`} type="number" min="0" step="1" value={order} placeholder={`Ban đầu: ${initialOrder}`} aria-invalid={Boolean(orderError)} aria-describedby={orderError ? "grammar-order-error" : undefined} onChange={(e) => { setOrder(e.target.value); setOrderError(""); }}/></label>
+        <label className="grid gap-1.5 text-[15px] font-extrabold text-[#6b7080]">Trạng thái<select className={input} value={active ? "true" : "false"} onChange={(e) => setActive(e.target.value === "true")}><option value="true">Đang hiển thị</option><option value="false">Đã ẩn</option></select></label>
       </div>
-      <div className="flex h-[75vh] shrink-0 flex-col overflow-hidden rounded-2xl border border-[#e4e7ed] bg-white shadow-sm [.is-dark_&]:border-[#2a2f39] [.is-dark_&]:bg-[#1f232b]">
+      <div className="admin-detail-card p-0! flex h-[75vh] shrink-0 flex-col overflow-hidden">
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#e4e7ed] bg-[#f7f8fa] p-3 [.is-dark_&]:border-[#2a2f39] [.is-dark_&]:bg-[#171a20]">
           <EditorToolButton label="Đậm" onClick={() => editor?.chain().focus().toggleBold().run()}><Bold size={16}/></EditorToolButton>
           <EditorToolButton label="Nghiêng" onClick={() => editor?.chain().focus().toggleItalic().run()}><Italic size={16}/></EditorToolButton>
           <EditorToolButton label="Tiêu đề cấp 2" onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}><Heading2 size={17}/></EditorToolButton>
           <EditorToolButton label="Danh sách có dấu đầu dòng" onClick={() => editor?.chain().focus().toggleBulletList().run()}><List size={16}/></EditorToolButton>
           <EditorToolButton label="Danh sách đánh số" onClick={() => editor?.chain().focus().toggleOrderedList().run()}><ListOrdered size={16}/></EditorToolButton>
-          <span className="ml-auto text-[10px] font-bold text-[#8a909d]">TRÌNH SOẠN THẢO TIPTAP</span>
+          <span className="ml-auto text-[13px] font-bold text-[#8a909d]">TRÌNH SOẠN THẢO TIPTAP</span>
         </div>
         <EditorContent editor={editor} className="min-h-0 flex-1 overflow-y-auto bg-white" />
       </div>
       <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {titleError && <div id="grammar-title-error" className="flex min-w-0 items-center gap-2 rounded-lg border border-[#f1c1c5] bg-[#fff4f5] px-3 py-2 text-xs text-[#a63240] [.is-dark_&]:border-[#6b2630] [.is-dark_&]:bg-[#2e161b] [.is-dark_&]:text-[#fda4af]" role="alert">
+          {titleError && <div id="grammar-title-error" className="flex min-w-0 items-center gap-2 rounded-lg border border-[#f1c1c5] bg-[#fff4f5] px-3 py-2 text-[15px] text-[#a63240] [.is-dark_&]:border-[#6b2630] [.is-dark_&]:bg-[#2e161b] [.is-dark_&]:text-[#fda4af]" role="alert">
             <AlertCircle size={15} className="shrink-0" />
             <span><strong className="font-black">Tên bài học:</strong> {titleError}</span>
           </div>}
-          {orderError && <div id="grammar-order-error" className="flex min-w-0 items-center gap-2 rounded-lg border border-[#f1c1c5] bg-[#fff4f5] px-3 py-2 text-xs text-[#a63240] [.is-dark_&]:border-[#6b2630] [.is-dark_&]:bg-[#2e161b] [.is-dark_&]:text-[#fda4af]" role="alert">
+          {orderError && <div id="grammar-order-error" className="flex min-w-0 items-center gap-2 rounded-lg border border-[#f1c1c5] bg-[#fff4f5] px-3 py-2 text-[15px] text-[#a63240] [.is-dark_&]:border-[#6b2630] [.is-dark_&]:bg-[#2e161b] [.is-dark_&]:text-[#fda4af]" role="alert">
             <AlertCircle size={15} className="shrink-0" />
             <span><strong className="font-black">Thứ tự hiển thị:</strong> {orderError}</span>
           </div>}
         </div>
-        <button type="button" disabled={saving} onClick={save} className="ml-auto inline-flex items-center gap-2 rounded-xl bg-[#3a4526] px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#4b5b30] disabled:opacity-50"><Save size={16}/>{saving ? "Đang lưu…" : isCreate ? "Tạo bài học" : "Lưu thay đổi"}</button>
+        <button type="button" disabled={saving} onClick={save} className="admin-button is-primary ml-auto"><Save size={16}/>{saving ? "Đang lưu…" : isCreate ? "Tạo bài học" : "Lưu thay đổi"}</button>
       </div>
     </div>}
     {deleteOpen && lesson && <GrammarDeleteDialog

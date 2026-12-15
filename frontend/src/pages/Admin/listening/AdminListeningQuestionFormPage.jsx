@@ -13,13 +13,13 @@ import {
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
 
 const field =
-    "mt-2 min-h-10 w-full rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-xs outline-none focus:border-[#4f7cf7] disabled:bg-slate-100";
+    "admin-field mt-2";
 
 const label =
-    "block text-[11px] font-extrabold text-[#1b1d22]";
+    "block text-[14px] font-extrabold text-[#1b1d22]";
 
 const addClass =
-    "inline-flex items-center gap-2 rounded-lg border border-[#4f7cf7] px-3 py-2 text-xs font-bold text-[#4f7cf7] disabled:opacity-50";
+    "admin-button";
 
 const makeOptions = () =>
     ["A", "B", "C"].map(optionKey => ({
@@ -459,7 +459,7 @@ function AdminListeningQuestionFormPageContent() {
 
     return (
 
-        <div className="mx-auto w-full max-w-[1440px] rounded-2xl bg-white p-6 shadow-[0_4px_0px_#1a1a1210]">
+        <div>
 
             {/* HEADER */}
 
@@ -475,7 +475,7 @@ function AdminListeningQuestionFormPageContent() {
                         }
                     />
 
-                    <p className="mt-1 text-xs text-[#6b7080]">
+                    <p className="mt-1 text-[15px] text-[#6b7080]">
 
                         {part
                             ? `Part ${part}`
@@ -487,7 +487,7 @@ function AdminListeningQuestionFormPageContent() {
 
                 <Link
                     to={backUrl}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-[#e4e7ed] px-4 text-xs font-bold hover:bg-slate-50"
+                    className="admin-button"
                 >
 
                     <ArrowLeft size={16} />
@@ -501,7 +501,7 @@ function AdminListeningQuestionFormPageContent() {
 
             {loading && (
 
-                <p className="p-6 text-center text-xs text-slate-500">
+                <p className="p-6 text-center text-[15px] text-slate-500">
 
                     Đang tải câu hỏi...
 
@@ -519,9 +519,9 @@ function AdminListeningQuestionFormPageContent() {
 
                         {/* QUESTION INFORMATION */}
 
-                        <section className="mb-5 rounded-2xl border border-[#e4e7ed] p-5">
+                        <section className="admin-detail-card mb-5">
 
-                            <h3 className="mb-5 text-sm font-black">
+                            <h3 className="mb-5 text-base font-black">
 
                                 Thông tin câu hỏi
 
@@ -581,7 +581,7 @@ function AdminListeningQuestionFormPageContent() {
 
                             </label>
                             {isNote && (
-                                <p className="mt-2 text-xs text-slate-500">
+                                <p className="mt-2 text-[15px] text-slate-500">
                                     Dùng [1] để đánh dấu vị trí ô trống trong câu hỏi.
                                 </p>
                             )}
@@ -622,13 +622,13 @@ function AdminListeningQuestionFormPageContent() {
 
                         {question.questionType && (
 
-                            <section className="mb-5 rounded-2xl border border-[#e4e7ed] p-5">
+                            <section className="admin-detail-card mb-5">
 
                                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
 
                                     <div>
 
-                                        <h3 className="text-sm font-black">
+                                        <h3 className="text-base font-black">
 
                                             {isNote
                                                 ? `${questionTypeLabel} Answers`
@@ -636,7 +636,7 @@ function AdminListeningQuestionFormPageContent() {
 
                                         </h3>
 
-                                        <p className="mt-1 text-[11px] text-[#6b7080]">
+                                        <p className="mt-1 text-[14px] text-[#6b7080]">
 
                                             {isNote
                                                 ? "Nhập đáp án đúng cho từng ô trống."
@@ -686,7 +686,7 @@ function AdminListeningQuestionFormPageContent() {
                                                 className="flex items-center gap-3 rounded-xl border border-[#e4e7ed] p-3"
                                             >
 
-                                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f1f3f7] text-xs font-black">
+                                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f1f3f7] text-[15px] font-black">
 
                                                     {o.optionKey}
 
@@ -701,10 +701,10 @@ function AdminListeningQuestionFormPageContent() {
                                                         })
                                                     }
                                                     placeholder={`Nội dung đáp án ${o.optionKey}`}
-                                                    className="min-h-10 min-w-0 flex-1 rounded-[10px] border border-[#e4e7ed] px-3 text-xs outline-none focus:border-[#4f7cf7]"
+                                                    className="admin-field min-w-0 flex-1"
                                                 />
 
-                                                <label className="flex shrink-0 items-center gap-2 text-[11px] font-bold">
+                                                <label className="flex shrink-0 items-center gap-2 text-[14px] font-bold">
 
                                                     <input
                                                         type="checkbox"
@@ -753,7 +753,7 @@ function AdminListeningQuestionFormPageContent() {
 
                         <p
                             role="alert"
-                            className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                            className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-[15px] text-red-700"
                         ><Toast message={error} type="error" />
 
                             {error}
@@ -768,7 +768,7 @@ function AdminListeningQuestionFormPageContent() {
 
                         <Link
                             to={backUrl}
-                            className="inline-flex min-h-10 items-center rounded-[10px] border border-[#e4e7ed] px-5 text-xs font-bold hover:bg-slate-50"
+                            className="admin-button"
                         >
 
                             Hủy
@@ -782,7 +782,7 @@ function AdminListeningQuestionFormPageContent() {
                                 !ready ||
                                 !question.questionType
                             }
-                            className="inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-[#4f7cf7] px-5 text-xs font-extrabold text-white hover:bg-[#3d68d8] disabled:opacity-50"
+                            className="admin-button is-primary"
                         >
 
                             <Save size={15} />
@@ -805,7 +805,7 @@ function AdminListeningQuestionFormPageContent() {
 
                 <p
                     role="alert"
-                    className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                    className="rounded-xl border border-red-200 bg-red-50 p-3 text-[15px] text-red-700"
                 ><Toast message={error} type="error" />
 
                     {error}

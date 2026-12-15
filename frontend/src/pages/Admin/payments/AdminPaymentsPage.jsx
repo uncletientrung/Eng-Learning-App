@@ -16,9 +16,9 @@ const statusLabels = {
 };
 
 const statusStyles = {
-  PENDING: "bg-amber-50 text-amber-700",
-  PAID: "bg-emerald-50 text-emerald-700",
-  REJECTED: "bg-red-50 text-red-700",
+  PENDING: "admin-badge-amber",
+  PAID: "admin-badge-green",
+  REJECTED: "admin-badge-red",
 };
 
 function formatAmount(value) {
@@ -40,7 +40,7 @@ function providerLabel(order) {
 
 function StatusBadge({ status }) {
   return (
-    <span className={`inline-flex rounded-md px-2.5 py-1 text-[11px] font-bold ${statusStyles[status] || "bg-slate-50 text-slate-500"}`}>
+    <span className={`admin-badge ${statusStyles[status] || ""}`}>
       {statusLabels[status] || status}
     </span>
   );
@@ -136,7 +136,7 @@ export default function AdminPaymentsPage() {
   const visibleOrders = sorting.sortRows(filteredOrders).slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   return (
-    <div className="mx-auto w-full max-w-[1440px]">
+    <div>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <AdminPageTitle title="Quản lý Payments" />
@@ -146,47 +146,47 @@ export default function AdminPaymentsPage() {
       <Toast message={notice} onClose={() => setNotice("")} />
       <Toast message={error} type="error" onClose={() => setError("")} />
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <label className="relative max-w-lg min-w-[230px] flex-1">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+      <div className="admin-list-filters">
+        <label>
+          <Search size={20} />
           <input
             value={search}
             onChange={(event) => { setSearch(event.target.value); setPage(1); }}
             placeholder="Tìm mã đơn, người mua hoặc gói..."
             aria-label="Tìm kiếm đơn hàng"
-            className="min-h-10 w-full rounded-xl border border-[#e4e7ed] bg-white py-2 pl-10 pr-3 text-xs outline-none focus:border-[#4f7cf7]"
+            className="w-full border pr-3 outline-none focus:border-[#4f7cf7]"
           />
         </label>
         <select
           value={status}
           onChange={(event) => changeStatus(event.target.value)}
           aria-label="Lọc theo trạng thái"
-          className="min-h-10 min-w-[150px] cursor-pointer rounded-xl border border-[#e4e7ed] bg-white px-3 text-xs font-semibold text-[#1b1d22] outline-none focus:border-[#4f7cf7]"
+          className="border outline-none focus:border-[#4f7cf7]"
         >
           <option value="">Tất cả trạng thái</option>
           {Object.entries(statusLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
         </select>
       </div>
 
-      <section className="overflow-hidden rounded-2xl border border-[#e4e7ed] bg-white shadow-[0_7px_22px_#17203308]">
+      <section className="admin-list-table-wrap">
         {loading ? (
-          <div role="status" className="px-4 py-12 text-center text-xs text-slate-500">Đang tải đơn hàng...</div>
+          <div role="status" className="admin-list-empty">Đang tải đơn hàng...</div>
         ) : visibleOrders.length === 0 ? (
-          <div className="px-4 py-10 text-center text-xs text-[#6b7080]">
+          <div className="admin-list-empty">
             <strong className="mb-1 block text-[#1b1d22]">Không có đơn hàng</strong>
             Thử đổi từ khóa hoặc bộ lọc trạng thái.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="admin-data-table w-full min-w-[960px] border-collapse text-left text-xs">
+            <table className="admin-data-table">
               <colgroup>
-                <col style={{ width: "14%" }} />
-                <col style={{ width: "17%" }} />
-                <col style={{ width: "14%" }} />
-                <col style={{ width: "9%" }} />
-                <col style={{ width: "12%" }} />
+                <col style={{ width: "15%" }} />
+                <col style={{ width: "20%" }} />
+                <col style={{ width: "15%" }} />
                 <col style={{ width: "11%" }} />
-                <col style={{ width: "23%" }} />
+                <col style={{ width: "14%" }} />
+                <col style={{ width: "13%" }} />
+                <col style={{ width: "12%" }} />
               </colgroup>
               <thead>
                 <tr>
@@ -201,24 +201,23 @@ export default function AdminPaymentsPage() {
               </thead>
               <tbody>
                 {visibleOrders.map((order) => (
-                  <tr key={order.id} className="border-b border-[#e4e7ed] last:border-b-0 hover:bg-slate-50 transition-colors">
-                    <td className="px-4 py-3 font-mono font-bold text-slate-600">{order.transferContent}</td>
-                    <td className="px-4 py-3">
-                      <Link className="font-extrabold! text-[#355fc8] hover:underline" to={`/admin/users/${order.userId}`}>
+                  <tr key={order.id}>
+                    <td className="admin-list-code">{order.transferContent}</td>
+                    <td>
+                      <Link className="admin-list-name" to={`/admin/users/${order.userId}`}>
                         {order.userName}
                       </Link>
-                      <span className="mt-1 block text-[10px] text-slate-500">{order.email}</span>
+                      <span className="admin-list-sub">{order.email}</span>
                     </td>
-                    <td className="px-4 py-3">{order.planName}</td>
-                    <td className="px-4 py-3 font-extrabold">{formatAmount(order.amount)}</td>
-                    <td className="px-4 py-3 text-slate-500">{formatDate(order.createdAtUtc)}</td>
-                    <td className="px-4 py-3"><StatusBadge status={order.status} /></td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td>{order.planName}</td>
+                    <td className="admin-list-amount">{formatAmount(order.amount)}</td>
+                    <td>{formatDate(order.createdAtUtc)}</td>
+                    <td><StatusBadge status={order.status} /></td>
+                    <td>
                       <AdminRowActions>
                         <button
                           type="button"
                           onClick={() => setDetail(order)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-bold text-blue-600 transition-colors hover:bg-blue-100"
                         >
                           Xem chi tiết <Eye size={13} />
                         </button>
@@ -227,7 +226,6 @@ export default function AdminPaymentsPage() {
                             type="button"
                             onClick={() => review(order, "PAID")}
                             disabled={busyId === order.id}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[10px] font-bold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:opacity-55"
                           >
                             <Check size={13} /> Xác nhận
                           </button>
@@ -237,7 +235,6 @@ export default function AdminPaymentsPage() {
                             type="button"
                             onClick={() => review(order, "REJECTED")}
                             disabled={busyId === order.id}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-2.5 py-1.5 text-[10px] font-bold text-red-600 transition-colors hover:bg-red-100 disabled:opacity-55"
                           >
                             <X size={13} /> Từ chối
                           </button>
@@ -247,7 +244,6 @@ export default function AdminPaymentsPage() {
                             type="button"
                             onClick={() => remove(order)}
                             disabled={busyId === order.id}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-2.5 py-1.5 text-[10px] font-bold text-red-600 transition-colors hover:bg-red-100 disabled:opacity-55"
                           >
                             <Trash2 size={13} /> Xóa
                           </button>
@@ -265,14 +261,14 @@ export default function AdminPaymentsPage() {
 
       {detail && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="order-detail-title" className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+          <div role="dialog" aria-modal="true" aria-labelledby="order-detail-title" className="max-h-[90vh] w-full admin-dialog max-w-2xl overflow-y-auto bg-white shadow-2xl">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 id="order-detail-title" className="text-base font-black text-[#1b1d22]">Đơn hàng #{detail.id}</h2>
+              <h2 id="order-detail-title" className="font-black text-[#1b1d22]">Đơn hàng #{detail.id}</h2>
               <button type="button" autoFocus aria-label="Đóng" onClick={() => setDetail(null)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
                 <X size={18} />
               </button>
             </div>
-            <dl className="m-0 text-xs">
+            <dl className="m-0">
               {[
                 ["Mã đơn", detail.transferContent],
                 ["Người mua", detail.userName],

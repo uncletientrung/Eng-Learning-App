@@ -8,10 +8,8 @@
   --av-blue-soft: #edf2ff;
   --av-red: #d9363e;
   width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
   color: var(--av-text);
-  font-size: 12px;
+  font-size: inherit;
   line-height: 1.5;
 }
 

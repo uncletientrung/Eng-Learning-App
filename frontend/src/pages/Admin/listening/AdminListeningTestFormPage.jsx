@@ -63,23 +63,20 @@ export default function AdminListeningTestFormPage() {
   };
 
   return (
-      <div className="mx-auto w-full max-w-[1440px] rounded-[16px]  bg-white p-6 shadow-[0_4px_0px_#1a1a1210]">
+      <div>
 
         {/* HEADER */}
         <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="m-0 text-[26px] font-black tracking-tight text-[#1b1d22]">
-              <AdminPageTitle title="Tạo đề Listening" />
-            </h2>
-
-            <p className="mt-1 text-xs text-[#6b7080]">
+            <AdminPageTitle title="Tạo đề Listening" />
+            <p>
               Thông tin được kiểm tra trước khi lưu vào hệ thống.
             </p>
           </div>
 
           <Link
               to="/admin/listening"
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] border border-[#e4e7ed] bg-white px-4 text-xs font-semibold text-[#1b1d22] no-underline transition-colors hover:bg-[#f1f3f7]"
+              className="admin-button"
           >
             <ArrowLeft size={16} />
             Danh sách đề
@@ -88,13 +85,13 @@ export default function AdminListeningTestFormPage() {
 
         {/* FORM */}
         <form onSubmit={handleSubmit}>
-          <div className="rounded-[15px] border border-[#e4e7ed] bg-white p-4">
+          <div className="admin-detail-card">
 
             {/* TÊN ĐỀ */}
             <div className="mb-5">
               <label
                   htmlFor="listening-title"
-                  className="mb-2 block text-[11px] font-extrabold text-[#1b1d22]"
+                  className="mb-2 block text-[14px] font-extrabold text-[#1b1d22]"
               >
                 Tiêu đề đề Listening
                 <span className="ml-1 text-red-500">*</span>
@@ -108,12 +105,12 @@ export default function AdminListeningTestFormPage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Ví dụ: Cambridge 20 - Listening Test 1"
-                  className="min-h-[40px] w-full rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-xs text-[#1b1d22] outline-none transition-colors placeholder:text-[#9aa0ad] focus:border-[#4f7cf7] focus:ring-1 focus:ring-[#4f7cf7]"
+                  className="admin-field"
               />
               <div className="my-5">
                 <label
                     htmlFor="listening-level"
-                    className="mb-2 block text-[11px] font-extrabold text-[#1b1d22]"
+                    className="mb-2 block text-[14px] font-extrabold text-[#1b1d22]"
                 >
                   Level
                   <span className="ml-1 text-red-500">*</span>
@@ -124,7 +121,7 @@ export default function AdminListeningTestFormPage() {
                     required
                     value={level}
                     onChange={(e) => setLevel(e.target.value)}
-                    className="min-h-[40px] w-full rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-xs text-[#1b1d22] outline-none transition-colors focus:border-[#4f7cf7] focus:ring-1 focus:ring-[#4f7cf7]"
+                    className="admin-field"
                 >
                   <option value="">Chọn Level</option>
                   <option value="EASY">Easy</option>
@@ -135,7 +132,7 @@ export default function AdminListeningTestFormPage() {
             </div>
             {/* IMAGE */}
             <div className="mb-5">
-              <label className="mb-2 block text-[11px] font-extrabold text-[#1b1d22]">
+              <label className="mb-2 block text-[14px] font-extrabold text-[#1b1d22]">
                 Hình ảnh đề thi
               </label>
 
@@ -148,7 +145,7 @@ export default function AdminListeningTestFormPage() {
                         className="h-full w-full object-contain"
                     />
                 ) : (
-                    <span className="text-xs text-slate-400">
+                    <span className="text-[15px] text-slate-400">
                 Chưa có hình ảnh
             </span>
                 )}
@@ -173,10 +170,10 @@ export default function AdminListeningTestFormPage() {
                     setPreviewUrl(URL.createObjectURL(file));
                     setError("");
                   }}
-                  className="w-full rounded-xl border border-[#e4e7ed] p-3 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-bold file:text-[#355fc8] cursor-pointer"
+                  className="w-full rounded-xl border border-[#e4e7ed] p-3 text-[15px] file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-bold file:text-[#355fc8] cursor-pointer"
               />
 
-              <p className="mt-2 text-[11px] text-[#6b7080]">
+              <p className="mt-2 text-[14px] text-[#6b7080]">
                 Hỗ trợ JPG, PNG, WEBP. Tối đa 5MB. Không bắt buộc chọn ảnh.
               </p>
             </div>
@@ -184,7 +181,7 @@ export default function AdminListeningTestFormPage() {
             {error && (
                 <div
                     role="alert"
-                    className="mb-4 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-4 py-3 text-xs text-[#a63240]"
+                    className="mb-4 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-4 py-3 text-[15px] text-[#a63240]"
                 ><Toast message={error} type="error" />
                   {error}
                 </div>
@@ -194,7 +191,7 @@ export default function AdminListeningTestFormPage() {
             <div className="flex flex-wrap justify-end gap-3 border-t border-[#e4e7ed] pt-5">
               <Link
                   to="/admin/listening"
-                  className="inline-flex min-h-10 items-center justify-center rounded-[10px] border border-[#e4e7ed] bg-white px-5 text-xs font-extrabold text-[#1b1d22] no-underline transition-colors hover:bg-[#f1f3f7]"
+                  className="admin-button"
               >
                 Hủy
               </Link>
@@ -202,7 +199,7 @@ export default function AdminListeningTestFormPage() {
               <button
                   type="submit"
                   disabled={saving || !title.trim() || !level}
-                  className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#4f7cf7] px-5 text-xs font-extrabold text-white transition-colors hover:bg-[#3d68d8] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="admin-button is-primary"
               >
                 <Save size={15} />
                 {saving

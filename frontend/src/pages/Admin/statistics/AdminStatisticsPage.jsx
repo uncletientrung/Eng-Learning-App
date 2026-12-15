@@ -15,10 +15,6 @@ const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 const TODAY = new Date();
 const YEARS = Array.from({ length: 5 }, (_, index) => TODAY.getFullYear() - index);
 
-const selectClass = "min-h-10 min-w-[120px] cursor-pointer rounded-xl border border-[#e4e7ed] bg-white px-3 text-xs font-semibold text-[#1b1d22] outline-none focus:border-[#4f7cf7]";
-
-const cardClass = "rounded-2xl border border-[#e4e7ed] bg-white shadow-[0_7px_22px_#17203308]";
-
 const formatNumber = (value) => new Intl.NumberFormat("vi-VN").format(value);
 const formatAmount = (value) => `${formatNumber(value)}đ`;
 const formatShort = (value) =>
@@ -50,7 +46,7 @@ function RevenueChart({ buckets, labelPrefix }) {
         <div className="relative ml-14 h-56">
           {ticks.map((tick) => (
             <div key={tick} className="absolute inset-x-0 border-t border-[#e4e7ed]" style={{ bottom: `${(tick / top) * 100}%` }}>
-              <span className="absolute right-full -translate-y-1/2 pr-2 text-[10px] tabular-nums text-[#6b7080]">{formatShort(tick)}</span>
+              <span className="absolute right-full -translate-y-1/2 pr-2 text-[13px] tabular-nums text-[#6b7080]">{formatShort(tick)}</span>
             </div>
           ))}
           <div className="absolute inset-0 flex">
@@ -75,17 +71,17 @@ function RevenueChart({ buckets, labelPrefix }) {
                     style={{ bottom: `${height}%` }}
                   />
                   {activeIndex === null && index === maxIndex && (
-                    <span className="absolute whitespace-nowrap text-[10px] font-extrabold text-[#1b1d22]" style={{ bottom: `calc(${height}% + 8px)` }}>
+                    <span className="absolute whitespace-nowrap text-[13px] font-extrabold text-[#1b1d22]" style={{ bottom: `calc(${height}% + 8px)` }}>
                       {formatShort(bucket.revenue)}
                     </span>
                   )}
                   {activeIndex === index && (
                     <div
-                      className={`pointer-events-none absolute z-10 whitespace-nowrap rounded-lg border border-[#e4e7ed] bg-white px-3 py-2 text-left text-[11px] shadow-lg ${index === 0 ? "left-0" : index === buckets.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2"}`}
+                      className={`pointer-events-none absolute z-10 whitespace-nowrap rounded-lg border border-[#e4e7ed] bg-white px-3 py-2 text-left text-[14px] shadow-lg ${index === 0 ? "left-0" : index === buckets.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2"}`}
                       style={{ bottom: `calc(${height}% + 6px)` }}
                     >
                       <span className="block text-[#6b7080]">{labelPrefix}{bucket.label}</span>
-                      <strong className="block text-xs font-extrabold text-[#1b1d22]">{formatAmount(bucket.revenue)}</strong>
+                      <strong className="block text-[15px] font-extrabold text-[#1b1d22]">{formatAmount(bucket.revenue)}</strong>
                       <span className="block text-[#6b7080]">{bucket.orderCount} đơn</span>
                     </div>
                   )}
@@ -99,7 +95,7 @@ function RevenueChart({ buckets, labelPrefix }) {
         </div>
         <div className="ml-14 mt-2 flex">
           {buckets.map((bucket) => (
-            <span key={bucket.label} className="flex-1 truncate text-center text-[10px] text-[#6b7080]">{bucket.label}</span>
+            <span key={bucket.label} className="flex-1 truncate text-center text-[13px] text-[#6b7080]">{bucket.label}</span>
           ))}
         </div>
       </div>
@@ -109,20 +105,20 @@ function RevenueChart({ buckets, labelPrefix }) {
 
 function TopTable({ title, headers, rows }) {
   return (
-    <section className={`${cardClass} overflow-hidden`}>
-      <h3 className="m-0 border-b border-[#e4e7ed] px-4 py-3 text-sm font-black text-[#1b1d22]">{title}</h3>
+    <section className="admin-list-table-wrap">
+      <h3 className="m-0 px-7 pb-2 pt-6 text-[22px] font-extrabold">{title}</h3>
       {rows.length === 0 ? (
-        <p className="m-0 px-4 py-8 text-center text-xs text-[#6b7080]">Chưa có đơn thanh toán trong kỳ này.</p>
+        <p className="admin-list-empty">Chưa có đơn thanh toán trong kỳ này.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
+          <table className="admin-data-table is-compact">
             <thead>
               <tr>{headers.map((header) => <th key={header} scope="col">{header}</th>)}</tr>
             </thead>
             <tbody>
               {rows.map((cells, rank) => (
-                <tr key={cells[0].key} className="border-b border-[#e4e7ed] last:border-b-0 hover:bg-slate-50">
-                  <td className="text-slate-500">{rank + 1}</td>
+                <tr key={cells[0].key}>
+                  <td>{rank + 1}</td>
                   {cells.map((cell) => <td key={cell.key}>{cell}</td>)}
                 </tr>
               ))}
@@ -170,63 +166,63 @@ export default function AdminStatisticsPage() {
   const labelPrefix = data?.period === "MONTH" ? "Ngày " : "";
 
   return (
-    <div className="mx-auto w-full max-w-[1440px]">
+    <div>
       <div className="mb-6">
         <div>
           <AdminPageTitle title="Thống kê" />
-          <p className="mt-1 text-xs text-[#6b7080]">{loading ? "Đang tải số liệu..." : data?.rangeLabel}</p>
+          <p className="mt-1 text-[15px] text-[#6b7080]">{loading ? "Đang tải số liệu..." : data?.rangeLabel}</p>
         </div>
       </div>
 
       <Toast message={result.error} type="error" />
-      {result.error && !loading && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-xs text-red-700">{result.error}</p>}
+      {result.error && !loading && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-[15px] text-red-700">{result.error}</p>}
 
       {!data ? (
-        loading && <div role="status" className={`${cardClass} px-4 py-12 text-center text-xs text-slate-500`}>Đang tải thống kê...</div>
+        loading && <div role="status" className="admin-detail-card admin-list-empty">Đang tải thống kê...</div>
       ) : (
         <div className={loading ? "opacity-55" : ""}>
           <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {tiles.map(({ label, value, icon: Icon }) => (
-              <div key={label} className={`${cardClass} p-4`}>
-                <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-[#6b7080]">
+              <div key={label} className="admin-detail-card">
+                <div className="flex items-center justify-between gap-2 text-[14px] font-bold text-[#6b7080]">
                   {label}
                   <Icon size={16} className="shrink-0 text-[#4f7cf7]" aria-hidden="true" />
                 </div>
-                <strong className="mt-2 block text-2xl font-black text-[#1b1d22]">{value}</strong>
+                <strong className="mt-2 block text-[28px] font-black">{value}</strong>
               </div>
             ))}
           </div>
 
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <select value={period} onChange={(event) => setPeriod(event.target.value)} aria-label="Chọn kỳ thống kê" className={selectClass}>
+          <div className="admin-list-filters">
+            <select value={period} onChange={(event) => setPeriod(event.target.value)} aria-label="Chọn kỳ thống kê">
               {PERIODS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
             {needsMonth && (
-              <select value={month} onChange={(event) => setMonth(Number(event.target.value))} aria-label="Chọn tháng" className={selectClass}>
+              <select value={month} onChange={(event) => setMonth(Number(event.target.value))} aria-label="Chọn tháng">
                 {MONTHS.map((value) => <option key={value} value={value}>Tháng {value}</option>)}
               </select>
             )}
             {needsYear && (
-              <select value={year} onChange={(event) => setYear(Number(event.target.value))} aria-label="Chọn năm" className={selectClass}>
+              <select value={year} onChange={(event) => setYear(Number(event.target.value))} aria-label="Chọn năm">
                 {YEARS.map((value) => <option key={value} value={value}>Năm {value}</option>)}
               </select>
             )}
           </div>
 
-          <section className={`${cardClass} mb-4 p-4`}>
+          <section className="admin-detail-card mb-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="m-0 text-sm font-black text-[#1b1d22]">Doanh thu · {data.rangeLabel}</h3>
-              <button type="button" aria-pressed={showTable} onClick={() => setShowTable((value) => !value)} className="rounded-lg border border-[#e4e7ed] bg-transparent px-3 py-1.5 font-bold! text-[11px]! text-[#355fc8]">
+              <h3 className="m-0 text-[22px] font-extrabold">Doanh thu · {data.rangeLabel}</h3>
+              <button type="button" aria-pressed={showTable} onClick={() => setShowTable((value) => !value)} className="admin-button is-small">
                 {showTable ? "Xem biểu đồ" : "Xem dạng bảng"}
               </button>
             </div>
             {showTable ? (
               <div className="mt-3 overflow-x-auto">
-                <table className="w-full border-collapse text-left text-xs">
+                <table className="admin-data-table is-compact">
                   <thead><tr><th scope="col">Mốc thời gian</th><th scope="col">Doanh thu</th><th scope="col">Số đơn</th></tr></thead>
                   <tbody>
                     {data.buckets.map((bucket) => (
-                      <tr key={bucket.label} className="border-b border-[#e4e7ed] last:border-b-0">
+                      <tr key={bucket.label}>
                         <td>{labelPrefix}{bucket.label}</td>
                         <td className="tabular-nums">{formatAmount(bucket.revenue)}</td>
                         <td className="tabular-nums">{bucket.orderCount}</td>
@@ -256,7 +252,7 @@ export default function AdminStatisticsPage() {
               rows={data.topCustomers.map((item) => [
                 <div key={item.userId}>
                   <Link className="font-extrabold! text-[#355fc8] hover:underline" to={`/admin/users/${item.userId}`}>{item.userName}</Link>
-                  <span className="mt-0.5 block text-[10px] text-slate-500">{item.email}</span>
+                  <span className="mt-0.5 block text-[13px] text-slate-500">{item.email}</span>
                 </div>,
                 <span key="count">{item.orderCount}</span>,
                 <span key="spent" className="font-extrabold">{formatAmount(item.spent)}</span>,

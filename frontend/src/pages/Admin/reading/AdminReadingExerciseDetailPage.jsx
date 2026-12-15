@@ -25,7 +25,7 @@ const TYPE = ["True-False", "Yes-No", "Multiple-Choice","Fill-in-Blank"];
 
 function QuestionTypeName({ value }) {
   return (
-      <span className="admin-badge inline-block rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600">
+      <span className="admin-badge">
       {QUESTION_TYPES.find((item) => item.value === value)?.label ?? value}
     </span>
   );
@@ -142,24 +142,24 @@ export default function AdminReadingExerciseDetailPage() {
   };
 
   return (
-      <div className="mx-auto w-full max-w-[1440px]">
+      <div>
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <Link to={`/admin/reading/${testId}`} className="rounded-xl border border-slate-200 bg-white p-2.5 hover:bg-slate-50">
+            <Link to={`/admin/reading/${testId}`} className="admin-button is-icon">
               <ArrowLeft size={18} />
             </Link>
             <div>
               <AdminPageTitle title={exercise?.title || `Reading Exercise #${exerciseId}`} />
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-[15px] text-slate-500">
                 Test #{testId} · Passage {exercise?.passage || "—"} · Quản lý Question và đáp án
               </p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={reload} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold hover:bg-slate-50">
+            <button type="button" onClick={reload} className="admin-button">
               <RefreshCw size={14} /> Làm mới
             </button>
-            <Link to={`/admin/reading/${testId}/exercises/${exerciseId}/questions/create`} className="inline-flex items-center gap-2 rounded-xl bg-[#4f7cf7] px-4 py-2 text-xs font-bold text-white no-underline hover:bg-[#3d68d8]">
+            <Link to={`/admin/reading/${testId}/exercises/${exerciseId}/questions/create`} className="admin-list-create">
               <Plus size={16} /> Thêm Question
             </Link>
           </div>
@@ -167,24 +167,20 @@ export default function AdminReadingExerciseDetailPage() {
 
         <Toast message={notice} onClose={() => setNotice("")} />
         {error && (
-            <div role="alert" className="mb-4 whitespace-pre-wrap rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"><Toast message={error} type="error" />
+            <div role="alert" className="mb-4 whitespace-pre-wrap rounded-xl border border-red-200 bg-red-50 p-3 text-[15px] text-red-700"><Toast message={error} type="error" />
               {error}
             </div>
         )}
 
-        <section className="overflow-hidden rounded-2xl border border-[#e4e7ed] bg-white shadow-[0_7px_22px_#17203308]">
-          <div className="border-b border-slate-100 px-5 py-4">
-            <h2 className="text-sm font-black">Danh sách Question ({orderedQuestions.length})</h2>
-            <p className="mt-1 text-xs text-slate-500">Quản lý câu hỏi, xem chi tiết hoặc chỉnh sửa nội dung.</p>
-          </div>
-          <div className="m-4 flex flex-wrap items-center gap-3">
-            <label className="relative max-w-lg min-w-[230px] flex-1">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <h2 className="admin-section-title">Danh sách Question ({orderedQuestions.length})</h2>
+        <p>Quản lý câu hỏi, xem chi tiết hoặc chỉnh sửa nội dung.</p>
+        <div className="admin-list-filters">
+            <label>
+              <Search size={16} />
               <input
                   value={search}
                   onChange={(event) => { setSearch(event.target.value); setPage(1); }}
                   placeholder="Tìm kiếm câu hỏi Reading..."
-                  className="min-h-10 w-full rounded-xl border border-[#e4e7ed] bg-white py-2 pl-10 pr-3 text-xs outline-none focus:border-[#4f7cf7]"
               />
             </label>
             <select
@@ -194,7 +190,6 @@ export default function AdminReadingExerciseDetailPage() {
                   setPage(1);
                 }}
                 aria-label="Lọc theo loại câu hỏi"
-                className="min-h-10 min-w-[150px] cursor-pointer rounded-xl border border-[#e4e7ed] bg-white px-3 text-xs font-semibold text-[#1b1d22] outline-none focus:border-[#4f7cf7]"
             >
               <option value="">Tất cả loại câu hỏi </option>
 
@@ -206,20 +201,23 @@ export default function AdminReadingExerciseDetailPage() {
             </select>
 
           </div>
+
+        <section className="admin-list-table-wrap">
+          
           {loading ? (
-              <div className="p-10 text-center text-xs text-slate-500">Đang tải câu hỏi...</div>
+              <div className="admin-list-empty">Đang tải câu hỏi...</div>
           ) : !filtered.length ? (
-              <div className="p-10 text-center text-xs text-slate-500">Chưa có câu hỏi trong Passage này.</div>
+              <div className="admin-list-empty">Chưa có câu hỏi trong Passage này.</div>
           ) : (
               <>
                 <div className="overflow-x-auto">
-                  <table className="admin-data-table admin-table-reading-questions w-full min-w-[800px] text-left text-xs">
+                  <table className="admin-data-table">
                 <colgroup>
-                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "8%" }} />
                   <col style={{ width: "7%" }} />
-                  <col style={{ width: "39%" }} />
-                  <col style={{ width: "14%" }} />
-                  <col style={{ width: "30%" }} />
+                  <col style={{ width: "36%" }} />
+                  <col style={{ width: "20%" }} />
+                  <col style={{ width: "29%" }} />
                 </colgroup>
                     <thead>
                       <tr>
@@ -233,41 +231,38 @@ export default function AdminReadingExerciseDetailPage() {
                     <tbody>
                     {/* Render mảng đã phân trang: paginatedQuestions */}
                     {paginatedQuestions.map((question) => (
-                        <tr key={question.id} className="border-t border-slate-100 transition-colors hover:bg-slate-50">
-                          <td className="px-3 py-3 font-medium text-slate-500">
+                        <tr key={question.id}>
+                          <td className="admin-list-id">
                             #{question.id}
                           </td>
-                          <td className="px-3 py-3 font-black text-sm text-slate-900">
+                          <td className="font-extrabold">
                             {question.questionNumber}
                           </td>
-                          <td className="max-w-[400px] px-3 py-3 text-slate-700">
+                          <td>
                             <div className="line-clamp-3 whitespace-pre-line">{question.questionText}</div>
                             {question.explanation && (
-                                <div className="mt-1.5 border-t border-slate-100 pt-1.5 text-[10px] text-slate-500 italic line-clamp-1">
+                                <div className="mt-1.5 border-t border-slate-100 pt-1.5 text-[13px] text-slate-500 italic line-clamp-1">
                                   <strong className="font-bold not-italic">Giải thích:</strong> {question.explanation}
                                 </div>
                             )}
                           </td>
-                          <td className="px-3 py-3"><QuestionTypeName value={question.questionType} /></td>
-                          <td className="px-3 py-3 whitespace-nowrap">
+                          <td><QuestionTypeName value={question.questionType} /></td>
+                          <td>
                             <AdminRowActions>
                               <button
                                   type="button"
                                   onClick={() => setSelectedId(question.id)}
-                                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-bold text-blue-600 transition-colors hover:bg-blue-100"
                               >
                                 <Eye size={13} /> Chi tiết
                               </button>
                               <Link
                                   to={`/admin/reading/${testId}/exercises/${exerciseId}/questions/${question.id}/edit`}
-                                  className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] font-bold text-amber-600 transition-colors hover:bg-amber-100 no-underline"
                               >
                                 <Pencil size={13} /> Sửa
                               </Link>
                               <button
                                   type="button"
                                   onClick={() => setDeletingId(question.id)}
-                                  className="inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-2.5 py-1.5 text-[10px] font-bold text-red-600 transition-colors hover:bg-red-100"
                               >
                                 <Trash2 size={13} /> Xóa
                               </button>
@@ -294,13 +289,13 @@ export default function AdminReadingExerciseDetailPage() {
               <div
                   role="dialog"
                   aria-modal="true"
-                  className="flex max-h-[85vh] w-full max-w-[520px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/5 animate-in fade-in zoom-in-95 duration-200"
+                  className="admin-dialog is-split flex max-h-[85vh] w-full max-w-[520px] flex-col overflow-hidden"
               >
                 {/* Header */}
                 <div className="flex items-start justify-between gap-3 border-b border-slate-100 bg-white px-5 py-4">
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                  <span className="inline-flex items-center rounded bg-[#4f7cf7]/10 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-[#4f7cf7]">
+                  <span className="inline-flex items-center rounded bg-[#4f7cf7]/10 px-1.5 py-0.5 text-[13px] font-black uppercase tracking-wide text-[#4f7cf7]">
                     Câu {selectedQuestion.questionNumber}
                   </span>
                     </div>
@@ -316,26 +311,26 @@ export default function AdminReadingExerciseDetailPage() {
                   {/* Khối thông tin câu hỏi */}
                   <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 space-y-2">
                     <div className="flex items-start">
-                      <span className="w-24 shrink-0 text-xs font-bold text-slate-500">ID (STT)</span>
-                      <span className="text-xs font-black text-slate-900">#{selectedQuestion.id}</span>
+                      <span className="w-24 shrink-0 text-[15px] font-bold text-slate-500">ID (STT)</span>
+                      <span className="text-[15px] font-black text-slate-900">#{selectedQuestion.id}</span>
                     </div>
                     <div className="flex items-start">
-                      <span className="w-24 shrink-0 text-xs font-bold text-slate-500">Câu số</span>
-                      <span className="text-xs font-black text-slate-900">{selectedQuestion.questionNumber}</span>
+                      <span className="w-24 shrink-0 text-[15px] font-bold text-slate-500">Câu số</span>
+                      <span className="text-[15px] font-black text-slate-900">{selectedQuestion.questionNumber}</span>
                     </div>
                     <div className="flex items-start">
-                      <span className="w-24 shrink-0 text-xs font-bold text-slate-500">Loại</span>
-                      <span className="text-xs text-slate-900"><QuestionTypeName value={selectedQuestion.questionType} /></span>
+                      <span className="w-24 shrink-0 text-[15px] font-bold text-slate-500">Loại</span>
+                      <span className="text-[15px] text-slate-900"><QuestionTypeName value={selectedQuestion.questionType} /></span>
                     </div>
                     <div className="flex items-start pt-1 border-t border-slate-200/60 mt-1">
-                      <span className="w-24 shrink-0 text-xs font-bold text-slate-500 mt-0.5">Nội dung</span>
-                      <span className="text-xs text-slate-800 whitespace-pre-line leading-relaxed">{selectedQuestion.questionText}</span>
+                      <span className="w-24 shrink-0 text-[15px] font-bold text-slate-500 mt-0.5">Nội dung</span>
+                      <span className="text-[15px] text-slate-800 whitespace-pre-line leading-relaxed">{selectedQuestion.questionText}</span>
                     </div>
                   </div>
 
                   {/* Answers / Options */}
                   <div>
-                    <h3 className="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2">
+                    <h3 className="text-[14px] font-black uppercase tracking-wider text-slate-500 mb-2">
                       {isFillBlank ? "Đáp án điền khuyết" : "Lựa chọn đáp án"}
                     </h3>
 
@@ -344,15 +339,15 @@ export default function AdminReadingExerciseDetailPage() {
                             <div className="space-y-2">
                               {blankAnswers.sort((a, b) => Number(a.blankNumber) - Number(b.blankNumber)).map((blank, index) => (
                                   <div key={blank.id ?? index} className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2">
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-emerald-100 text-[11px] font-black text-emerald-700">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-emerald-100 text-[14px] font-black text-emerald-700">
                             {blank.blankNumber}
                           </span>
-                                    <p className="text-sm font-semibold text-slate-800">{blank.correctAnswer}</p>
+                                    <p className="text-base font-semibold text-slate-800">{blank.correctAnswer}</p>
                                   </div>
                               ))}
                             </div>
                         ) : (
-                            <p className="text-xs text-slate-500 italic">Chưa có đáp án.</p>
+                            <p className="text-[15px] text-slate-500 italic">Chưa có đáp án.</p>
                         )
                     ) : options.length ? (
                         <div className="space-y-2">
@@ -363,30 +358,30 @@ export default function AdminReadingExerciseDetailPage() {
                                       option.isCorrect ? "border-emerald-300 bg-emerald-50" : "border-slate-200 bg-white"
                                   }`}
                               >
-                        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded text-[11px] font-black ${
+                        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded text-[14px] font-black ${
                             option.isCorrect ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-600"
                         }`}>
                           {option.optionKey}
                         </span>
-                                <p className="flex-1 text-sm text-slate-800 mt-0.5">{option.optionText}</p>
+                                <p className="flex-1 text-base text-slate-800 mt-0.5">{option.optionText}</p>
                                 {option.isCorrect && <Check size={16} className="text-emerald-600 shrink-0 mt-0.5" />}
                               </div>
                           ))}
                         </div>
                     ) : (
-                        <p className="text-xs text-slate-500 italic">Chưa có lựa chọn.</p>
+                        <p className="text-[15px] text-slate-500 italic">Chưa có lựa chọn.</p>
                     )}
                   </div>
 
                   {/* Explanation */}
                   <div>
-                    <h3 className="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2">Giải thích (Explanation)</h3>
+                    <h3 className="text-[14px] font-black uppercase tracking-wider text-slate-500 mb-2">Giải thích (Explanation)</h3>
                     {selectedQuestion.explanation ? (
-                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800 whitespace-pre-line leading-relaxed">
+                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-base text-slate-800 whitespace-pre-line leading-relaxed">
                           {selectedQuestion.explanation}
                         </div>
                     ) : (
-                        <p className="text-xs text-slate-500 italic">Không có giải thích cho câu hỏi này.</p>
+                        <p className="text-[15px] text-slate-500 italic">Không có giải thích cho câu hỏi này.</p>
                     )}
                   </div>
                 </div>
@@ -396,7 +391,7 @@ export default function AdminReadingExerciseDetailPage() {
                   <button
                       type="button"
                       onClick={() => setSelectedId(null)}
-                      className="rounded-xl bg-white border border-slate-200 px-5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors"
+                      className="admin-button"
                   >
                     Đóng
                   </button>
@@ -408,14 +403,14 @@ export default function AdminReadingExerciseDetailPage() {
         {/* DIALOG XÁC NHẬN XÓA */}
         {deletingId && (
             <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
-              <div className="w-full max-w-[400px] rounded-2xl bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+              <div className="admin-dialog w-full max-w-[400px]">
                 <div className="flex items-center gap-3 text-red-600 mb-4">
                   <div className="p-2 bg-red-100 rounded-full">
                     <Trash2 size={20} />
                   </div>
                   <h3 className="text-lg font-black text-slate-900">Xóa câu hỏi?</h3>
                 </div>
-                <p className="text-sm text-slate-500 mb-6 leading-relaxed">
+                <p className="text-base text-slate-500 mb-6 leading-relaxed">
                   Bạn có chắc chắn muốn xóa câu hỏi này không? Hành động này sẽ xóa toàn bộ đáp án liên quan và <strong className="text-slate-700">không thể hoàn tác</strong>.
                 </p>
                 <div className="flex justify-end gap-2">
@@ -423,7 +418,7 @@ export default function AdminReadingExerciseDetailPage() {
                       type="button"
                       onClick={() => setDeletingId(null)}
                       disabled={isDeleting}
-                      className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl disabled:opacity-50 transition-colors"
+                      className="admin-button"
                   >
                     Hủy
                   </button>
@@ -431,7 +426,7 @@ export default function AdminReadingExerciseDetailPage() {
                       type="button"
                       onClick={handleDelete}
                       disabled={isDeleting}
-                      className="px-4 py-2 text-xs font-bold text-white bg-red-500 hover:bg-red-600 rounded-xl disabled:opacity-50 transition-colors"
+                      className="admin-button is-delete"
                   >
                     {isDeleting ? "Đang xóa..." : "Xác nhận Xóa"}
                   </button>

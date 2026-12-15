@@ -11,10 +11,10 @@ import {
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
 
 const field =
-    "min-h-[40px] w-full rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-xs outline-none focus:border-[#4f7cf7]";
+    "admin-field";
 
 const label =
-    "mb-2 block text-[11px] font-extrabold text-[#1b1d22]";
+    "mb-2 block text-[14px] font-extrabold text-[#1b1d22]";
 
 export default function AdminReadingExerciseFormPage() {
     const navigate = useNavigate();
@@ -134,21 +134,21 @@ export default function AdminReadingExerciseFormPage() {
     };
 
     return (
-        <div className="mx-auto w-full max-w-[1440px] rounded-[16px] bg-white p-6 shadow-[0_4px_0px_#1a1a1210]">
+        <div>
 
             {/* HEADER */}
             <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <AdminPageTitle title="Tạo Reading Exercise" />
 
-                    <p className="mt-1 text-xs text-[#6b7080]">
+                    <p className="mt-1 text-[15px] text-[#6b7080]">
                         Thêm Passage mới cho Reading Test #{testId}.
                     </p>
                 </div>
 
                 <Link
                     to={`/admin/reading/${testId}`}
-                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] border border-[#e4e7ed] bg-white px-4 text-xs font-semibold text-[#1b1d22] no-underline hover:bg-[#f1f3f7]"
+                    className="admin-button"
                 >
                     <ArrowLeft size={16} />
                     Danh sách Passage
@@ -157,7 +157,7 @@ export default function AdminReadingExerciseFormPage() {
 
             {/* FORM */}
             <form onSubmit={handleSubmit}>
-                <div className="rounded-[15px] border border-[#e4e7ed] bg-white p-4">
+                <div className="admin-detail-card">
 
                     {/* TITLE */}
                     <div className="mb-5">
@@ -241,7 +241,7 @@ export default function AdminReadingExerciseFormPage() {
                             value={form.content}
                             onChange={handleChange}
                             placeholder="Nhập nội dung Reading Passage..."
-                            className="w-full rounded-[10px] border border-[#e4e7ed] bg-white p-3 text-xs leading-6 text-[#1b1d22] outline-none focus:border-[#4f7cf7]"
+                            className="admin-field leading-6"
                         />
                     </div>
 
@@ -254,7 +254,7 @@ export default function AdminReadingExerciseFormPage() {
                     <div className="flex justify-end gap-3 border-t border-[#e4e7ed] pt-5">
                         <Link
                             to={`/admin/reading/${testId}`}
-                            className="inline-flex min-h-10 items-center justify-center rounded-[10px] border border-[#e4e7ed] bg-white px-5 text-xs font-extrabold text-[#1b1d22] hover:bg-[#f1f3f7]"
+                            className="admin-button"
                         >
                             Hủy
                         </Link>
@@ -269,7 +269,7 @@ export default function AdminReadingExerciseFormPage() {
                                 !form.level ||
                                 !form.content.trim()
                             }
-                            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] bg-[#4f7cf7] px-5 text-xs font-extrabold text-white hover:bg-[#3d68d8] disabled:opacity-50"
+                            className="admin-button is-primary"
                         >
                             <Save size={15} />
 

@@ -16,18 +16,14 @@ const statusNames = { DRAFT: "Bản nháp", PUBLISHED: "Công khai", HIDDEN: "Đ
 
 function StatusBadge({ status }) {
   const statusClass = status === "PUBLISHED"
-    ? "bg-[#e7f7ee] text-[#188452]"
+    ? "admin-badge-green"
     : status === "DRAFT"
-      ? "bg-[#fff3d8] text-[#a76a00]"
-      : "bg-[#fce9eb] text-[#b63a48]";
+      ? "admin-badge-amber"
+      : "admin-badge-red";
 
   return (
     <span
-      className={`admin-badge
-        inline-flex min-h-5.75 items-center whitespace-nowrap
-        rounded-full px-2 py-0.75 text-[9px] font-black
-        ${statusClass}
-      `}
+      className={`admin-badge ${statusClass}`}
     >
       {statusNames[status] || status}
     </span>
@@ -132,15 +128,11 @@ export default function AdminWritingExercisesPage() {
   };
 
   return (
-    <div
-      className="
-        mx-auto w-full max-w-360
-      "
-    >
+    <div>
       <div
         className="
           mb-5.5 flex items-start justify-between gap-4
-          [&_p]:mt-1.25 [&_p]:mb-0 [&_p]:text-[13px]
+          [&_p]:mt-1.25 [&_p]:mb-0 [&_p]:text-[15px]
           [&_p]:text-[#6b7080]
           max-[760px]:mb-4 max-[760px]:items-stretch
           max-[760px]:flex-col
@@ -151,15 +143,7 @@ export default function AdminWritingExercisesPage() {
           {/* <p>Tìm kiếm, phân loại và cập nhật đề bài.</p> */}
         </div>
         <Link
-          className="
-            inline-flex min-h-9.75 shrink-0 cursor-pointer
-            items-center justify-center gap-1.75 rounded-[10px]
-            border border-[#4f7cf7] bg-[#4f7cf7] px-3 py-2
-            text-[11px] font-extrabold text-white no-underline
-            hover:border-[#3d68d8] hover:bg-[#3d68d8]
-            focus-visible:outline-2 focus-visible:outline-offset-2
-            focus-visible:outline-[#4f7cf7]
-          "
+          className="admin-list-create"
           to="/admin/writing/create"
         >
           <Plus size={16} />
@@ -173,7 +157,7 @@ export default function AdminWritingExercisesPage() {
         <div
           className="
             mb-3.25 rounded-xl border border-[#f1c1c5]
-            bg-[#fff4f5] px-3.75 py-3.25 text-xs text-[#a63240]
+            bg-[#fff4f5] px-3.75 py-3.25 text-[15px] text-[#a63240]
             [&_p]:mb-2 [&_p]:mt-0
           "
           role="alert"
@@ -181,15 +165,7 @@ export default function AdminWritingExercisesPage() {
           <p>{error}</p>
           <button
             type="button"
-            className="
-              inline-flex min-h-9.75 shrink-0 cursor-pointer
-              items-center justify-center gap-1.75 rounded-[10px]
-              border border-[#e4e7ed] bg-white px-3 py-2
-              text-[11px] font-extrabold text-[#1b1d22] no-underline
-              hover:bg-[#f1f3f7] focus-visible:outline-2
-              focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]
-              disabled:cursor-not-allowed disabled:opacity-55
-            "
+            className="admin-button"
             onClick={refresh}
           >
             <RefreshCw size={14} />
@@ -199,28 +175,12 @@ export default function AdminWritingExercisesPage() {
       )}
 
       <div
-        className="
-          mb-3.5 flex flex-wrap items-center gap-2.25
-          [&>select]:max-[760px]:min-w-[calc(50%-5px)]
-          [&>select]:max-[760px]:flex-[1_1_130px]
-        "
+        className="admin-list-filters"
       >
         <label
-          className="
-            relative min-w-[min(100%,250px)] flex-[1_1_245px]
-            [&_svg]:absolute [&_svg]:left-3 [&_svg]:top-1/2
-            [&_svg]:-translate-y-1/2 [&_svg]:text-[#6b7080]
-            [&_input]:pl-9.25
-          "
         >
           <Search size={16} />
           <input
-            className="
-              h-10 w-full rounded-[10px] border border-[#d2d7e0]
-              bg-white px-2.75 text-xs! text-[#1b1d22]
-              placeholder:text-[#9aa0ad] focus-visible:outline-2
-              focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]
-            "
             value={search}
             onChange={(event) => {
               changeFilter(setSearch, event.target.value);
@@ -232,12 +192,6 @@ export default function AdminWritingExercisesPage() {
         </label>
 
         <select
-          className="
-            h-10 w-auto min-w-31.25 rounded-[10px]
-            border border-[#d2d7e0] bg-white px-2.75
-            text-xs! text-[#1b1d22] focus-visible:outline-2
-            focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]
-          "
           value={topicId}
           onChange={(event) => {
             changeFilter(setTopicId, event.target.value);
@@ -254,12 +208,6 @@ export default function AdminWritingExercisesPage() {
         </select>
 
         <select
-          className="
-            h-10 w-auto min-w-31.25 rounded-[10px]
-            border border-[#d2d7e0] bg-white px-2.75
-            text-xs! text-[#1b1d22] focus-visible:outline-2
-            focus-visible:outline-offset-2 focus-visible:outline-[#4f7cf7]
-          "
           value={status}
           onChange={(event) => {
             changeFilter(setStatus, event.target.value);
@@ -275,16 +223,13 @@ export default function AdminWritingExercisesPage() {
       </div>
 
       <section
-        className="
-          min-w-0 overflow-hidden rounded-2xl border border-[#d2d7e0]
-          bg-white shadow-[0_7px_22px_#17203308]
-        "
+        className="admin-list-table-wrap"
       >
         {loading ? (
           <div
             className="
               rounded-xl border border-[#d2d7e0] bg-white
-              px-3.75 py-8.75 text-center text-xs text-[#6b7080]
+              px-3.75 py-8.75 text-center text-[15px] text-[#6b7080]
               [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[#1b1d22]
             "
             role="status"
@@ -295,34 +240,19 @@ export default function AdminWritingExercisesPage() {
           <>
             <div className="w-full overflow-x-auto">
               <table
-                className="admin-data-table admin-table-writing
-                  w-full border-collapse text-left text-xs
-                  [&_th]:whitespace-nowrap [&_th]:border-b
-                  [&_th]:border-[#e4e7ed] [&_th]:bg-[#f1f3f7]
-                  [&_th]:px-3.5 [&_th]:py-2.75 [&_th]:text-xs!
-                  [&_th]:font-black [&_th]:tracking-[.04em]
-                  [&_th]:text-[#6b7080]
-                  [&_th:first-child]:rounded-tl-[10px]
-                  [&_th:last-child]:rounded-tr-[10px]
-                  [&_td]:border-b [&_td]:border-[#e4e7ed]
-                  [&_td]:px-3.5 [&_td]:py-3 [&_td]:align-middle
-                  [&_tbody_tr:last-child_td]:border-b-0
-                  [&_tbody_tr:hover]:bg-[#f7f8fb]
-                "
+                className="admin-data-table"
               >
                 <colgroup>
-                  <col style={{ width: "4%" }} />
-                  <col style={{ width: "5%" }} />
-                  <col style={{ width: "25%" }} />
-                  <col style={{ width: "14%" }} />
+                  <col style={{ width: "6%" }} />
+                  <col style={{ width: "28%" }} />
+                  <col style={{ width: "13%" }} />
                   <col style={{ width: "8%" }} />
-                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "11%" }} />
                   <col style={{ width: "10%" }} />
                   <col style={{ width: "24%" }} />
                 </colgroup>
                 <thead>
                   <tr>
-                    <th scope="col">STT</th>
                     <AdminSortHeader column="id" {...sorting}>ID</AdminSortHeader>
                     <AdminSortHeader column="title" {...sorting}>Tiêu đề</AdminSortHeader>
                     <th scope="col">Chủ đề</th>
@@ -333,31 +263,23 @@ export default function AdminWritingExercisesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {pageData.items.map((exercise, index) => (
+                  {pageData.items.map((exercise) => (
                     <tr key={exercise.id}>
-                      <td>{(page - 1) * pageSize + index + 1}</td>
                       <td>#{exercise.id}</td>
                       <td>
                         <Link
-                          className="
-                            block max-w-[320px] truncate
-                            text-xs! font-extrabold! text-[#355fc8]
-                            no-underline hover:underline
-                          "
+                          className="admin-list-name"
                           to={`/admin/writing/${exercise.id}`}
                         >
                           {exercise.title}
                         </Link>
-                        <span className="mt-0.5 block text-[10px] text-[#6b7080]">
+                        <span className="admin-list-sub">
                           {exercise.submissionCount} bài nộp
                         </span>
                       </td>
                       <td>{exercise.topicName}</td>
                       <td>
-                        <span className="admin-badge
-                          inline-flex whitespace-nowrap rounded-full bg-slate-100
-                          px-2.5 py-1 text-[10px] font-bold text-slate-700
-                        ">
+                        <span className="admin-badge">
                           {getWritingTaskLabel(exercise.writingType, exercise.topicName) || "Chưa xác định"}
                         </span>
                       </td>
@@ -366,31 +288,12 @@ export default function AdminWritingExercisesPage() {
                       <td>
                         <AdminRowActions>
                           <Link
-                            className="
-                              inline-flex min-h-[39px] shrink-0 cursor-pointer items-center justify-center
-                              gap-[7px] rounded-[10px] border border-[#4f7cf7] bg-[#4f7cf7]
-                              px-2 py-[5px] text-[10px] font-extrabold text-white no-underline
-                              whitespace-nowrap shadow-[0_3px_8px_#315fc52e]
-                              hover:translate-y-[-1px] hover:border-[#3d68d8]
-                              hover:bg-[#3d68d8] hover:shadow-[0_5px_12px_#315fc545]
-                              focus-visible:outline-2 focus-visible:outline-offset-2
-                              focus-visible:outline-[#4f7cf7]
-                            "
                             to={`/admin/writing/${exercise.id}`}
                           >
                             Xem chi tiết
                             <ArrowUpRight size={14} />
                           </Link>
                           <Link
-                            className="
-                              inline-flex min-h-7.5 shrink-0 cursor-pointer
-                              items-center justify-center gap-1 rounded-lg
-                              border border-[#d8e2ff] bg-[#f3f6ff]
-                              px-2 py-1.25 text-[10px] font-extrabold
-                              text-[#315fc5] no-underline hover:bg-[#e8eeff]
-                              focus-visible:outline-2 focus-visible:outline-offset-2
-                              focus-visible:outline-[#4f7cf7]
-                            "
                             to={`/admin/writing/edit/${exercise.id}`}
                           >
                             <Pencil size={13} />
@@ -398,16 +301,6 @@ export default function AdminWritingExercisesPage() {
                           </Link>
                           <button
                             type="button"
-                            className="
-                              inline-flex min-h-7.5 shrink-0 cursor-pointer
-                              items-center justify-center gap-1 rounded-lg
-                              border border-[#e4e7ed] bg-white px-2 py-1.25
-                              text-[10px] font-extrabold text-[#1b1d22]
-                              hover:bg-[#f1f3f7] focus-visible:outline-2
-                              focus-visible:outline-offset-2
-                              focus-visible:outline-[#4f7cf7]
-                              disabled:cursor-not-allowed disabled:opacity-55
-                            "
                             disabled={busyId === exercise.id}
                             onClick={() => changeStatus(exercise)}
                           >
@@ -416,16 +309,6 @@ export default function AdminWritingExercisesPage() {
                           </button>
                           <button
                             type="button"
-                            className="
-                              inline-flex min-h-7.5 shrink-0 cursor-pointer
-                              items-center justify-center gap-1 rounded-lg
-                              border border-[#f1c1c5] bg-white px-2 py-1.25
-                              text-[10px] font-extrabold text-[#a63240]
-                              hover:bg-[#fff4f5] focus-visible:outline-2
-                              focus-visible:outline-offset-2
-                              focus-visible:outline-[#4f7cf7]
-                              disabled:cursor-not-allowed disabled:opacity-55
-                            "
                             disabled={busyId === exercise.id || exercise.submissionCount > 0}
                             title={exercise.submissionCount
                               ? "Không thể xóa đề đã có bài nộp"
@@ -448,7 +331,7 @@ export default function AdminWritingExercisesPage() {
           <div
             className="
               rounded-xl border border-[#d2d7e0] bg-white
-              px-3.75 py-8.75 text-center text-xs text-[#6b7080]
+              px-3.75 py-8.75 text-center text-[15px] text-[#6b7080]
               [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[#1b1d22]
             "
           >

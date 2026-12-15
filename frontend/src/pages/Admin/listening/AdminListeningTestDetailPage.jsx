@@ -116,25 +116,25 @@ function AdminListeningTestDetailPageContent() {
   };
 
   return (
-      <div className="mx-auto w-full max-w-[1440px]">
+      <div>
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <Link to="/admin/listening" className="rounded-xl border border-slate-200 bg-white p-2.5 hover:bg-slate-50" aria-label="Quay lại danh sách Test">
+            <Link to="/admin/listening" className="admin-button is-icon" aria-label="Quay lại danh sách Test">
               <ArrowLeft size={18} />
             </Link>
             <div>
               <AdminPageTitle title={test?.title || `Listening Test #${testId}`} />
-              <p className="mt-1 text-xs text-slate-500">Quản lý 4 Part, audio và câu hỏi của đề nghe</p>
+              <p className="mt-1 text-[15px] text-slate-500">Quản lý 4 Part, audio và câu hỏi của đề nghe</p>
             </div>
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={() => { setLoading(true); setError(""); setRefreshVersion((v) => v + 1); }}
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold hover:bg-slate-50">
+                    className="admin-button">
               <RefreshCw size={14} /> Làm mới
             </button>
             {test && exercises.length < 4 && <Link
                 to={`/admin/listening/${testId}/exercises/create`}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#4f7cf7] px-4 py-2 text-xs font-bold text-white no-underline hover:bg-[#3d68d8]"
+                className="admin-list-create"
             >
               <Plus size={16} />
               Thêm Part
@@ -143,21 +143,17 @@ function AdminListeningTestDetailPageContent() {
         </div>
 
         <Toast message={notice} onClose={() => setNotice("")} />
-        {error && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"><Toast message={error} type="error" />{error}</div>}
+        {error && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-[15px] text-red-700"><Toast message={error} type="error" />{error}</div>}
 
-        <section className="overflow-hidden rounded-2xl border border-[#e4e7ed] bg-white shadow-[0_7px_22px_#17203308]">
-          <div className="border-b border-slate-100 px-5 py-4">
-            <h2 className="text-sm font-black">Danh sách Listening Exercise</h2>
-            <p className="mt-1 text-xs text-slate-500">Sau khi tạo Part, chọn “Quản lý câu hỏi” để thêm câu hỏi và đáp án.</p>
-          </div>
-          <div className="m-4 flex flex-wrap items-center gap-3">
-            <label className="relative max-w-lg min-w-[230px] flex-1">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <h2 className="admin-section-title">Danh sách Listening Exercise</h2>
+        <p>Sau khi tạo Part, chọn “Quản lý câu hỏi” để thêm câu hỏi và đáp án.</p>
+        <div className="admin-list-filters">
+            <label>
+              <Search size={16} />
               <input
                   value={search}
                   onChange={(event) => { setSearch(event.target.value); setPage(1); }}
                   placeholder="Tìm kiếm tên đề Listening..."
-                  className="min-h-10 w-full rounded-xl border border-[#e4e7ed] bg-white py-2 pl-10 pr-3 text-xs outline-none focus:border-[#4f7cf7]"
               />
             </label>
             <select
@@ -167,7 +163,6 @@ function AdminListeningTestDetailPageContent() {
                   setPage(1);
                 }}
                 aria-label="Lọc theo chủ đ"
-                className="min-h-10 min-w-[150px] cursor-pointer rounded-xl border border-[#e4e7ed] bg-white px-3 text-xs font-semibold text-[#1b1d22] outline-none focus:border-[#4f7cf7]"
             >
               <option value="">Tất cả chủ đề</option>
 
@@ -179,13 +174,16 @@ function AdminListeningTestDetailPageContent() {
             </select>
 
           </div>
-          {loading ? <div className="p-10 text-center text-xs text-slate-500">Đang tải Part...</div>
-              : !test ? <div className="p-10 text-center text-xs text-slate-500">Không tìm thấy Listening Test #{testId}.</div>
-                  : !filtered.length ? <div className="p-10 text-center text-xs text-slate-500">Chưa có Part. Bấm “Thêm Part” để bắt đầu.</div>
+
+        <section className="admin-list-table-wrap">
+          
+          {loading ? <div className="admin-list-empty">Đang tải Part...</div>
+              : !test ? <div className="admin-list-empty">Không tìm thấy Listening Test #{testId}.</div>
+                  : !filtered.length ? <div className="admin-list-empty">Chưa có Part. Bấm “Thêm Part” để bắt đầu.</div>
                       : (
                           <>
                             <div className="overflow-x-auto">
-                              <table className="admin-data-table admin-table-listening-parts w-full min-w-[800px] text-left text-xs">
+                              <table className="admin-data-table">
                                 <colgroup>
                                   <col style={{ width: "9%" }} />
                                   <col style={{ width: "27%" }} />
@@ -205,30 +203,27 @@ function AdminListeningTestDetailPageContent() {
                                 <tbody>
                                 {/* Render mảng đã chia trang: paginatedExercises */}
                                 {paginatedExercises.map((exercise) => (
-                                    <tr key={exercise.id} className="border-t border-slate-100 hover:bg-[#f7f8fb] transition-colors">
-                                      <td className="px-4 py-4 font-black">Part {exercise.part}</td>
-                                      <td className="px-4 py-4 font-extrabold text-[#355fc8]">{exercise.title || "—"}</td>
-                                      <td className="px-4 py-4 whitespace-nowrap"><span className="inline-flex rounded-lg bg-blue-50 px-2.5 py-1.5 text-[11px] font-bold text-blue-600">{exercise.topicName || "Chưa phân loại"}</span></td>
+                                    <tr key={exercise.id}>
+                                      <td className="font-extrabold">Part {exercise.part}</td>
+                                      <td className="admin-list-title">{exercise.title || "—"}</td>
+                                      <td><span className="admin-badge">{exercise.topicName || "Chưa phân loại"}</span></td>
 
-                                      <td className="px-4 py-4 font-medium">{exercise.listeningQuestions ? exercise.listeningQuestions.reduce((sum, q) => sum + questionCount(q), 0) : "—"}</td>
-                                      <td className="px-4 py-4 whitespace-nowrap">
+                                      <td>{exercise.listeningQuestions ? exercise.listeningQuestions.reduce((sum, q) => sum + questionCount(q), 0) : "—"}</td>
+                                      <td>
                                         <AdminRowActions>
                                           <Link
                                               to={`/admin/listening/${testId}/exercises/${exercise.id}`}
-                                              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-bold text-blue-600 hover:bg-blue-100 transition-colors"
                                           >
                                             Câu hỏi <ArrowUpRight size={13} />
                                           </Link>
                                           <Link
                                               to={`/admin/listening/${testId}/exercises/${exercise.id}/edit`}
-                                              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] font-bold text-amber-600 hover:bg-amber-100 transition-colors no-underline"
                                           >
                                             <Pencil size={13} /> Sửa
                                           </Link>
                                           <button
                                               type="button"
                                               onClick={() => {setDeletingExercise(exercise)}}
-                                              className="inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-2.5 py-1.5 text-[10px] font-bold text-red-600 hover:bg-red-100 transition-colors"
                                           >
                                             <Trash2 size={13} /> Xóa
                                           </button>
@@ -249,20 +244,20 @@ function AdminListeningTestDetailPageContent() {
         {/* POPUP XÁC NHẬN XÓA PART */}
         {deletingExercise && (
             <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
-              <div className="w-full max-w-[400px] rounded-2xl bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+              <div className="admin-dialog w-full max-w-[400px]">
                 <div className="flex items-center gap-3 text-red-600 mb-4">
                   <div className="p-2 bg-red-100 rounded-full">
                     <Trash2 size={20} />
                   </div>
                   <h3 className="text-lg font-black text-slate-900">Xóa Part?</h3>
                 </div>
-                <p className="text-sm text-slate-500 mb-6 leading-relaxed">
+                <p className="text-base text-slate-500 mb-6 leading-relaxed">
                   Bạn có chắc muốn xóa <strong>Part {deletingExercise.part}: {deletingExercise.title}</strong> không?
                   Việc xóa có thể ảnh hưởng đến câu hỏi và đáp án liên quan và <strong className="text-slate-700">không thể hoàn tác</strong>.
                 </p>
 
                 {deleteError && (
-                    <div role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-xs text-red-600"><Toast message={deleteError} type="error" />
+                    <div role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-[15px] text-red-600"><Toast message={deleteError} type="error" />
                       {deleteError}
                     </div>
                 )}
@@ -272,7 +267,7 @@ function AdminListeningTestDetailPageContent() {
                       type="button"
                       onClick={() => setDeletingExercise(null)}
                       disabled={isDeleting}
-                      className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl disabled:opacity-50 transition-colors"
+                      className="admin-button"
                   >
                     Hủy
                   </button>
@@ -280,7 +275,7 @@ function AdminListeningTestDetailPageContent() {
                       type="button"
                       onClick={handleDelete}
                       disabled={isDeleting}
-                      className="px-4 py-2 text-xs font-bold text-white bg-red-500 hover:bg-red-600 rounded-xl disabled:opacity-50 transition-colors"
+                      className="admin-button is-delete"
                   >
                     {isDeleting ? "Đang xóa..." : "Xác nhận Xóa"}
                   </button>
