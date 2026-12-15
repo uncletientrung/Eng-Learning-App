@@ -1,11 +1,11 @@
 import Toast from "../../../../components/ui/Toast";
+import useVocabularySet from "../word-sets/useVocabularySet";
 import { Link } from "react-router-dom";
 import { useDueFolders, dueFolderLink } from "./useDueFolders";
 import { loadProgress } from "./flashcardProgress";
-import { ArrowLeft, ArrowUpRight, BookOpen, LibraryBig, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, LibraryBig, RefreshCw, Sparkles } from "lucide-react";
 import VocabularySun from "../../../../components/sections/vocabulary/VocabularySun";
 import { getFolderArtwork } from "../notebook/folderColors";
-import useVocabularySet from "../word-sets/useVocabularySet";
 import "./FlashcardTab.css";
 
 const badgePoints = Array.from({ length: 32 }, (_, index) => {
@@ -13,49 +13,6 @@ const badgePoints = Array.from({ length: 32 }, (_, index) => {
   const radius = index % 2 === 0 ? 35 : 30;
   return `${40 + Math.cos(angle) * radius},${40 + Math.sin(angle) * radius}`;
 }).join(" ");
-
-function VocabPixelScene() {
-  return <div className="vd-vocab-scene" aria-hidden="true">
-    <div className="vd-vocab-stars" />
-    <div className="vd-vocab-moon" />
-    <div className="vd-vocab-skyline" />
-    <div className="vd-vocab-kiosk">
-      <div className="vd-vocab-awning" />
-      <div className="vd-vocab-kiosk-sign">VOCAB</div>
-      <img className="vd-vocab-kiosk-paper vd-vocab-kiosk-paper-left" src="/assets/pixel/newspaper.svg" alt="" />
-      <img className="vd-vocab-kiosk-paper vd-vocab-kiosk-paper-right" src="/assets/pixel/newspaper.svg" alt="" />
-      <div className="vd-vocab-counter" />
-    </div>
-    <div className="vd-vocab-lamp" />
-    <div className="vd-vocab-pavement" />
-    <div className="vd-vocab-dino">
-      <img className="vd-vocab-dino-image" src="/assets/pixel/dino-reading.webp" alt="" />
-      <div className="vd-vocab-dino-paper">
-        <img src="/assets/pixel/newspaper.svg" alt="" />
-        <span className="vd-vocab-hand vd-vocab-hand-left" />
-        <span className="vd-vocab-hand vd-vocab-hand-right" />
-      </div>
-    </div>
-    <div className="vd-vocab-cat-walk">
-      <div className="vd-vocab-cat-facing">
-        <img className="vd-vocab-cat-frame vd-vocab-cat-frame-one" src="/assets/pixel/cat-1.svg" alt="" />
-        <img className="vd-vocab-cat-frame vd-vocab-cat-frame-two" src="/assets/pixel/cat-2.svg" alt="" />
-      </div>
-    </div>
-    <div className="vd-vocab-bird-flight">
-      <svg className="vd-vocab-bird" viewBox="0 0 20 12" shapeRendering="crispEdges" focusable="false">
-        <path fill="#141414" d="M7 0h7v1h3v1h1v2h1v2h1v4h-3v2H6v-1H4v-1H2V8H0V5h2V3h2V2h3z" />
-        <path fill="#ffc94a" d="M7 1h6v1h2v2h1v6h-2v1H6v-1H4V8H2V5h1V4h2V3h2z" />
-        <path fill="#ffa200" d="M4 8h3v1h7v2H6v-1H4z" />
-        <path fill="#fff" d="M13 2h3v1h1v3h-4z" />
-        <path fill="#141414" d="M15 3h1v2h-1z" />
-        <path fill="#ff8c20" d="M15 7h4v1h-4zM15 9h3v1h-3z" />
-        <path className="vd-vocab-wing vd-vocab-wing-up" fill="#fff" d="M1 4h4v1h2v2H4V6H2V5H1z" />
-        <path className="vd-vocab-wing vd-vocab-wing-down" fill="#fff" d="M1 6h4v1h2v2H4V8H2V7H1z" />
-      </svg>
-    </div>
-  </div>;
-}
 
 function ReviewDeck({ folder }) {
   const { set, loading, error } = useVocabularySet(folder.id);
@@ -96,10 +53,26 @@ export default function FlashcardTab({ onChooseSet }) {
 
         <div className="vd-review-hero">
           <div className="vd-review-hero-copy">
-            <h2>Nhắc lại chút<br /><span>Nhớ lâu hơn</span></h2>
-            <p>Có <strong>{totalDue} từ đến hạn</strong> trong <strong>{dueFolders.length} bộ từ</strong> bạn cần ôn lại.</p>
+            <span className="vd-review-kicker"><span aria-hidden="true" />MỖI NGÀY MỘT CHÚT</span>
+            <h2>Nhắc lại một chút.<br /><span>Nhớ lâu hơn.</span></h2>
+            <p>Có <strong>{totalDue} từ đến hạn</strong> trong {dueFolders.length} bộ từ đang chờ bạn ôn lại.</p>
+            <Link className="vd-review-start" to={dueFolderLink(dueFolders[0].id)}>Bắt đầu ôn tập<ArrowRight size={19} aria-hidden="true" /></Link>
+            <span className="vd-review-first-set" title={dueFolders[0].name}>Bắt đầu với “{dueFolders[0].name}”</span>
           </div>
-          <VocabPixelScene />
+          <div className="vd-review-illustration" aria-hidden="true">
+            <span className="vd-review-orbit" />
+            <Sparkles className="vd-review-spark vd-review-spark-top" size={25} strokeWidth={1.5} />
+            <Sparkles className="vd-review-spark vd-review-spark-bottom" size={18} strokeWidth={1.5} />
+            <div className="vd-review-paper vd-review-paper-back"><span>hello!</span></div>
+            <div className="vd-review-paper vd-review-paper-middle" />
+            <div className="vd-review-paper vd-review-paper-front">
+              <span className="vd-review-paper-label"><RefreshCw size={14} />ĐẾN GIỜ ÔN RỒI</span>
+              <strong>{totalDue}</strong>
+              <span>từ cần ôn lại</span>
+              <div className="vd-review-paper-bottom"><span /><span /><span /></div>
+            </div>
+            <span className="vd-review-illustration-badge"><BookOpen size={24} strokeWidth={1.8} /></span>
+          </div>
         </div>
 
         <section className="vd-review-decks" aria-labelledby="vd-review-decks-title">
@@ -110,8 +83,8 @@ export default function FlashcardTab({ onChooseSet }) {
           <div className="vd-review-grid">
             {dueFolders.map((folder) => <ReviewDeck key={folder.id} folder={folder} />)}
           </div>
-          <p className="vd-review-note"><Sparkles size={15} aria-hidden="true" />Mỗi lần nhớ lại là một lần ghi nhớ sâu hơn.</p>
         </section>
+        <p className="vd-review-note"><Sparkles size={15} aria-hidden="true" />Mỗi lần nhớ lại là một lần ghi nhớ sâu hơn.</p>
       </section>}
       {dueFolders.length === 0 && <section className="td-pop vd-flashcard-empty" aria-labelledby="vd-flashcard-title">
         <div className="vd-flashcard-halo" aria-hidden="true" />
