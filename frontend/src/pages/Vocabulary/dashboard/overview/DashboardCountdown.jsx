@@ -104,7 +104,7 @@ export default function DashboardCountdown({ dateInputRef, onChooseDate, examDat
                     </span>
                     <span className="block text-[10.5px] font-extrabold tracking-[0.14em] text-[#f0512d] mb-1">CÂU HÔM NAY · {todayLabel}</span>
                     <p className="m-0 leading-[1.4] font-bold [text-wrap:pretty]" style={{ "fontSize": "17px" }}>{quote}</p>
-                    <span className="block mt-1.5 text-[13px] font-bold text-[#8b909b]">{"— TID · bấm để đổi câu"}</span>
+                    <span className="block mt-1.5 text-[13px] font-bold text-[#8b909b]">{"— IELTSUNNY · bấm để đổi câu"}</span>
                 </button>
             </div>
         </section>

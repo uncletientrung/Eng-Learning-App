@@ -3,6 +3,7 @@ import MainLayout from '../components/layout/MainLayout'
 import Hero from '../components/sections/Hero'
 import SkillCards from '../components/sections/SkillCards'
 import ReadingSelectionModal from '../components/sections/ReadingSelectionModal'
+import HomeCourses from '../components/sections/home/HomeCourses'
 import Footer from '../components/layout/Footer'
 
 import { useState } from 'react'
@@ -21,6 +22,8 @@ function Home() {
         onOpenReadingModal={() => setIsReadingModalOpen(true)}
         onMascotSmile={setIsMascotSmiling}
       />
+
+      <HomeCourses />
 
       {isReadingModalOpen && (
         <ReadingSelectionModal

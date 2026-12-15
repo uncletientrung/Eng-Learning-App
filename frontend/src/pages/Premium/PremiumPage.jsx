@@ -601,7 +601,7 @@ function PremiumPage() {
           <section className="mb-9 overflow-hidden rounded-[20px] border-4 border-[#111] bg-white shadow-[14px_14px_0_rgba(0,0,0,0.15)]">
             <div className="flex items-center gap-2.5 border-b-4 border-[#111] bg-[linear-gradient(90deg,#ff9f45,#ff5a36)] px-4 py-3.5 sm:px-6">
               <div className="flex-1 text-center font-baloo text-[12px] font-bold text-[#111] sm:text-[16px]">
-                THE IELTS DICTIONARY - HỌC IELTS TỪNG BƯỚC
+                IELTSUNNY - HỌC IELTS TỪNG BƯỚC
               </div>
             </div>
             <div className="px-5 pb-5 pt-5 text-center sm:px-10 sm:pt-5">

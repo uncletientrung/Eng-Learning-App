@@ -242,6 +242,20 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Giới hạn form tư vấn: mỗi IP tối đa 3 lần / 10 phút để tránh spam email.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("consultation", context =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 3,
+                Window = TimeSpan.FromMinutes(10),
+            }));
+});
+
 var app = builder.Build();
 _ = app.Services.GetRequiredService<VnpayPaymentGateway>();
 
@@ -287,6 +301,7 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 

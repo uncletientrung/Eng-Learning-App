@@ -25,7 +25,7 @@ export default function DashboardSidebar({ expanded, onToggleExpanded, mobileOpe
       {mobileOpen && <button type="button" aria-label="Đóng menu" className="vd-menu-backdrop" onClick={onCloseMobile} />}
       <aside className={`vd-sidebar ${expanded ? "is-expanded" : ""} ${mobileOpen ? "is-mobile-open" : ""}`} aria-label="Menu dashboard">
         <div className="vd-sidebar-top">
-          <Link to="/" title="Về trang chủ" className="vd-brand"><img src="/assets/logo-finall.png" alt="The IELTS Dictionary" /><span>The IELTS Dictionary</span></Link>
+          <Link to="/" title="Về trang chủ" className="vd-brand"><img src="/assets/logo-finall.png" alt="IELTSUNNY" /><span>IELTSUNNY</span></Link>
           <div className="vd-sidebar-tools">
             <DashboardThemeButton dark={dark} onToggle={onToggleTheme} />
             <button type="button" className="vd-icon-button vd-expand" title={expanded ? "Thu gọn menu" : "Mở rộng menu"} aria-label={expanded ? "Thu gọn menu" : "Mở rộng menu"} aria-expanded={expanded} onClick={onToggleExpanded}>{expanded ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}</button>

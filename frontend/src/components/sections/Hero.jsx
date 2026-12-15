@@ -110,7 +110,7 @@ function Hero( { isMascotSmiling } ) {
                 md:block md:text-[17px]
               "
             >
-              The IELTS Dictionary quy tụ đội ngũ giáo viên
+              IELTSUNNY quy tụ đội ngũ giáo viên
               IELTS 8.5, sở hữu nền tảng học thuật quốc tế
               và nhiều năm kinh nghiệm giảng dạy.
             </p>

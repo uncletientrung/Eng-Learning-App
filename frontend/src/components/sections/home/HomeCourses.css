@@ -1,0 +1,106 @@
+/* Nối tiếp nền .home-sky phía trên rồi nhạt dần về màu trời của footer pixel. */
+.home-sky.home-courses {
+  background: linear-gradient(#8dcaf0, #b5dcf5);
+}
+
+/* Banner khoá học: trời xanh kẻ sọc ngang */
+.home-course {
+  background: repeating-linear-gradient(
+    #4fa9e6 0 22%,
+    #63b6ec 22% 40%,
+    #7cc3f0 40% 60%,
+    #98d1f4 60% 80%,
+    #b6def7 80% 100%
+  );
+}
+
+.home-course__ground {
+  background:
+    linear-gradient(90deg, transparent 0 8%, #f3f3ec 8% 16%, transparent 16% 30%, #f3f3ec 30% 42%, transparent 42% 55%, #f3f3ec 55% 63%, transparent 63% 80%, #f3f3ec 80% 90%, transparent 90%) top / 100% 6px no-repeat,
+    linear-gradient(#f3f3ec, #f3f3ec) bottom / 100% calc(100% - 6px) no-repeat;
+}
+
+/* Hai panel giới thiệu / tư vấn: các dải màu ngang */
+.home-panel--green {
+  background: linear-gradient(#1b6a4b 0 16%, #1f7a55 16% 34%, #22855d 34% 52%, #258f63 52% 70%, #289a6a 70%);
+}
+
+.home-panel--yellow {
+  background: linear-gradient(#ffde8a 0 16%, #ffe6a3 16% 34%, #ffecb8 34% 52%, #fff1c9 52% 70%, #fff6dc 70%);
+}
+
+.home-panel__ground {
+  position: absolute;
+  inset: auto 0 0;
+  height: 22px;
+}
+
+.home-panel__ground--green {
+  background:
+    linear-gradient(90deg, transparent 0 8%, #f3f3ec 8% 16%, transparent 16% 30%, #f3f3ec 30% 42%, transparent 42% 55%, #f3f3ec 55% 63%, transparent 63% 80%, #f3f3ec 80% 90%, transparent 90%) top / 100% 6px no-repeat,
+    linear-gradient(#f3f3ec, #f3f3ec) bottom / 100% calc(100% - 6px) no-repeat;
+}
+
+.home-panel__ground--yellow {
+  background:
+    linear-gradient(90deg, transparent 0 6%, #fff 6% 18%, transparent 18% 32%, #fff 32% 48%, transparent 48% 66%, #fff 66% 76%, transparent 76% 84%, #fff 84% 96%, transparent 96%) top / 100% 6px no-repeat,
+    linear-gradient(#fff, #fff) bottom / 100% calc(100% - 6px) no-repeat;
+}
+
+.home-soft-cloud {
+  position: absolute;
+  aspect-ratio: 5 / 2;
+  pointer-events: none;
+  filter: blur(2px);
+  background:
+    radial-gradient(ellipse 30% 45% at 30% 62%, #fff 0 60%, transparent 62%),
+    radial-gradient(ellipse 26% 55% at 52% 45%, #fff 0 60%, transparent 62%),
+    radial-gradient(ellipse 26% 42% at 72% 62%, #fff 0 60%, transparent 62%),
+    radial-gradient(ellipse 48% 28% at 50% 78%, #fff 0 60%, transparent 62%);
+  animation: home-soft-cloud-drift 9s ease-in-out infinite alternate;
+}
+
+@keyframes home-soft-cloud-drift {
+  from { transform: translateX(-18px); }
+  to { transform: translateX(18px); }
+}
+
+/* Footer: trời, cây, cỏ và đất */
+.pixel-footer__sky {
+  background: #b5dcf5;
+}
+
+/* Bóng đổ lệch cứng kiểu Neo-brutalism cho cây, hoa, bụi */
+.brutal-shape {
+  overflow: visible;
+  filter: drop-shadow(4px 4px 0 #141414);
+}
+
+/* Cây và hoa đung đưa qua lại quanh gốc */
+.pixel-sway {
+  transform-origin: 50% 100%;
+  animation: pixel-sway 3s ease-in-out infinite alternate;
+}
+
+@keyframes pixel-sway {
+  from { transform: rotate(-2.5deg); }
+  to { transform: rotate(2.5deg); }
+}
+
+/* Đất: nâu ấm với vài hạt sỏi tròn mờ */
+.pixel-footer__soil {
+  background-color: #8a5a35;
+  border-top: 4px solid #141414;
+  background-image:
+    radial-gradient(circle, #a8754a 3px, transparent 3.5px),
+    radial-gradient(circle, #6f4527 4px, transparent 4.5px);
+  background-size: 46px 46px, 70px 70px;
+  background-position: 8px 14px, 30px 40px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-soft-cloud,
+  .pixel-sway {
+    animation: none;
+  }
+}

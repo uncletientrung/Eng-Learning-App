@@ -179,7 +179,7 @@ function TranslationPractice({ parentId, exerciseId, data }) {
                         </Link>
                         <div className="min-w-0">
                             <h1 className="text-xl font-black tracking-tight sm:text-2xl">DỊCH CÂU</h1>
-                            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/85">The IELTS Dictionary</span>
+                            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/85">IELTSUNNY</span>
                         </div>
                     </div>
                     <div className="order-last h-2 w-full overflow-hidden rounded-full bg-white/25 sm:order-none sm:mx-auto sm:w-40 lg:w-64" role="progressbar" aria-label="Vị trí câu trong bài" aria-valuemin={0} aria-valuemax={Math.max(1, content.length)} aria-valuenow={content.length ? index + 1 : 0}>

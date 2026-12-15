@@ -98,11 +98,6 @@
   background: linear-gradient(#78b8e9, #c2e3f7);
 }
 
-.vocabulary-dashboard .vd-shell:not(.dark) .td-overview {
-  background-color: var(--d-surf);
-  border-radius: 24px;
-}
-
 .vocabulary-dashboard .td-overview {
   padding: 12px;
 }

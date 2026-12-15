@@ -203,10 +203,10 @@ const LinkAccountPage = () => {
                     <div className="bg-[#1e3006] px-6 py-5 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
                             <div className="w-[56px] h-[48px] shrink-0 rounded-xl overflow-hidden shadow-sm border border-slate-100">
-                                <img alt="The IELTS Dictionary Logo" className="h-full w-full object-cover" src="/assets/logo-finall.png" />
+                                <img alt="IELTSUNNY Logo" className="h-full w-full object-cover" src="/assets/logo-finall.png" />
                             </div>
                             <div>
-                                <p className="text-white font-black text-sm leading-tight">The IELTS Dictionary</p>
+                                <p className="text-white font-black text-sm leading-tight">IELTSUNNY</p>
                                 <p className="text-amber-300 text-[10px] font-bold mt-0.5 flex items-center gap-1">
                                     <span className="w-1.5 h-1.5 bg-amber-300 rounded-full inline-block" /> Xác nhận tài khoản
                                 </p>
@@ -218,7 +218,7 @@ const LinkAccountPage = () => {
                     <div className="px-5 sm:px-7 pt-6 pb-7">
                         <h1 className="text-xl font-black text-slate-900 tracking-tight">Liên kết tài khoản Google</h1>
                         <p className="text-slate-500 text-xs font-medium leading-relaxed mt-2">
-                            Email Google của bạn đã được đăng ký trên The IELTS Dictionary.
+                            Email Google của bạn đã được đăng ký trên IELTSUNNY.
                             Hãy xác nhận mật khẩu tài khoản hiện tại để liên kết hai phương thức đăng nhập.
                         </p>
 
@@ -241,7 +241,7 @@ const LinkAccountPage = () => {
                             </div>
                             <div className="flex flex-col items-center gap-1.5 flex-1 min-w-0">
                                 <div className="w-12 h-12 rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
-                                    <img alt="The IELTS Dictionary" src="/assets/logo-finall.png" className="w-full h-full object-cover" />
+                                    <img alt="IELTSUNNY" src="/assets/logo-finall.png" className="w-full h-full object-cover" />
                                 </div>
                                 <span className="text-[10px] font-bold text-slate-500">Tài khoản hiện tại</span>
                             </div>

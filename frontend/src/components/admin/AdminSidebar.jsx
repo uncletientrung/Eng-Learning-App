@@ -123,8 +123,8 @@ export default function AdminSidebar({ expanded, onToggleExpanded, mobileOpen, o
       >
         <div className="admin-sidebar-top">
           <Link to="/" title="Về trang chủ" className="admin-sidebar-brand">
-            <img src="/assets/logo-finall.png" alt="The IELTS Dictionary" />
-            <span>The IELTS Dictionary</span>
+            <img src="/assets/logo-finall.png" alt="IELTSUNNY" />
+            <span>IELTSUNNY</span>
           </Link>
           <div className="admin-sidebar-tools">
             <AdminThemeButton dark={dark} onToggle={onToggleTheme} />

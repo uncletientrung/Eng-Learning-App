@@ -232,13 +232,13 @@ const LoginPage = () => {
                         <div className="flex items-center gap-3">
                             <div className="relative w-[56px] h-[48px] rounded-xl overflow-hidden shadow-sm border border-slate-100">
                                 <img
-                                    alt="The IELTS Dictionary Logo"
+                                    alt="IELTSUNNY Logo"
                                     className="h-full w-full object-cover"
                                     src="/assets/logo-finall.png"
                                 />
                             </div>
                             <div>
-                                <p className="text-white font-black text-sm leading-none">The IELTS Dictionary</p>
+                                <p className="text-white font-black text-sm leading-none">IELTSUNNY</p>
                                 <p className="text-amber-300 text-[10px] font-bold mt-0.5 flex items-center gap-1">
                                     <span className="w-1.5 h-1.5 bg-amber-300 rounded-full inline-block animate-pulse"></span>Trực tuyến
                                 </p>

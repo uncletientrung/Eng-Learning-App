@@ -122,23 +122,14 @@ function Navbar({ transparentOnTop = false }) {
         >
           <div className="relative w-[48px] h-[48px] rounded-xl overflow-hidden shadow-sm border border-slate-100">
             <img
-              alt="The IELTS Dictionary Logo"
+              alt="IELTSUNNY Logo"
               className="h-full w-full object-cover"
               src="/assets/logo-finall.png"
             />
           </div>
 
           <span className="hidden sm:block">
-            The IELTS{' '}
-            <span
-              className={
-                isTransparent
-                  ? 'text-white'
-                  : 'text-slate-900'
-              }
-            >
-              Dictionary
-            </span>
+            IELTSUNNY
           </span>
         </a>
 
