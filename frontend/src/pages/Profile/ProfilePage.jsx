@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, AtSign, ChevronRight, History, Layers, LoaderCircle, LockKeyhole, Phone, RotateCcw, UserRound } from 'lucide-react'
 import { getMyProfile, updateMyProfile } from '../../services/authApi'
+import GardenScenery from '../../components/sections/home/GardenScenery'
 import './ProfilePage.css'
 
 function ProfileForm({ profile, onSaved }) {
@@ -54,23 +55,7 @@ function ProfileForm({ profile, onSaved }) {
 }
 
 function ProfileGarden() {
-  const plants = [
-    { image: "forest-pine", left: "1.3%", width: "max(80px, 7.7vw)", swaying: true },
-    { image: "forest-tree-pink", left: "8%", width: "max(130px, 12.5vw)", desktop: true },
-    { image: "forest-tree-green", left: "34%", width: "max(110px, 10.15vw)", swaying: true, delay: "-.35s" },
-    { image: "forest-bush-pink", left: "50%", width: "4.65vw", desktop: true },
-    { image: "forest-pine", left: "60%", width: "max(90px, 8.9vw)", swaying: true, delay: "-.7s" },
-    { image: "forest-tree-green", left: "72.1%", width: "max(120px, 10.7vw)", desktop: true },
-    { image: "forest-tree-pink", left: "86%", width: "max(130px, 12.5vw)", swaying: true, delay: "-1.05s" },
-  ]
-  return <div className="profile-garden" aria-hidden="true">
-    <div className="profile-garden-trees">
-      {plants.map((plant) => <img key={plant.left} src={`/assets/pixel/${plant.image}.png`} alt="" draggable="false" decoding="async" className={`profile-garden-plant${plant.swaying ? " is-swaying" : ""}${plant.desktop ? " is-desktop" : ""}`} style={{ '--plant-left': plant.left, '--plant-width': plant.width, animationDelay: plant.delay }} />)}
-      <span className="profile-garden-bush-green" />
-      {[[18, '#f5a2bb'], [30, '#f3e8a3'], [46, '#efd23a'], [57, '#f5a2bb'], [69, '#f3e8a3'], [88, '#efd23a']].map(([left, color]) => <span key={left} className="profile-garden-flower" style={{ left: `${left}%`, '--flower-color': color }} />)}
-    </div>
-    <div className="profile-garden-grass" />
-  </div>
+  return <div className="profile-garden"><GardenScenery withSoil /></div>
 }
 
 export default function ProfilePage() {

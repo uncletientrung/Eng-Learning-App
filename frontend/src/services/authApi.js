@@ -153,3 +153,38 @@ export function subscribeAuth(callback) {
     window.removeEventListener("storage", handleStorage);
   };
 }
+
+// Token hết hạn thì đăng xuất hẳn (xoá cả authUser) để giao diện không còn hiện
+// "đang đăng nhập" trong khi API đã từ chối token.
+const MAX_TIMER_DELAY = 2_147_483_647;
+let expiryTimer = null;
+
+function logoutIfExpired() {
+  const token = getAccessToken();
+  if (token && getTokenExpiresAt(token) <= Date.now()) {
+    logout();
+    return true;
+  }
+  return false;
+}
+
+function scheduleExpiryLogout() {
+  clearTimeout(expiryTimer);
+  expiryTimer = null;
+  if (logoutIfExpired()) return;
+  const token = getAccessToken();
+  if (!token) return;
+  const delay = Math.min(getTokenExpiresAt(token) - Date.now() + 1000, MAX_TIMER_DELAY);
+  expiryTimer = setTimeout(scheduleExpiryLogout, delay);
+}
+
+scheduleExpiryLogout();
+window.addEventListener("auth-changed", scheduleExpiryLogout);
+window.addEventListener("storage", (event) => {
+  if (event.storageArea === localStorage && (event.key === null || event.key === ACCESS_TOKEN_KEY)) scheduleExpiryLogout();
+});
+// Máy ngủ hoặc tab bị treo có thể làm hẹn giờ chạy trễ: kiểm tra lại khi quay lại trang.
+window.addEventListener("focus", logoutIfExpired);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") logoutIfExpired();
+});

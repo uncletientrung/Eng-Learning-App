@@ -56,20 +56,10 @@
 .profile-page :is(button, a):focus-visible { outline: 3px solid #4e55a2; outline-offset: 4px; }
 .profile-small-button { display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; padding: 9px 13px; border: 2px solid var(--profile-ink); border-radius: 9px; background: #fff; font-size: 13px; font-weight: 800; }
 .profile-loading { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; min-height: 200px; padding: 24px; background: #fff; }
-.profile-garden { --ground-depth: clamp(4px, .42vw, 8px); width: 100%; margin-top: 44px; overflow: hidden; }
-.profile-garden-trees { position: relative; z-index: 1; height: max(190px, 18.47vw); }
-.profile-garden-plant { position: absolute; bottom: calc(-1 * var(--ground-depth)); left: var(--plant-left); display: block; width: var(--plant-width); height: auto; image-rendering: pixelated; transform-origin: 50% 100%; }
-.profile-garden-plant.is-swaying { animation: profile-wind 6s ease-in-out infinite alternate; }
-.profile-garden-bush-green { position: absolute; bottom: calc(-1 * var(--ground-depth)); left: 21.85%; width: max(40px, 5.065vw); aspect-ratio: 2; image-rendering: pixelated; background: url('/assets/pixel/forest-scene-reference.png') 23.012785% 95.975232% / 1973.958333% 772.916667% no-repeat; clip-path: polygon(25% 0, 75% 0, 75% 12.5%, 81.25% 12.5%, 81.25% 25%, 87.5% 25%, 87.5% 37.5%, 93.75% 37.5%, 93.75% 62.5%, 100% 62.5%, 100% 100%, 0 100%, 0 62.5%, 6.25% 62.5%, 6.25% 37.5%, 12.5% 37.5%, 12.5% 25%, 18.75% 25%, 18.75% 12.5%, 25% 12.5%); }
-.profile-garden-flower { position: absolute; bottom: -4px; width: clamp(3px, .22vw, 4px); height: clamp(18px, 1.45vw, 28px); background: #4d7d2b; }
-.profile-garden-flower::before { content: ''; position: absolute; top: 0; left: 50%; width: clamp(12px, .95vw, 18px); height: clamp(12px, .95vw, 18px); border: clamp(2px, .15vw, 3px) solid #1d2a17; background: var(--flower-color); transform: translateX(-50%); }
-.profile-garden-flower::after { content: ''; position: absolute; top: clamp(4px, .3vw, 6px); left: 50%; width: clamp(3px, .22vw, 4px); height: clamp(4px, .3vw, 6px); background: #fff6db; transform: translateX(-50%); }
-.profile-garden-grass { position: relative; height: clamp(18px, 1.1vw, 24px); background: #82c240; }
-.profile-garden-grass::before { content: ''; position: absolute; top: -4px; right: 0; left: 0; height: 4px; background: repeating-linear-gradient(90deg, transparent 0 1.4vw, #82c240 1.4vw 3.1vw, transparent 3.1vw 6.6vw); }
+.profile-garden { width: 100%; margin-top: 44px; overflow: hidden; }
 .profile-spinner { animation: profile-spin .8s linear infinite; }
 @keyframes profile-spin { to { transform: rotate(360deg); } }
 @keyframes profile-cloud-float { from { transform: translate3d(-60px, 0, 0); } to { transform: translate3d(60px, 0, 0); } }
-@keyframes profile-wind { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 @media (max-width: 900px) {
   .profile-layout { grid-template-columns: 220px minmax(0, 1fr); gap: 18px; }
   .profile-form-panel { padding: 24px; }
@@ -91,7 +81,5 @@
   .profile-form-actions { flex-direction: column-reverse; gap: 15px; }
   .profile-reset { align-self: center; }
   .profile-garden { margin-top: 30px; }
-  .profile-garden-plant.is-desktop { display: none; }
-  .profile-garden-plant:last-of-type { left: auto; right: 2%; }
 }
-@media (prefers-reduced-motion: reduce) { .profile-spinner, .profile-garden-plant.is-swaying, .profile-sky>span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .profile-spinner, .profile-sky>span { animation: none; } }

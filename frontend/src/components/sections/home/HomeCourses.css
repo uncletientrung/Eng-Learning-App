@@ -98,8 +98,45 @@
   background-position: 8px 14px, 30px 40px;
 }
 
+/* Sóc nhảy lon ton khi chạy */
+.garden-squirrel__hop {
+  display: block;
+  animation: garden-hop 0.32s ease-in-out infinite alternate;
+}
+
+@keyframes garden-hop {
+  from { transform: translateY(0) rotate(0deg); }
+  to { transform: translateY(-7px) rotate(-6deg); }
+}
+
+/* Bướm bay lượn quanh bụi hoa, cánh vỗ */
+.garden-butterfly {
+  animation: garden-flutter 9s ease-in-out infinite;
+}
+
+.garden-butterfly__wings {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: garden-flap 0.18s ease-in-out infinite alternate;
+}
+
+@keyframes garden-flutter {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(40px, -18px); }
+  50% { transform: translate(70px, 4px); }
+  75% { transform: translate(28px, 14px); }
+}
+
+@keyframes garden-flap {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0.35); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-soft-cloud,
+  .garden-squirrel__hop,
+  .garden-butterfly,
+  .garden-butterfly__wings,
   .pixel-sway {
     animation: none;
   }
