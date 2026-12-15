@@ -40,13 +40,14 @@ public static class TranslationExerciseSeeder
         ("Văn hoá", "Bước 3", 14),
         ("Tội phạm", "Bước 2", 15),
         ("Tội phạm", "Bước 3", 15),
-        ("Hiện tại tiếp diễn (Present Continuous)", "Bước 1", 1),
-        ("Hiện tại hoàn thành (Present Perfect)", "Bước 1", 2),
-        ("Hiện tại hoàn thành tiếp diễn (Present Perfect Continuous)", "Bước 1", 3),
-        ("Danh từ không đếm được (Uncountable Nouns)", "Bước 1", 4),
-        ("Số ít / Số nhiều (Singular / Plural)", "Bước 1", 5),
-        ("Câu bị động (Passive Voice)", "Bước 1", 6),
-        ("Câu so sánh (Comparison)", "Bước 1", 7),
+        ("Hiện tại đơn (Simple Present)", "Bước 1", 1),
+        ("Hiện tại tiếp diễn (Present Continuous)", "Bước 1", 2),
+        ("Hiện tại hoàn thành (Present Perfect)", "Bước 1", 3),
+        ("Hiện tại hoàn thành tiếp diễn (Present Perfect Continuous)", "Bước 1", 4),
+        ("Danh từ không đếm được (Uncountable Nouns)", "Bước 1", 5),
+        ("Số ít / Số nhiều (Singular / Plural)", "Bước 1", 6),
+        ("Câu bị động (Passive Voice)", "Bước 1", 7),
+        ("Câu so sánh (Comparison)", "Bước 1", 8),
         ("Đoạn Văn Band 8.0: Education", "Bước 4", 1),
         ("Đoạn Văn Band 8.0: Environment", "Bước 4", 2),
         ("Đoạn Văn Band 8.0: Technology", "Bước 4", 3),
@@ -168,9 +169,8 @@ public static class TranslationExerciseSeeder
             }
 
             var exercise = exercises.SingleOrDefault(item =>
-                item.ParentId == parent.Id &&
-                item.DisplayOrder == sourceExercise.OrderIndex &&
-                string.Equals(item.Title, sourceExercise.Title, StringComparison.Ordinal));
+                 item.ParentId == parent.Id &&
+                 string.Equals(item.Title, sourceExercise.Title, StringComparison.Ordinal));
             if (exercise is null)
             {
                 // Source exercise isn't represented in translation_exercises; omit its sentences.

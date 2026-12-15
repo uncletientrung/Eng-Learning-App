@@ -39,21 +39,21 @@ export function ToastProvider({ children }) {
   </ToastContext>;
 }
 
-export default function Toast({ message, type = "success", title, onClose }) {
+export default function Toast({ message, type = "success", title, persistent = false, onClose }) {
   const publish = useContext(ToastContext);
   const previous = useRef(null);
   useEffect(() => {
     if (!message) { previous.current = null; return; }
-    const key = JSON.stringify([message, type, title]);
+    const key = JSON.stringify([message, type, title, persistent]);
     if (previous.current === key) return;
     previous.current = key;
-    publish({ message, type, title });
+    publish({ message, type, title, persistent });
     onClose?.();
-  }, [message, type, title, publish, onClose]);
+  }, [message, type, title, persistent, publish, onClose]);
   return null;
 }
 
-function ToastMessage({ id, message, type, title, onRemove }) {
+function ToastMessage({ id, message, type, title, persistent = false, onRemove }) {
   const [closing, setClosing] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -62,14 +62,14 @@ function ToastMessage({ id, message, type, title, onRemove }) {
   const Icon = type === "error" ? CircleX : type === "warning" ? TriangleAlert : type === "info" ? Info : Check;
 
   useEffect(() => {
-    if (paused || closing) return;
+    if (persistent || paused || closing) return;
     const started = performance.now();
     const timer = window.setTimeout(() => setClosing(true), remaining.current);
     return () => {
       window.clearTimeout(timer);
       remaining.current = Math.max(0, remaining.current - (performance.now() - started));
     };
-  }, [paused, closing]);
+  }, [persistent, paused, closing]);
 
   useEffect(() => {
     if (!closing) return;
@@ -86,7 +86,7 @@ function ToastMessage({ id, message, type, title, onRemove }) {
         <span className="app-toast-icon" aria-hidden="true"><Icon size={25} strokeWidth={1.8} /></span>
         <div className="app-toast-content">{title && <strong>{title}</strong>}<p>{message}</p></div>
         <button type="button" className="app-toast-close" aria-label="Đóng thông báo" onClick={() => setClosing(true)}><X size={18} aria-hidden="true" /></button>
-        <span className="app-toast-progress-track" aria-hidden="true"><span className="app-toast-progress" /></span>
+        {!persistent && <span className="app-toast-progress-track" aria-hidden="true"><span className="app-toast-progress" /></span>}
       </div>
     </div>
   </div>;
