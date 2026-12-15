@@ -3,35 +3,6 @@
   min-height: 460px;
 }
 
-.vocabulary-dashboard .td-streak-flame {
-  position: relative;
-  display: inline-flex;
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-}
-
-.vocabulary-dashboard .td-streak-flame svg {
-  position: relative;
-  z-index: 1;
-}
-
-.vocabulary-dashboard .td-streak-glow {
-  position: absolute;
-  inset: -8px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse, #ffb338b3 0%, #ff794966 38%, transparent 72%);
-  pointer-events: none;
-}
-
-.vocabulary-dashboard .td-streak-flame-core {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: .65s ease-in-out infinite alternate tdFlame;
-}
-
 .vocabulary-dashboard .td-streak-week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));

@@ -3,6 +3,7 @@ import { PartyPopper } from "lucide-react";
 import VocabularySun from "../../../../components/sections/vocabulary/VocabularySun";
 import "./FlashcardCompletion.css";
 import StreakFlame from "../overview/StreakFlame";
+import "../overview/streak.css";
 import useVocabularyStreak from "../overview/useVocabularyStreak";
 import Toast from "../../../../components/ui/Toast";
 

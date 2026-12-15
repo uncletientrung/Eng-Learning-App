@@ -25,90 +25,93 @@ public sealed class AdminRepository : IAdminRepository
         CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
-        var firstMonth = new DateTime(now.Year, now.Month, 1).AddMonths(-5);
-        var attempts = _context.UserWritingAttempts
+        var today = DateOnly.FromDateTime(now.AddHours(7)); // Ngày học được ghi theo giờ Việt Nam.
+        var yesterday = today.AddDays(-1);
+        var weekStart = today.AddDays(-6);
+        var since = now.AddDays(-30);
+        var users = _context.Users.AsNoTracking();
+
+        var paidOrders = await _context.PaymentOrders
             .AsNoTracking()
-            .Where(attempt =>
-                attempt.Status == "IN_PROGRESS" || attempt.Status == "SUBMITTED");
-        var completed = attempts.Where(attempt => attempt.Status == "SUBMITTED");
-        var learnerActivity = _context.UserWordProgresses
-            .Select(progress => new { Module = "VOCABULARY", progress.UserId })
-            .Union(_context.UserListeningAttempts
-                .Select(attempt => new { Module = "LISTENING", attempt.UserId }))
-            .Union(_context.UserReadingAttempts
-                .Select(attempt => new { Module = "READING", attempt.UserId }))
-            .Union(attempts
-                .Select(attempt => new { Module = "WRITING", attempt.UserId }))
-            .Union(_context.UserSpeakingAttempts
-                .Select(attempt => new { Module = "SPEAKING", attempt.UserId }))
-            .Union(_context.UserTranslationAttempts
-                .Select(attempt => new { Module = "TRANSLATION", attempt.UserId }));
-        var learningEngagement = await learnerActivity
-            .Join(_context.Users,
-                activity => activity.UserId,
-                user => user.Id,
-                (activity, user) => activity)
-            .GroupBy(activity => activity.Module)
-            .Select(group => new AdminLearningEngagementDto
-            {
-                Module = group.Key,
-                Count = group.Count()
-            })
+            .Where(order => order.Status == PaymentOrder.PaidStatus && order.PaidAtUtc != null)
+            .Select(order => new PaidPackageOrder(
+                order.UserId,
+                order.PlanCode,
+                order.PlanName,
+                order.DurationDays,
+                order.PaidAtUtc!.Value))
             .ToListAsync(cancellationToken);
-        var monthlyCounts = await attempts
-            .Where(attempt => attempt.StartedAt >= firstMonth)
-            .GroupBy(attempt => new { attempt.StartedAt.Year, attempt.StartedAt.Month })
-            .Select(group => new
+
+        var topLearners = await users
+            .Select(user => new AdminTopLearnerDto
             {
-                group.Key.Year,
-                group.Key.Month,
-                Count = group.Count()
+                UserId = user.Id,
+                Name = user.Name,
+                AttemptCount =
+                    _context.UserWritingAttempts.Count(attempt => attempt.UserId == user.Id) +
+                    _context.UserSpeakingAttempts.Count(attempt => attempt.UserId == user.Id) +
+                    _context.UserReadingAttempts.Count(attempt => attempt.UserId == user.Id) +
+                    _context.UserListeningAttempts.Count(attempt => attempt.UserId == user.Id) +
+                    _context.UserTranslationAttempts.Count(attempt => attempt.UserId == user.Id),
+                ProgressCount =
+                    _context.UserWordProgresses.Count(progress => progress.UserId == user.Id) +
+                    _context.UserTranslationContentProgresses.Count(progress => progress.UserId == user.Id),
+                // Bỏ lỡ từ hôm qua trở về trước thì chuỗi đã đứt, dù số cũ vẫn còn trong database.
+                CurrentStreak = user.LastStudyDate >= yesterday ? user.CurrentStreak : 0
             })
+            .OrderByDescending(learner => learner.AttemptCount)
+            .ThenByDescending(learner => learner.ProgressCount)
+            .ThenBy(learner => learner.UserId)
+            .Take(3)
             .ToListAsync(cancellationToken);
-        var countsByMonth = monthlyCounts.ToDictionary(
-            item => $"{item.Year:D4}-{item.Month:D2}",
-            item => item.Count);
-        var recent = await attempts
-            .OrderByDescending(attempt => attempt.CompletedAt ?? attempt.StartedAt)
-            .ThenByDescending(attempt => attempt.Id)
-            .Take(8)
-            .Select(attempt => new AdminRecentSubmissionDto
-            {
-                AttemptId = attempt.Id,
-                UserName = attempt.User.Name,
-                ExerciseTitle = attempt.Exercise.Title,
-                WritingType = attempt.Exercise.WritingType,
-                SubmittedAt = attempt.CompletedAt ?? attempt.StartedAt,
-                Status = attempt.Status == "IN_PROGRESS" ? "PENDING" : "COMPLETED"
-            })
+
+        var writing = await _context.UserWritingAttempts
+            .AsNoTracking()
+            .Where(attempt => attempt.StartedAt >= since)
+            .Select(attempt => attempt.OverallScore)
+            .ToListAsync(cancellationToken);
+        var speaking = await _context.UserSpeakingAttempts
+            .AsNoTracking()
+            .Where(attempt => attempt.StartedAt >= since)
+            .Select(attempt => attempt.OverallScore)
+            .ToListAsync(cancellationToken);
+        var reading = await _context.UserReadingAttempts
+            .AsNoTracking()
+            .Where(attempt => attempt.StartedAt >= since)
+            .Select(attempt => new { attempt.CorrectAnswersNum, attempt.TotalQuestions })
+            .ToListAsync(cancellationToken);
+        var listening = await _context.UserListeningAttempts
+            .AsNoTracking()
+            .Where(attempt => attempt.StartedAt >= since)
+            .Select(attempt => new { attempt.CorrectAnswersNum, attempt.TotalQuestions })
             .ToListAsync(cancellationToken);
 
         return new AdminDashboardDto
         {
-            TotalUsers = await _context.Users.CountAsync(cancellationToken),
-            TotalWritingExercises = await _context.WritingExercises.CountAsync(cancellationToken),
-            TotalSpeakingExercises = await _context.SpeakingExercises.CountAsync(cancellationToken),
-            TotalListeningExercises = await _context.ListeningExercises.CountAsync(cancellationToken),
-            TotalReadingExercises = await _context.ReadingExercises.CountAsync(cancellationToken),
-            TotalWords = await _context.Words.CountAsync(cancellationToken),
-            LearningEngagement = learningEngagement,
-            TotalWritingAttempts = await attempts.CountAsync(cancellationToken),
-            CompletedSubmissions = await completed.CountAsync(cancellationToken),
-            PendingSubmissions = await attempts.CountAsync(
-                attempt => attempt.Status == "IN_PROGRESS",
+            TotalUsers = await users.CountAsync(cancellationToken),
+            AdminUsers = await users.CountAsync(user => user.Role == "ADMIN", cancellationToken),
+            PaidUsers = paidOrders
+                .GroupBy(order => order.UserId)
+                .Count(group => ActivePackages.From(group, now).Count > 0),
+            ActiveUsersLast7Days = await users.CountAsync(
+                user => user.LastStudyDate >= weekStart,
                 cancellationToken),
-            AverageWritingScore = await completed
-                .Select(attempt => (decimal?)attempt.OverallScore)
-                .AverageAsync(cancellationToken),
-            MonthlyActivity = Enumerable.Range(0, 6)
-                .Select(offset => firstMonth.AddMonths(offset))
-                .Select(month => new MonthlyWritingActivityDto
-                {
-                    Month = month.ToString("MM/yyyy"),
-                    Count = countsByMonth.GetValueOrDefault($"{month.Year:D4}-{month.Month:D2}")
-                })
-                .ToList(),
-            RecentSubmissions = recent
+            LongestStreak = await users
+                .Where(user => user.LastStudyDate >= yesterday)
+                .MaxAsync(user => (int?)user.CurrentStreak, cancellationToken) ?? 0,
+            LatestStudyDate = await users.MaxAsync(user => user.LastStudyDate, cancellationToken),
+            TopLearners = topLearners,
+            Skills =
+            [
+                new("LISTENING", listening.Count, IeltsBand.Average(listening
+                    .Where(attempt => attempt.TotalQuestions > 0)
+                    .Select(attempt => IeltsBand.FromCorrectAnswers(attempt.CorrectAnswersNum, attempt.TotalQuestions)))),
+                new("SPEAKING", speaking.Count, IeltsBand.Average(speaking.OfType<decimal>())),
+                new("READING", reading.Count, IeltsBand.Average(reading
+                    .Where(attempt => attempt.TotalQuestions > 0)
+                    .Select(attempt => IeltsBand.FromCorrectAnswers(attempt.CorrectAnswersNum, attempt.TotalQuestions)))),
+                new("WRITING", writing.Count, IeltsBand.Average(writing.OfType<decimal>()))
+            ]
         };
     }
 

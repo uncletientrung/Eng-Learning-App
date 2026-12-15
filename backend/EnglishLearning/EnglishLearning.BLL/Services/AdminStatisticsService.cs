@@ -6,6 +6,7 @@ namespace EnglishLearning.BLL.Services;
 
 public sealed class AdminStatisticsService(IAdminStatisticsRepository repository) : IAdminStatisticsService
 {
+    public const string Today = "TODAY";
     public const string Last7Days = "LAST_7_DAYS";
     public const string Month = "MONTH";
     public const string Quarters = "QUARTERS";
@@ -57,6 +58,13 @@ public sealed class AdminStatisticsService(IAdminStatisticsRepository repository
 
         switch (period)
         {
+            case Today:
+            {
+                var hours = Enumerable.Range(0, 24)
+                    .Select(hour => Make($"{hour}h", today.AddHours(hour), today.AddHours(hour + 1)))
+                    .ToList();
+                return ($"Hôm nay ({today:dd'/'MM'/'yyyy})", hours);
+            }
             case Last7Days:
             {
                 string[] names = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];

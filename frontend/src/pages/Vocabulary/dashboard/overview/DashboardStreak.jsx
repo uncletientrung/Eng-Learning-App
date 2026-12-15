@@ -1,4 +1,6 @@
+import { CloudMascot, CoralPlanet, MintPlanet, RingPlanet, SkyPlanet } from "./DashboardMascots";
 import StreakFlame from "./StreakFlame";
+import "./streak.css";
 import { isStreakDay } from "./useVocabularyStreak";
 
 export default function DashboardStreak({ today, streak, loading, error, onRetry }) {
@@ -15,25 +17,7 @@ export default function DashboardStreak({ today, streak, loading, error, onRetry
     <section className="td-streak-card td-pop relative isolate rounded-[30px] overflow-hidden text-white px-5 pt-[22px] pb-4 flex flex-col gap-1.5" style={{ gridArea: "streak" }} aria-busy={loading}>
       <span aria-hidden="true" className="pointer-events-none absolute -z-10 rounded-full" style={{ "width": "300px", "height": "300px", "background": "rgba(255, 255, 255, 0.12)", "left": "50%", "top": "52%", "margin": "-150px 0px 0px -150px" }} />
       <span aria-hidden="true" className="pointer-events-none inline-block td-float absolute right-3 top-3 z-[4] opacity-95" style={{ "width": "70px", "height": "43.4px" }}>
-        <svg viewBox="0 0 82 50" width="100%" height="100%" overflow="visible">
-          <g transform="translate(0 3)" fill="rgba(27,29,34,.12)">
-            <circle cx="24" cy="30" r="14" />
-            <circle cx="41" cy="22" r="17" />
-            <circle cx="58" cy="30" r="13" />
-            <rect x="11" y="28" width="60" height="17" rx="8.5" />
-          </g>
-          <g transform="translate(0 0)" fill="#ffffff">
-            <circle cx="24" cy="30" r="14" />
-            <circle cx="41" cy="22" r="17" />
-            <circle cx="58" cy="30" r="13" />
-            <rect x="11" y="28" width="60" height="17" rx="8.5" />
-          </g>
-          <circle cx="35" cy="31" r="2" fill="#1b1d22" />
-          <circle cx="48" cy="31" r="2" fill="#1b1d22" />
-          <ellipse cx="30" cy="36" rx="3" ry="1.7" fill="#ff8f7a" opacity="0.55" />
-          <ellipse cx="53" cy="36" rx="3" ry="1.7" fill="#ff8f7a" opacity="0.55" />
-          <path d="M38.5 35.5 q3 2.6 6 0" stroke="#1b1d22" strokeWidth="1.5" strokeLinecap="round" fill="none" />
-        </svg>
+        <CloudMascot />
       </span>
       <span aria-hidden="true" className="absolute pointer-events-none rounded-full td-float " style={{ "width": "7px", "height": "7px", "background": "rgb(255, 192, 46)", "opacity": "0.9", "animationDelay": "-500ms", "left": "22px", "top": "46%" }} />
       <h2 className="relative z-[5] m-0 text-[26px] leading-none font-bold tracking-[-0.03em]">{"Streak vocab!!"}</h2>
@@ -67,70 +51,22 @@ export default function DashboardStreak({ today, streak, loading, error, onRetry
           </svg>
           <div aria-hidden="true" className="td-planet" style={{ "width": "58px", "height": "58px", "offsetPath": "path(\"M 42 105 A 96 60 0 0 0 234 105 A 96 60 0 0 0 42 105\")", "animationDuration": "20s", "animationDelay": "-1.6s", "zIndex": "5", "--td-at": "8%", "--td-x": "24.9px", "--td-y": "104.9px" }}>
             <span aria-hidden="true" className="pointer-events-none inline-block " style={{ "width": "58px", "height": "58px" }}>
-              <svg viewBox="0 0 64 64" width="100%" height="100%" overflow="visible" strokeLinejoin="round">
-                <circle cx="32" cy="32" r="20" fill="#20b486" stroke="#1b1d22" strokeWidth="1.6" />
-                <circle cx="45" cy="22.5" r="2.6" fill="#169a72" />
-                <circle cx="43.5" cy="45" r="2.2" fill="#169a72" />
-                <circle cx="21" cy="45" r="1.5" fill="#169a72" />
-                <path d="M17.4 29 a15 15 0 0 1 8.6 -11" stroke="#fff" strokeOpacity="0.55" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-                <circle cx="27" cy="33" r="4.4" fill="#fff" fillOpacity="0.35" stroke="#1b1d22" strokeWidth="1.4" />
-                <circle cx="37" cy="33" r="4.4" fill="#fff" fillOpacity="0.35" stroke="#1b1d22" strokeWidth="1.4" />
-                <path d="M31.4 32.4 q0.6 -0.9 1.2 0 M22.6 32 L18.6 30.4 M41.4 32 L45.4 30.4" stroke="#1b1d22" strokeWidth="1.3" strokeLinecap="round" fill="none" />
-                <path d="M25.2 33 q1.8 1.8 3.6 0 M35.2 33 q1.8 1.8 3.6 0" stroke="#1b1d22" strokeWidth="1.4" strokeLinecap="round" fill="none" />
-                <ellipse cx="23.2" cy="39.4" rx="2.4" ry="1.4" fill="#ff8f7a" opacity="0.7" />
-                <ellipse cx="40.8" cy="39.4" rx="2.4" ry="1.4" fill="#ff8f7a" opacity="0.7" />
-                <path d="M29.6 40 q2.4 2.2 4.8 0" stroke="#1b1d22" strokeWidth="1.4" strokeLinecap="round" fill="none" />
-              </svg>
+              <MintPlanet />
             </span>
           </div>
           <div aria-hidden="true" className="td-planet" style={{ "width": "58px", "height": "58px", "offsetPath": "path(\"M 20 105 A 118 78 0 0 0 256 105 A 118 78 0 0 0 20 105\")", "animationDuration": "20s", "animationDelay": "-6.6s", "zIndex": "5", "--td-at": "33%", "--td-x": "165.8px", "--td-y": "144.4px" }}>
             <span aria-hidden="true" className="pointer-events-none inline-block " style={{ "width": "58px", "height": "58px" }}>
-              <svg viewBox="0 0 64 64" width="100%" height="100%" overflow="visible" strokeLinejoin="round">
-                <circle cx="30" cy="32" r="19" fill="#ff8a5c" stroke="#1b1d22" strokeWidth="1.6" />
-                <circle cx="39.5" cy="20.5" r="2.4" fill="#f06a3a" />
-                <circle cx="38" cy="45" r="2" fill="#f06a3a" />
-                <path d="M15.6 30 a14.5 14.5 0 0 1 6.4 -10" stroke="#fff" strokeOpacity="0.5" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-                <ellipse cx="21.5" cy="35.5" rx="2.6" ry="1.5" fill="#ff5d6c" opacity="0.5" />
-                <ellipse cx="38.5" cy="35.5" rx="2.6" ry="1.5" fill="#ff5d6c" opacity="0.5" />
-                <path d="M23.7 30 q1.8 1.8 3.6 0 M32.7 30 q1.8 1.8 3.6 0" stroke="#1b1d22" strokeWidth="1.4" strokeLinecap="round" fill="none" />
-                <path d="M27.4 36 q2.6 2.4 5.2 0" stroke="#1b1d22" strokeWidth="1.4" strokeLinecap="round" fill="none" />
-              </svg>
+              <CoralPlanet />
             </span>
           </div>
           <div aria-hidden="true" className="td-planet" style={{ "width": "58px", "height": "58px", "offsetPath": "path(\"M 42 105 A 96 60 0 0 0 234 105 A 96 60 0 0 0 42 105\")", "animationDuration": "20s", "animationDelay": "-11.6s", "zIndex": "1", "--td-at": "57.99999999999999%", "--td-x": "193.1px", "--td-y": "47.1px" }}>
             <span aria-hidden="true" className="pointer-events-none inline-block " style={{ "width": "58px", "height": "58px" }}>
-              <svg viewBox="0 0 64 64" width="100%" height="100%" overflow="visible" strokeLinejoin="round">
-                <g transform="rotate(-16 32 33)">
-                  <path d="M4 33 A28 8.5 0 0 1 60 33" stroke="#1b1d22" strokeWidth="6.4" strokeLinecap="round" fill="none" />
-                  <path d="M4 33 A28 8.5 0 0 1 60 33" stroke="#ffc02e" strokeWidth="3.6" strokeLinecap="round" fill="none" />
-                </g>
-                <circle cx="32" cy="32" r="18" fill="#ff9dbb" stroke="#1b1d22" strokeWidth="1.6" />
-                <path d="M17 25.5 q15 -5 30 0" stroke="#ff7fa6" strokeWidth="3" strokeLinecap="round" fill="none" />
-                <path d="M25.7 32 q1.8 1.8 3.6 0 M34.7 32 q1.8 1.8 3.6 0" stroke="#1b1d22" strokeWidth="1.4" strokeLinecap="round" fill="none" />
-                <ellipse cx="24.3" cy="36" rx="2.6" ry="1.5" fill="#ff5d8f" opacity="0.55" />
-                <ellipse cx="39.7" cy="36" rx="2.6" ry="1.5" fill="#ff5d8f" opacity="0.55" />
-                <path d="M29.4 36 q2.6 2.4 5.2 0" stroke="#1b1d22" strokeWidth="1.4" strokeLinecap="round" fill="none" />
-                <g transform="rotate(-16 32 33)">
-                  <path d="M60 33 A28 8.5 0 0 1 4 33" stroke="#1b1d22" strokeWidth="6.4" strokeLinecap="round" fill="none" />
-                  <path d="M60 33 A28 8.5 0 0 1 4 33" stroke="#ffc02e" strokeWidth="3.6" strokeLinecap="round" fill="none" />
-                </g>
-              </svg>
+              <RingPlanet />
             </span>
           </div>
           <div aria-hidden="true" className="td-planet" style={{ "width": "58px", "height": "58px", "offsetPath": "path(\"M 20 105 A 118 78 0 0 0 256 105 A 118 78 0 0 0 20 105\")", "animationDuration": "20s", "animationDelay": "-16.6s", "zIndex": "1", "--td-at": "83%", "--td-x": "52.2px", "--td-y": "7.6px" }}>
             <span aria-hidden="true" className="pointer-events-none inline-block " style={{ "width": "58px", "height": "58px" }}>
-              <svg viewBox="0 0 64 64" width="100%" height="100%" overflow="visible" strokeLinejoin="round">
-                <circle cx="32" cy="35" r="17" fill="#a5e8ff" stroke="#1b1d22" strokeWidth="1.6" />
-                <circle cx="40" cy="45" r="2.2" fill="#78cfee" />
-                <circle cx="24" cy="45.5" r="1.5" fill="#78cfee" />
-                <path d="M14 37 V31 a18 18 0 0 1 36 0 V37" stroke="#1b1d22" strokeWidth="3" strokeLinecap="round" fill="none" />
-                <rect x="9" y="29" width="10" height="16" rx="5" fill="#ffc02e" stroke="#1b1d22" strokeWidth="1.6" />
-                <rect x="45" y="29" width="10" height="16" rx="5" fill="#ffc02e" stroke="#1b1d22" strokeWidth="1.6" />
-                <path d="M25.7 34.4 q1.8 1.8 3.6 0 M34.7 34.4 q1.8 1.8 3.6 0" stroke="#1b1d22" strokeWidth="1.4" strokeLinecap="round" fill="none" />
-                <ellipse cx="24.3" cy="39" rx="2.6" ry="1.5" fill="#ff8f7a" opacity="0.6" />
-                <ellipse cx="39.7" cy="39" rx="2.6" ry="1.5" fill="#ff8f7a" opacity="0.6" />
-                <path d="M29.4 39.4 q2.6 2.4 5.2 0" stroke="#1b1d22" strokeWidth="1.4" strokeLinecap="round" fill="none" />
-              </svg>
+              <SkyPlanet />
             </span>
           </div>
         </div>

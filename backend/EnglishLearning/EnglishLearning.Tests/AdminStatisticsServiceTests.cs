@@ -20,6 +20,17 @@ public sealed class AdminStatisticsServiceTests
         Assert.Equal("T4 16/12", buckets[6].Label);
     }
 
+    [Fact]
+    public void Today_HasOneColumnPerLocalHour()
+    {
+        var (label, buckets) = AdminStatisticsService.BucketsFor(AdminStatisticsService.Today, Now);
+
+        Assert.Equal("Hôm nay (16/12/2026)", label);
+        Assert.Equal(24, buckets.Count);
+        Assert.Equal(new DateTime(2026, 12, 15, 17, 0, 0, DateTimeKind.Utc), buckets[0].StartUtc);
+        Assert.Equal(new DateTime(2026, 12, 16, 17, 0, 0, DateTimeKind.Utc), buckets[^1].EndUtc);
+    }
+
     [Theory]
     [InlineData(AdminStatisticsService.Month, null, null, 31, "1", "31")]
     [InlineData(AdminStatisticsService.Month, 2028, 2, 29, "1", "29")]

@@ -3,41 +3,28 @@ namespace EnglishLearning.DAL.ReadModels;
 public sealed class AdminDashboardDto
 {
     public int TotalUsers { get; set; }
-    public int TotalWritingExercises { get; set; }
-    public int TotalSpeakingExercises { get; set; }
-    public int TotalListeningExercises { get; set; }
-    public int TotalReadingExercises { get; set; }
-    public int TotalWords { get; set; }
-    public List<AdminLearningEngagementDto> LearningEngagement { get; set; } = [];
-    public int TotalWritingAttempts { get; set; }
-    public int CompletedSubmissions { get; set; }
-    public int PendingSubmissions { get; set; }
-    public decimal? AverageWritingScore { get; set; }
-    public List<MonthlyWritingActivityDto> MonthlyActivity { get; set; } = [];
-    public List<AdminRecentSubmissionDto> RecentSubmissions { get; set; } = [];
+    public int AdminUsers { get; set; }
+    /// <summary>Số tài khoản còn ít nhất một gói trả phí chưa hết hạn.</summary>
+    public int PaidUsers { get; set; }
+    /// <summary>Số tài khoản có học trong 7 ngày gần nhất, kể cả hôm nay.</summary>
+    public int ActiveUsersLast7Days { get; set; }
+    public int LongestStreak { get; set; }
+    public DateOnly? LatestStudyDate { get; set; }
+    public List<AdminTopLearnerDto> TopLearners { get; set; } = [];
+    /// <summary>Lượt làm và band trung bình của từng kỹ năng trong 30 ngày gần nhất.</summary>
+    public List<AdminSkillActivityDto> Skills { get; set; } = [];
 }
 
-public sealed class AdminLearningEngagementDto
+public sealed class AdminTopLearnerDto
 {
-    public string Module { get; set; } = "";
-    public int Count { get; set; }
+    public int UserId { get; set; }
+    public string Name { get; set; } = "";
+    public int AttemptCount { get; set; }
+    public int ProgressCount { get; set; }
+    public int CurrentStreak { get; set; }
 }
 
-public sealed class MonthlyWritingActivityDto
-{
-    public string Month { get; set; } = "";
-    public int Count { get; set; }
-}
-
-public sealed class AdminRecentSubmissionDto
-{
-    public int AttemptId { get; set; }
-    public string UserName { get; set; } = "";
-    public string ExerciseTitle { get; set; } = "";
-    public string? WritingType { get; set; }
-    public DateTime? SubmittedAt { get; set; }
-    public string Status { get; set; } = "";
-}
+public sealed record AdminSkillActivityDto(string Skill, int AttemptCount, decimal? AverageBand);
 
 public sealed class AdminPageDto<T>
 {

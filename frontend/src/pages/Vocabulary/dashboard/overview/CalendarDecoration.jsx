@@ -1,7 +1,7 @@
 export default function CalendarDecoration() {
     return (
         <div className="absolute right-7 -top-[18px] rotate-[8deg] pointer-events-none">
-            <span aria-hidden="true" className="pointer-events-none inline-block td-bob drop-shadow-[0_12px_12px_rgba(0,0,0,.18)]" style={{ "width": "60px", "height": "60px" }}>
+            <span aria-hidden="true" className="pointer-events-none inline-block animate-dash-bob motion-reduce:animate-none drop-shadow-[0_12px_12px_rgba(0,0,0,.18)]" style={{ "width": "60px", "height": "60px" }}>
                 <svg viewBox="0 0 64 64" width="100%" height="100%" overflow="visible" strokeLinejoin="round">
                     <rect x="10" y="13" width="44" height="44" rx="8" fill="#fff" stroke="#1b1d22" strokeWidth="1.6" />
                     <path d="M10 25 V21 a8 8 0 0 1 8 -8 H46 a8 8 0 0 1 8 8 V25 Z" fill="#f0512d" stroke="#1b1d22" strokeWidth="1.6" />

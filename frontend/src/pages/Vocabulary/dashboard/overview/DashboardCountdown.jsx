@@ -1,43 +1,14 @@
+import { AlarmMascot, CloudMascot } from "./DashboardMascots";
 export default function DashboardCountdown({ dateInputRef, onChooseDate, examDate, onExamDateChange, today, todayLabel, daysRemaining, quote, onNextQuote }) {
     return (
         <section className="td-pop relative isolate rounded-[30px] overflow-hidden text-white min-h-[380px] flex flex-col" style={{ "gridArea": "count", "background": "linear-gradient(170deg, rgb(255, 154, 118), rgb(240, 81, 45) 60%, rgb(229, 72, 42))" }}>
             <div className="relative isolate h-[130px] flex items-center justify-center gap-[22px] overflow-hidden" style={{ "background": "linear-gradient(rgb(255, 196, 174), rgb(255, 171, 142))" }}>
                 <span aria-hidden="true" className="pointer-events-none absolute -z-10 rounded-full" style={{ "width": "260px", "height": "260px", "background": "rgba(255, 255, 255, 0.35)", "right": "-40px", "top": "-40px" }} />
                 <span aria-hidden="true" className="pointer-events-none inline-block td-float absolute left-[5%] top-[14px] z-[2]" style={{ "width": "76px", "height": "47.12px" }}>
-                    <svg viewBox="0 0 82 50" width="100%" height="100%" overflow="visible">
-                        <g transform="translate(0 3)" fill="rgba(27,29,34,.12)">
-                            <circle cx="24" cy="30" r="14" />
-                            <circle cx="41" cy="22" r="17" />
-                            <circle cx="58" cy="30" r="13" />
-                            <rect x="11" y="28" width="60" height="17" rx="8.5" />
-                        </g>
-                        <g transform="translate(0 0)" fill="#ffffff">
-                            <circle cx="24" cy="30" r="14" />
-                            <circle cx="41" cy="22" r="17" />
-                            <circle cx="58" cy="30" r="13" />
-                            <rect x="11" y="28" width="60" height="17" rx="8.5" />
-                        </g>
-                        <circle cx="35" cy="31" r="2" fill="#1b1d22" />
-                        <circle cx="48" cy="31" r="2" fill="#1b1d22" />
-                        <ellipse cx="30" cy="36" rx="3" ry="1.7" fill="#ff8f7a" opacity="0.55" />
-                        <ellipse cx="53" cy="36" rx="3" ry="1.7" fill="#ff8f7a" opacity="0.55" />
-                        <path d="M38.5 35.5 q3 2.6 6 0" stroke="#1b1d22" strokeWidth="1.5" strokeLinecap="round" fill="none" />
-                    </svg>
+                    <CloudMascot />
                 </span>
                 <span aria-hidden="true" className="pointer-events-none inline-block td-bob absolute right-[7%] bottom-2 z-[2] drop-shadow-[0_10px_12px_rgba(160,50,20,.3)]" style={{ "width": "54px", "height": "54px", "animationDelay": "-500ms" }}>
-                    <svg viewBox="0 0 64 64" width="100%" height="100%" overflow="visible" strokeLinejoin="round">
-                        <path d="M21 54 L17 60 M43 54 L47 60" stroke="#1b1d22" strokeWidth="2.4" strokeLinecap="round" />
-                        <circle cx="17" cy="14" r="7" fill="#ffc02e" stroke="#1b1d22" strokeWidth="1.6" />
-                        <circle cx="47" cy="14" r="7" fill="#ffc02e" stroke="#1b1d22" strokeWidth="1.6" />
-                        <circle cx="32" cy="36" r="21" fill="#ffc02e" stroke="#1b1d22" strokeWidth="1.6" />
-                        <circle cx="32" cy="36" r="15.5" fill="#fff" stroke="#1b1d22" strokeWidth="1.3" />
-                        <path d="M8 22 L4 19 M56 22 L60 19" stroke="#1b1d22" strokeWidth="1.6" strokeLinecap="round" />
-                        <circle cx="27.5" cy="33" r="1.8" fill="#1b1d22" />
-                        <circle cx="36.5" cy="33" r="1.8" fill="#1b1d22" />
-                        <ellipse cx="32" cy="41" rx="2.3" ry="2.8" fill="#1b1d22" />
-                        <ellipse cx="23.5" cy="38" rx="2.6" ry="1.5" fill="#ff8f7a" opacity="0.6" />
-                        <ellipse cx="40.5" cy="38" rx="2.6" ry="1.5" fill="#ff8f7a" opacity="0.6" />
-                    </svg>
+                    <AlarmMascot />
                 </span>
                 <span aria-hidden="true" className="absolute pointer-events-none rounded-full td-float " style={{ "width": "9px", "height": "9px", "background": "rgb(255, 255, 255)", "opacity": "0.9", "animationDelay": "0ms", "left": "22%", "bottom": "26px" }} />
                 <span aria-hidden="true" className="absolute pointer-events-none rounded-full td-float " style={{ "width": "14px", "height": "14px", "background": "transparent", "border": "2.57143px solid rgb(255, 255, 255)", "opacity": "0.9", "animationDelay": "-700ms", "right": "20%", "top": "22px" }} />
