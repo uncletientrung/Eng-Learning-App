@@ -112,7 +112,7 @@ function Navbar({ transparentOnTop = false }) {
         {/* Logo */}
         <a
           className={`
-            flex items-center gap-3
+            flex items-center gap-2
             font-extrabold text-2xl
             tracking-tighter shrink-0
             transition-colors

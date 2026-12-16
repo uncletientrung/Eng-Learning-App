@@ -3,8 +3,9 @@ import useVocabularySet from "../word-sets/useVocabularySet";
 import { Link } from "react-router-dom";
 import { useDueFolders, dueFolderLink } from "./useDueFolders";
 import { loadProgress } from "./flashcardProgress";
-import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, LibraryBig, RefreshCw, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, LibraryBig, Lightbulb, RefreshCw, Sparkles } from "lucide-react";
 import VocabularySun from "../../../../components/sections/vocabulary/VocabularySun";
+import { CloudMascot, SunMascot } from "../overview/DashboardMascots";
 import { getFolderArtwork } from "../notebook/folderColors";
 import "./FlashcardTab.css";
 
@@ -13,6 +14,10 @@ const badgePoints = Array.from({ length: 32 }, (_, index) => {
   const radius = index % 2 === 0 ? 35 : 30;
   return `${40 + Math.cos(angle) * radius},${40 + Math.sin(angle) * radius}`;
 }).join(" ");
+
+function ScallopBadge({ color, children }) {
+  return <span className="vd-review-scallop"><svg viewBox="0 0 80 80"><polygon points={badgePoints} fill={color} stroke={color} strokeWidth="5" strokeLinejoin="round" /></svg>{children}</span>;
+}
 
 function ReviewDeck({ folder }) {
   const { set, loading, error } = useVocabularySet(folder.id);
@@ -43,42 +48,41 @@ export default function FlashcardTab({ onChooseSet }) {
   return (
     <div className={`vd-flashcard-layout${dueFolders.length ? " has-due" : ""}`}>
       {dueFolders.length > 0 && <section className="vd-review-page td-pop" aria-labelledby="vd-review-title">
-        <header className="vd-review-header">
-          <div>
-            <h1 id="vd-review-title">Ôn tập hôm nay</h1>
-            <p>Giữ những từ đã học ở lại lâu hơn.</p>
-          </div>
-          <button type="button" className="vd-review-browse" onClick={onChooseSet}><LibraryBig size={18} aria-hidden="true" />Tất cả bộ từ<ArrowUpRight size={16} aria-hidden="true" /></button>
-        </header>
-
         <div className="vd-review-hero">
+          <span className="vd-review-ring td-float" aria-hidden="true" />
+          <span className="vd-review-dot td-float" aria-hidden="true" />
           <div className="vd-review-hero-copy">
-            <span className="vd-review-kicker"><span aria-hidden="true" />MỖI NGÀY MỘT CHÚT</span>
-            <h2>Nhắc lại một chút.<br /><span>Nhớ lâu hơn.</span></h2>
-            <p>Có <strong>{totalDue} từ đến hạn</strong> trong {dueFolders.length} bộ từ đang chờ bạn ôn lại.</p>
-            <Link className="vd-review-start" to={dueFolderLink(dueFolders[0].id)}>Bắt đầu ôn tập<ArrowRight size={19} aria-hidden="true" /></Link>
-            <span className="vd-review-first-set" title={dueFolders[0].name}>Bắt đầu với “{dueFolders[0].name}”</span>
+            <span className="vd-review-pill"><span aria-hidden="true"><RefreshCw size={14} strokeWidth={2.4} /></span>Mỗi ngày một chút</span>
+            <h1 id="vd-review-title">Nhắc lại một chút.<br />Nhớ lâu hơn.</h1>
+            <p className="vd-review-due">Có <strong>{totalDue} từ đến hạn</strong> trong {dueFolders.length} bộ từ đang chờ bạn ôn lại.</p>
+            <div className="vd-review-actions">
+              <Link className="vd-review-start" to={dueFolderLink(dueFolders[0].id)}>Bắt đầu ôn tập<ArrowRight size={19} aria-hidden="true" /></Link>
+              <span className="vd-review-first-set" title={dueFolders[0].name}>Bắt đầu với “{dueFolders[0].name}”</span>
+            </div>
           </div>
           <div className="vd-review-illustration" aria-hidden="true">
-            <span className="vd-review-orbit" />
-            <Sparkles className="vd-review-spark vd-review-spark-top" size={25} strokeWidth={1.5} />
-            <Sparkles className="vd-review-spark vd-review-spark-bottom" size={18} strokeWidth={1.5} />
-            <div className="vd-review-paper vd-review-paper-back"><span>hello!</span></div>
-            <div className="vd-review-paper vd-review-paper-middle" />
-            <div className="vd-review-paper vd-review-paper-front">
-              <span className="vd-review-paper-label"><RefreshCw size={14} />ĐẾN GIỜ ÔN RỒI</span>
-              <strong>{totalDue}</strong>
-              <span>từ cần ôn lại</span>
-              <div className="vd-review-paper-bottom"><span /><span /><span /></div>
+            <div className="vd-review-card vd-review-card-left"><ScallopBadge color="#fff"><Check size={20} strokeWidth={3} /></ScallopBadge></div>
+            <div className="vd-review-card vd-review-card-right"><ScallopBadge color="#fff"><Lightbulb size={20} strokeWidth={2.4} /></ScallopBadge></div>
+            <div className="vd-review-card vd-review-card-front">
+              <span className="vd-review-card-label">Đến giờ ôn rồi</span>
+              <span className="vd-review-count" data-digits={Math.min(String(totalDue).length, 4)}>
+                <svg viewBox="0 0 80 80"><polygon points={badgePoints} fill="#ffc02e" stroke="#ffc02e" strokeWidth="5" strokeLinejoin="round" /><circle cx="40" cy="40" r="28" fill="#fff" /></svg>
+                <strong>{totalDue}</strong>
+              </span>
+              <span className="vd-review-card-caption">từ cần ôn lại</span>
             </div>
-            <span className="vd-review-illustration-badge"><BookOpen size={24} strokeWidth={1.8} /></span>
+            <span className="vd-review-sun td-bob"><SunMascot /></span>
+            <span className="vd-review-cloud td-float"><CloudMascot /></span>
           </div>
         </div>
 
         <section className="vd-review-decks" aria-labelledby="vd-review-decks-title">
           <div className="vd-review-section-heading">
-            <div><h2 id="vd-review-decks-title">Bộ từ cần ôn</h2><p>Chọn một bộ để tiếp tục hành trình ghi nhớ.</p></div>
-            <span className="vd-review-set-count">{dueFolders.length} bộ từ</span>
+            <div>
+              <div className="vd-review-section-title"><h2 id="vd-review-decks-title">Bộ từ cần ôn</h2><span className="vd-review-set-count">{dueFolders.length} bộ từ</span></div>
+              <p>Chọn một bộ để tiếp tục hành trình ghi nhớ.</p>
+            </div>
+            <button type="button" className="vd-review-browse" onClick={onChooseSet}><LibraryBig size={18} aria-hidden="true" />Tất cả bộ từ<ArrowUpRight size={16} aria-hidden="true" /></button>
           </div>
           <div className="vd-review-grid">
             {dueFolders.map((folder) => <ReviewDeck key={folder.id} folder={folder} />)}

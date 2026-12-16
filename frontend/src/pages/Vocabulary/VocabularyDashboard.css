@@ -98,7 +98,11 @@
   background: linear-gradient(#78b8e9, #c2e3f7);
 }
 
-.vocabulary-dashboard .td-overview {
+/* Lề chung của 4 tab: Tổng quan, Bộ từ, Flashcard, Lịch sử. */
+.vocabulary-dashboard .td-overview,
+.vocabulary-dashboard .vd-sets,
+.vocabulary-dashboard .vd-flashcard-layout,
+.vocabulary-dashboard .history-page {
   padding: 12px;
 }
 
@@ -396,7 +400,6 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
-  padding: 0 8px 8px;
 }
 
 .vocabulary-dashboard [hidden] {
@@ -410,7 +413,6 @@
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 18px;
-  padding: 0 8px;
 }
 
 .vocabulary-dashboard .vd-set-tab[aria-selected="true"] {
