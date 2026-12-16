@@ -13,21 +13,18 @@ public sealed class PaymentSimulator
 {
     // Sinh lại mỗi lần chạy: link QR cũ hết hiệu lực khi khởi động lại backend.
     private readonly byte[] _key = RandomNumberGenerator.GetBytes(32);
-    private readonly string? _publicBaseUrl;
 
     public PaymentSimulator(IConfiguration configuration, IHostEnvironment environment)
     {
         IsEnabled = environment.IsDevelopment() &&
             string.Equals(configuration["Payments:Simulator:Enabled"], "true", StringComparison.OrdinalIgnoreCase);
-        _publicBaseUrl = configuration["Payments:Simulator:PublicBaseUrl"]?.TrimEnd('/');
     }
 
     public bool IsEnabled { get; }
 
     public string BuildScanUrl(string requestBaseUrl, int orderId, int userId)
     {
-        var baseUrl = string.IsNullOrWhiteSpace(_publicBaseUrl) ? ToLanUrl(requestBaseUrl) : _publicBaseUrl;
-        return $"{baseUrl}/api/payments/simulator/orders/{orderId}/scan?user={userId}&token={CreateToken(orderId, userId)}";
+        return $"{ToLanUrl(requestBaseUrl)}/api/payments/simulator/orders/{orderId}/scan?user={userId}&token={CreateToken(orderId, userId)}";
     }
 
     // Điện thoại không mở được localhost của máy tính nên đổi sang IP wifi. Đọc lại mỗi lần vì IP đổi theo mạng.

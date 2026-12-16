@@ -116,7 +116,7 @@ function Navbar({ transparentOnTop = false }) {
             font-extrabold text-2xl
             tracking-tighter shrink-0
             transition-colors
-            ${isTransparent ? 'text-white' : 'text-slate-900'}
+            ${isTransparent ? 'text-white' : 'text-slate-700'}
           `}
           href="/"
         >
@@ -128,8 +128,8 @@ function Navbar({ transparentOnTop = false }) {
             />
           </div>
 
-          <span className="hidden sm:block">
-            IELTSUNNY
+          <span className="hidden font-fredoka text-[26px] font-bold leading-none tracking-normal sm:block">
+            IELTSunny
           </span>
         </a>
 
