@@ -28,7 +28,7 @@ public class EmailSenderService: IEmailSender
         mailsend.From.Add(from);
         var toemail = new MailboxAddress("user", to);
         mailsend.To.Add(toemail);
-        mailsend.Subject = "OTP Quên mật khẩu";
+        mailsend.Subject = "Reset mật khẩu IELTS SUNNY";
         var expiryMinutes = 5;
         string resetLink = $"http://localhost:5173/reset-password?email={to}&token={Uri.EscapeDataString(token)}";
        string body = $$"""
@@ -208,8 +208,7 @@ public class EmailSenderService: IEmailSender
                 </div>
 
                 <div class="footer">
-                    The IELTS Dictionary — Học IELTS mỗi ngày cùng Sunny ☀️<br>
-                    <a href="https://theieltsdictionary.com" class="footer-domain">theieltsdictionary.com</a>
+                    IELTS SUNNY — Học IELTS mỗi ngày cùng Sunny ☀️<br>
                 </div>
             </div>
         </div>
