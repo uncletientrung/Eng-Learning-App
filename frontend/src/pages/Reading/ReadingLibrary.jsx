@@ -41,8 +41,12 @@ const ReadingLibrary = () => {
             readingtest.readingExercises.some(exercise =>
                 String(exercise.topicName) === String(selectivetopic)
             );
-
-        return matchType && matchTopic
+        const matchSearch =
+            !search.trim() ||
+            (readingtest.title ?? "")
+                .toLowerCase()
+                .includes(search.trim().toLowerCase());
+        return matchType && matchTopic && matchSearch;
 
     });
     const paginatedReadingTests = filteredReadingTest.slice(

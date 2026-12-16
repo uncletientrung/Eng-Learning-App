@@ -11,6 +11,7 @@ const ListeningExamPage = () =>{
     const [sp] = useSearchParams()
     const mode = sp.get("mode");
     const part = sp.get("part");
+    const attemptId = sp.get("attemptId");
     useEffect(() => {
         const fetchdata = async () => {
             const response = await fetch(`${API_URL}/listening-tests/${examid}`);
@@ -19,10 +20,20 @@ const ListeningExamPage = () =>{
         }
         fetchdata();
     },[])
-
-    if(mode==="full_test"){
+    if (mode === "review") {
+        return (
+            <ListeningExam
+                mode="review"
+                part={part}
+                ListeningTest={ListeningTest}
+                attemptId={attemptId}
+            />
+        );
+    }
+    else if(mode==="full_test"){
         return <ListeningExam mode="full_test" ListeningTest={ListeningTest} />
     }
+
     else if(part!=null){
         return <ListeningExam mode="practice" part={part} ListeningTest={ListeningTest}/>
     }

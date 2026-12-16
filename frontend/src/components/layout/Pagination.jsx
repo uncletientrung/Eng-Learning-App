@@ -4,9 +4,9 @@ const Pagination = ({
                         pageSize,
                         onPageChange
                     }) => {
-    const totalPages = Math.ceil(totalItems / pageSize);
+    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
 
-    if (totalPages <= 1) return null;
+
 
     return (
         <div className="flex items-center justify-center gap-2 mt-12">

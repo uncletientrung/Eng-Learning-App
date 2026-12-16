@@ -1,3 +1,5 @@
+ import {useState} from "react";
+
 const MultipleChoiceGroup = ({
                                  title,
                                  instructions,
@@ -5,15 +7,22 @@ const MultipleChoiceGroup = ({
                                  maxSelect,
                                  answers = {},
                                  onChange,
+                                 reviewMode = false,
                              }) => {
+         const [openExplanation, setOpenExplanation] = useState({});
+         const toggleExplanation = (qid) =>
+         setOpenExplanation(prev => ({...prev, [qid]: !prev[qid]}));
+
     // Hỗ trợ cả DTO từ API và dữ liệu đã map trong ListeningExam.
     const normalizedQuestions = questions.map(q => ({
         id: Number(q.questionNumber ?? q.id),
         text: q.questionText ?? q.text ?? "",
+        explanation: q.explanation ?? q.Explanation ?? "",
         qNumbers: q.qNumbers,
         options: (q.listeningQuestionOptions ?? q.options ?? []).map(o => ({
             label: o.optionKey ?? o.label,
-            text: o.optionText ?? o.text ?? ""
+            text: o.optionText ?? o.text ?? "",
+            isCorrect: o.isCorrect === true,
         })),
         limit: Math.max(1, Number(q.maxSelect ?? maxSelect ??
             (q.listeningQuestionOptions ?? []).filter(o => o.isCorrect === true).length) || 1)
@@ -76,8 +85,53 @@ const MultipleChoiceGroup = ({
                             <div className="ml-6 space-y-0.5">
                                 {q.options.map((opt) => {
                                     const selected = current.includes(opt.label);
-                                    const isDisabled =
-                                        q.limit > 1 && !selected && current.length >= q.limit;
+                                    const isDisabled = q.limit > 1 && !selected && current.length >= q.limit;
+                                    const isCorrectOpt = opt.isCorrect === true;
+                                    const reviewCorrect = reviewMode && isCorrectOpt;
+                                    const reviewWrong = reviewMode && selected && !isCorrectOpt;
+
+                                    const cls = [
+                                        "flex items-center gap-[9px] w-full text-left py-[7px] px-[10px] rounded-[10px] text-[15px] text-[#1a1a12] transition-colors",
+                                        reviewMode
+                                            ? "cursor-default"
+                                            : isDisabled
+                                                ? "opacity-50 cursor-not-allowed"
+                                                : "cursor-pointer select-text hover:bg-[#1a1a120f]",
+                                        !reviewMode && selected ? "bg-[#e8b13a33]" : "",
+                                        reviewCorrect ? "border-2 border-[#5a8a3a] bg-[#e8f4d8]" : "",
+                                        reviewWrong ? "border-2 border-red-400 bg-red-50" : "",
+                                    ].filter(Boolean).join(" ");
+
+                                    const radio = (
+                                        <span className={`relative block shrink-0 w-5 h-5 rounded-full border-[2.5px] border-[#1a1a12] pointer-events-none ${
+                                            selected ? "bg-[#1a1a12]" : "bg-[#faf7ee]"
+                                        }`}>
+            {selected && <span className="absolute inset-[3px] rounded-full bg-[#e8b13a]" />}
+        </span>
+                                    );
+                                    const labelEl = (
+                                        <span className="w-5 shrink-0 text-[#1a1a12] font-['Space_Grotesk'] font-bold">
+                                         {opt.label}.
+                                        </span>
+                                    );
+                                    const textEl = <span className="flex-1">{opt.text}</span>;
+
+                                    if (reviewMode) {
+                                        return (
+                                            <div key={opt.label} className={cls}>
+                                                {radio}{labelEl}{textEl}
+                                                {isCorrectOpt && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => toggleExplanation(q.id)}
+                                                        className="ml-2 px-2 py-1 rounded-lg border-2 border-[#1a1a12] bg-white text-xs font-bold shrink-0 hover:bg-[#e8f4d8]"
+                                                    >
+                                                        ✓ Đáp án
+                                                    </button>
+                                                )}
+                                            </div>
+                                        );
+                                    }
 
                                     return (
                                         <button
@@ -86,38 +140,26 @@ const MultipleChoiceGroup = ({
                                             disabled={isDisabled}
                                             aria-pressed={selected}
                                             onClick={() => handleSelect(q.id, opt.label, q.limit)}
-                                            className={`flex items-center gap-[9px] w-full text-left py-[7px] px-[10px] rounded-[10px] text-[15px] text-[#1a1a12] transition-colors ${
-                                                isDisabled
-                                                    ? "opacity-50 cursor-not-allowed"
-                                                    : "cursor-pointer select-text hover:bg-[#1a1a120f]"
-                                            } ${selected ? "bg-[#e8b13a33]" : ""}`}
-                                        >
-                                            {/* Icon luôn là hình tròn (Radio) */}
-                                            <span
-                                                className={`relative block shrink-0 w-5 h-5 rounded-full border-[2.5px] border-[#1a1a12] pointer-events-none ${
-                                                    selected ? "bg-[#1a1a12]" : "bg-[#faf7ee]"
-                                                }`}
-                                            >
-                        {selected && (
-                            <span className="absolute inset-[3px] rounded-full bg-[#e8b13a]" />
-                        )}
-                      </span>
-
-                                            {/* Nhãn chữ cái A, B, C... */}
-                                            <span className="w-5 shrink-0 text-[#1a1a12] font-['Space_Grotesk'] font-bold">
-                        {opt.label}.
-                      </span>
-
-                                            {/* Nội dung đáp án */}
-                                            <span>{opt.text}</span>
+                                            className={cls}>
+                                            {radio}{labelEl}{textEl}
                                         </button>
                                     );
                                 })}
                             </div>
+                            {reviewMode && openExplanation[q.id] && q.explanation && (
+                                                 <div className="ml-6 mt-3 p-3 rounded-xl bg-[#faf7ee] border-2 border-[#1a1a12] text-sm">
+                                                         <div className="font-bold mb-1 text-[#1a1a12]">Explanation</div>
+                                                         <div className="leading-relaxed text-[#1a1a12] whitespace-pre-wrap">
+                                                             {q.explanation}
+                                                         </div>
+                                                   </div>
+                                           )}
                         </div>
                     );
                 })}
-            </div>
+                        </div>
+
+
         </section>
     );
 };

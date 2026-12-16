@@ -1,6 +1,6 @@
 import  { useState } from 'react';
 
-const ScriptPane = ({ userListeningAnswers = [], currentPart = 1 }) => {
+const ScriptPane = ({ userListeningAnswers = [],listeningExercises}) => {
     // State quản lý tab đang active: 'sentence' (từng câu) hoặc 'full' (toàn bộ)
     const [activeTab, setActiveTab] = useState('sentence');
     console.log("userListeningAnswers:", userListeningAnswers);
@@ -19,18 +19,6 @@ const ScriptPane = ({ userListeningAnswers = [], currentPart = 1 }) => {
 
         return acc;
     }, {});
-    const fullText = scripts
-        .map(item => item.script)
-        .filter(Boolean)
-        .join("\n\n");
-    const groupedFullText = Object.entries(groupedScripts)
-        .map(([part, items]) => ({
-            part: part,
-            fullText: items
-                .map(item => item.script)
-                .filter(Boolean)
-                .join("\n\n")
-        }));
     const getQuestionLabel = (item) => {
         const start = Number(item.questionNumber);
         const count = item.listeningFillBlankAnswerDtos?.length || 1;
@@ -110,14 +98,14 @@ const ScriptPane = ({ userListeningAnswers = [], currentPart = 1 }) => {
                 ) : (
                     // GIAO DIỆN TOÀN BỘ SCRIPT
                     <div className="space-y-4">
-                        {groupedFullText.map(item => (
+                        {listeningExercises?.map(item => (
                             <div key={item.part} className="space-y-2">
                                 <div className="text-[11px] font-black uppercase tracking-widest text-slate-500 border-b border-slate-200 pb-1">
                                     Part {item.part}
                                 </div>
                                 <div className="px-4 py-3 rounded-xl bg-white border border-slate-200">
                                     <p className="text-[16px] leading-[1.75] text-slate-700 whitespace-pre-line" style={{fontFamily: 'var(--font-inter), "Inter", system-ui, sans-serif'}}>
-                                        {item.fullText}
+                                        {item.transcript}
                                     </p>
                                 </div>
                             </div>

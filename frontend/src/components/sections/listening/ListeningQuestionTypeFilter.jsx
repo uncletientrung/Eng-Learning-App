@@ -1,9 +1,13 @@
+import {useEffect, useState} from "react";
+import {getTopics} from "../../../services/topicAPI.js";
+
 const QUESTION_TYPES = [
     'Multiple-Choice', 'Note-Completion', 'Note-Completion-Part-4'
 ];
 
 const ListeningQuestionTypeFilter = ({selectedTypes,
-                                setSelectedTypes,setSelectedTopic}) => {
+                                setSelectedTypes,selectedTopic,setSelectedTopic}) => {
+    const [TopicTypeFilter, setTopicTypeFilter] = useState([]);
     const handleSelect = (type) => {
         setSelectedTypes(prev =>
             prev.includes(type)
@@ -11,6 +15,13 @@ const ListeningQuestionTypeFilter = ({selectedTypes,
                 : [...prev, type]
         );
     };
+useEffect(() => {
+    const fetchTopic = async () =>{
+        const response = await getTopics();
+        setTopicTypeFilter(response);
+    }
+    fetchTopic();
+},[])
     return (
         <div id="listening-qtype-filter" className="bg-white border border-slate-100 rounded-2xl p-5 mb-6 scroll-mt-24 ">
             <div className="w-full flex items-center justify-between text-xs font-black text-slate-500 uppercase tracking-widest">
@@ -30,17 +41,27 @@ const ListeningQuestionTypeFilter = ({selectedTypes,
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        {QUESTION_TYPES.map((type) => (
-                            <button type="button" key={type} aria-pressed={selectedTypes.includes(type)} onClick={() => handleSelect(type)}    className={`px-3 py-1.5 rounded-full text-xs font-black border transition-all
-            ${
-                                selectedTypes.includes(type)
-                                    ? "bg-[#5a6d38] text-white border-[#5a6d38]"
-                                    : "bg-white text-slate-600 border-slate-200"
-                            }`}>
-                                {type.replaceAll("-", " ")}
-                            </button>
-                        ))}
-
+                        <div className="flex flex-wrap gap-2">
+                            {QUESTION_TYPES.map((type) => (
+                                <button key={type} onClick={() => handleSelect(type)}    className={`px-3 py-1.5 rounded-full text-xs font-black border transition-all
+                                ${selectedTypes.includes(type) ? "bg-[#5a6d38] text-white border-[#5a6d38]" : "bg-white text-slate-600 border-slate-200"}`}>
+                                    {type}
+                                </button>
+                            ))}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <select className="w-full min-h-9 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 outline-none cursor-pointer focus:border-[#5a6d38] transition-colors" value={selectedTopic} onChange={(e) =>{setSelectedTopic(e.target.value)}}>
+                                <option value="">
+                                    Tất cả chủ đề
+                                </option>
+                                {TopicTypeFilter.map(topic => (
+                                        <option value={topic.name} key={topic.id}>
+                                            {topic.name}
+                                        </option>
+                                    )
+                                )}
+                            </select>
+                        </div>
                     </div>
                 </div>
             </div>

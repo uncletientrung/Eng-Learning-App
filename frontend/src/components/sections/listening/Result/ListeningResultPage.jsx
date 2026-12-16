@@ -5,7 +5,7 @@ import StickyTabs from './StickyTabs';
 import ScriptPane from './ScriptPane';
 import AnswersPane from './AnswersPane';
 import ListeningResultMascot from './ListeningResultMascot';
-import {useNavigate, useParams} from "react-router-dom";
+import {useNavigate, useParams, useSearchParams} from "react-router-dom";
 import {useEffect, useState} from "react";
 import ResultHero from "../../reading/Result/ResultHero.jsx";
 import { getCurrentUser } from "../../../../services/authApi";
@@ -16,21 +16,33 @@ const ListeningResultPage = () => {
     const {submissionid} = useParams();
     const user = getCurrentUser();
     const userid= user.userId;
+    const [sp] = useSearchParams();
+    const part = sp.get("part");
     const [attempts, setAttempts] = useState(null);
+    const [test, setTest] = useState(null);
     const onRetry = () =>{
         navigate(`/listening/exam/${attempts.testId}`)
     }
     const onViewExplanation = () =>{
-        navigate(`/listening/result/${submissionid}/review`)
-    }
+        navigate(`/listening/exam/${attempts.testId}?mode=review&attemptId=${submissionid}${part != null ? `&part=${part}` : ""}`)
+}
     useEffect(() => {
         const fetchdata = async () =>{
             const response = await fetch(`${API_BASE_URL}/api/users/${userid}/listening-attempts/${submissionid}`)
             const data = await response.json();
             setAttempts(data);
         }
+
         fetchdata();
     },[submissionid])
+    useEffect(() => {
+        const fetchtest = async () =>{
+            const response = await fetch(`${API_BASE_URL}/api/listening-tests/${attempts.testId}`)
+            const data = await response.json();
+            setTest(data);
+        }
+        fetchtest();
+    }, [attempts]);
     useEffect(()=>{
         console.log(attempts)
     },[])
@@ -160,7 +172,7 @@ const ListeningResultPage = () => {
                     <div className="h-[calc(100vh-72px)] overflow-hidden">
                         <div className="flex flex-col h-full min-h-[600px]">
                             <div className="flex flex-1 min-h-0">
-                                <ScriptPane userListeningAnswers={attempts?.userListeningAnswers}/>
+                                <ScriptPane userListeningAnswers={attempts?.userListeningAnswers} listeningExercises = {test?.listeningExercises}/>
                                 <AnswersPane userListeningAnswers={attempts?.userListeningAnswers ?? []}/>
                             </div>
                         </div>

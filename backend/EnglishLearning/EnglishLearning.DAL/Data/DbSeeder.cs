@@ -31,6 +31,7 @@ public static class DbSeeder
         var topicIds = await TopicSeeder.SeedAsync(context, cancellationToken, initializeVocabulary);
         await IdiomSeeder.SeedAsync(context, topicIds, cancellationToken);
         await TranslationExerciseSeeder.SeedAsync(context, cancellationToken);
+        await ListeningTestSeeder.SeedAsync(context);
         if (initializeVocabulary)
             await WordSeeder.SeedAsync(context, topicIds, cancellationToken);
 

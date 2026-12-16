@@ -17,13 +17,10 @@ const normalizeType = type => {
     return key;
 };
 
-const getTypes = test => [...new Set((test.listeningExercises ?? []).flatMap(
-    exercise => (exercise.listeningQuestions ?? []).map(q => normalizeType(q.questionType))
-).filter(Boolean))];
-
 export default function ListeningLibrary() {
     const [listeningTests, setListeningTests] = useState([]);
     const [selectedTypes, setSelectedTypes] = useState([]);
+    const [selectivetopic, setselectivetopic] = useState("");
     const [search, setSearch] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [loading, setLoading] = useState(true);
@@ -53,11 +50,26 @@ export default function ListeningLibrary() {
         setCurrentPage(1);
     };
 
-    const filteredTests = listeningTests.filter(test => (
-        (selectedTypes.length === 0 || getTypes(test).some(type => selectedTypes.includes(type))) &&
-        (!search.trim() || String(test.title ?? '').toLowerCase().includes(search.trim().toLowerCase()))
-    ));
-    const paginatedTests = filteredTests.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+    const filteredListeningTest = listeningTests.filter(listeningtest=> {
+        const matchType = selectedTypes.length === 0 || listeningtest.listeningExercises.some(exercise => exercise.listeningQuestions.some(question => selectedTypes.includes(question.questionType)));
+
+        const matchTopic =
+            !selectivetopic ||
+            listeningtest.listeningExercises.some(exercise =>
+                String(exercise.topicName) === String(selectivetopic)
+            );
+        const matchSearch =
+            !search.trim() ||
+            (listeningtest.title ?? "")
+                .toLowerCase()
+                .includes(search.trim().toLowerCase());
+        return matchType && matchTopic && matchSearch
+
+    });
+    const paginatedListeningTests = filteredListeningTest.slice(
+        (currentPage - 1) * pageSize,
+        currentPage * pageSize
+    );
 
     return (
         <div className="min-h-screen bg-[#fafbfc] relative flex flex-col font-sans overflow-hidden">
@@ -86,6 +98,8 @@ export default function ListeningLibrary() {
                 <ListeningQuestionTypeFilter
                     selectedTypes={selectedTypes}
                     setSelectedTypes={changeSelectedTypes}
+                    selectedTopic={selectivetopic}
+                    setSelectedTopic={setselectivetopic}
                 />
                 <div className="flex flex-col md:flex-row gap-4 mb-8">
                     <div className="relative w-full md:w-72 shrink-0">
@@ -97,12 +111,12 @@ export default function ListeningLibrary() {
                     <p role="status" className="py-12 text-center text-sm text-slate-400">Đang tải đề Listening...</p>
                 ) : error ? (
                     <p role="alert" className="py-12 text-center text-sm text-red-600"><Toast message={error} type="error" />{error}</p>
-                ) : filteredTests.length === 0 ? (
+                ) : filteredListeningTest.length === 0 ? (
                     <p className="py-12 text-center text-sm text-slate-400">Không tìm thấy đề Listening phù hợp.</p>
                 ) : (
                     <>
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                            {paginatedTests.map(test => (
+                            {paginatedListeningTests.map(test => (
                                 <ListeningTestCard
                                     key={test.id}
                                     testId={test.id}
@@ -114,9 +128,9 @@ export default function ListeningLibrary() {
                                 />
                             ))}
                         </div>
-                        <Pagination currentPage={currentPage} totalItems={filteredTests.length} pageSize={pageSize} onPageChange={setCurrentPage} />
                     </>
                 )}
+                <Pagination currentPage={currentPage} totalItems={filteredListeningTest.length} pageSize={pageSize} onPageChange={setCurrentPage} />
             </main>
         </div>
     );

@@ -8,6 +8,8 @@ import SubmitDialog from "../../components/sections/listening/SubmitDialog.jsx";
 import {gradeListening} from "../../utils/listeningGrader.js";
 import {getListeningQuestionsTest, submitTest} from "../../services/listeningAdminApi.js";
 import ResetDraftDialog from "../../components/sections/reading/ResetDraftDialog.jsx";
+import {getAccessToken} from "../../services/authApi";
+import API_URL from "../../constant/apiConfig";
 const rangeLabel = numbers => {
     if (!numbers.length) return "Questions";
     if (numbers.length === 1) return `Question ${numbers[0]}`;
@@ -18,7 +20,7 @@ const LISTENING_DURATION = 45 * 60;
 const hasAnswer = value => Array.isArray(value) ? value.some(hasAnswer) : value != null && String(value).trim() !== "";
 
 
-const ListeningExamContent = ({ListeningTest, practice, part, userId, storageKey, firstPart}) => {
+const ListeningExamContent = ({ListeningTest, part, userId, storageKey, firstPart,   reviewMode = false, attemptId = null}) => {
     const [answersByExercise, setAnswersByExercise] = useState({});
     const [fontSize, setFontSize] = useState(19);
     const [timeSeconds, setTimeSeconds] = useState(LISTENING_DURATION);
@@ -30,17 +32,19 @@ const ListeningExamContent = ({ListeningTest, practice, part, userId, storageKey
     const [isRestored, setRestored] = useState(false);
     const [pendingDraft, setPendingDraft] = useState(null);
     const [draftError, setDraftError] = useState("");
+    const [reviewData, setReviewData] = useState({});
+    const [pendingReviewAnswers, setPendingReviewAnswers] = useState(null);
 
     const navigate = useNavigate();
     const exercises = useMemo(() => {
         const list = [...(ListeningTest?.listeningExercises ?? [])].sort((a, b) => Number(a.part) - Number(b.part));
-        return practice ? list.filter(e => String(e.part) === String(part)) : list;
-    }, [ListeningTest, practice, part]);
+        return part == null ? list : list.filter(e => String(e.part) === String(part));
+    }, [ListeningTest,  part]);
 
     const activeExercise = exercises.find(e => String(e.part) === String(currentPart)) ?? exercises[0];
     const activePart = Number(activeExercise?.part ?? currentPart);
     const answers = answersByExercise[activeExercise?.id] ?? {};
-    const timerRunning = !loading && !error && isRestored && timeSeconds > 0;
+    const timerRunning = !reviewMode && !loading && !error && isRestored && timeSeconds > 0
 
     const parts = exercises.map(exercise => {
         const questionNumbers = questions
@@ -97,6 +101,52 @@ const ListeningExamContent = ({ListeningTest, practice, part, userId, storageKey
     }, [storageKey]);
 
     useEffect(() => {
+        if (!reviewMode || !attemptId) return;
+        const fetchReview = async () => {
+            try {
+                const token = getAccessToken();
+                const response = await fetch(
+                    `${API_URL}/users/${userId}/listening-attempts/${attemptId}`,
+                    { headers: { Authorization: `Bearer ${token}` } }
+                );
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+
+                const reviews = {};
+                const flatAnswers = {};
+                (data.userListeningAnswers ?? []).forEach(q => {
+                    reviews[q.questionId] = q;
+                    let answer = q.userAnswer;
+                    try { answer = JSON.parse(answer); } catch { /* keep string */ }
+                    flatAnswers[q.questionId] = answer;
+                });
+
+                setReviewData(reviews);
+                setPendingReviewAnswers(flatAnswers);
+                setRestored(true);
+            } catch (err) {
+                console.error("Lỗi tải review Listening:", err);
+                setError("Không thể tải bài làm Listening: " + err.message);
+            }
+        };
+        fetchReview();
+    }, [reviewMode, attemptId, userId]);
+
+    useEffect(() => {
+        if (!pendingReviewAnswers || !questions.length) return;
+        const byExercise = {};
+        questions.forEach(q => {
+            const answer = pendingReviewAnswers[q.id];
+            if (answer !== undefined && answer !== null && answer !== "") {
+                if (!byExercise[q.exerciseId]) byExercise[q.exerciseId] = {};
+                byExercise[q.exerciseId][q.questionNumber] = answer;
+            }
+        });
+        setAnswersByExercise(byExercise);
+        setPendingReviewAnswers(null);
+    }, [pendingReviewAnswers, questions]);
+    useEffect(() => {
+        if (reviewMode) return;
         if (loading || error) return;
         try {
             const draft = JSON.parse(localStorage.getItem(storageKey) || "null");
@@ -119,6 +169,7 @@ const ListeningExamContent = ({ListeningTest, practice, part, userId, storageKey
         setRestored(true);
     }, [loading, error, storageKey]);
     useEffect(() => {
+        if (reviewMode) return;
         if (loading || error || !isRestored) return;
         try {
             if (answeredCount === 0) {
@@ -138,6 +189,7 @@ const ListeningExamContent = ({ListeningTest, practice, part, userId, storageKey
     }, [answersByExercise, timeSeconds, activePart, answeredCount, isRestored, storageKey, loading, error]);
 
     const handleAnswerChange = (qid, value) => {
+        if (reviewMode) return;
         if (!activeExercise || !isRestored) return;
         setAnswersByExercise(prev => ({ ...prev, [activeExercise.id]: { ...prev[activeExercise.id], [qid]: value } }));
     };
@@ -155,7 +207,7 @@ const ListeningExamContent = ({ListeningTest, practice, part, userId, storageKey
         setAnswersByExercise(pendingDraft.answersByExercise);
         setTimeSeconds(pendingDraft.timeLeft);
         const validPart = exercises.some(e => String(e.part) === String(pendingDraft.activePart));
-        setCurrentPart(practice ? firstPart : validPart ? pendingDraft.activePart : firstPart);
+        setCurrentPart(part ?? (validPart ? pendingDraft.activePart : firstPart));
         setPendingDraft(null);
         setRestored(true);
     };
@@ -167,7 +219,7 @@ const ListeningExamContent = ({ListeningTest, practice, part, userId, storageKey
         setPendingDraft(null);
         setRestored(true);
     };
-    const handleOpenSubmit = () => { if (!loading && !error && totalQuestions > 0) setShowSubmitDialog(true); };
+    const handleOpenSubmit = () => { if (!reviewMode &&!loading && !error && totalQuestions > 0) setShowSubmitDialog(true); };
     const handleCloseSubmit = () => setShowSubmitDialog(false);
     const handleConfirmSubmit = async () => {
         if (!questions.length || !isRestored) return;
@@ -195,7 +247,7 @@ const ListeningExamContent = ({ListeningTest, practice, part, userId, storageKey
             clearDraft();
             setRestored(false);
             setShowSubmitDialog(false);
-            navigate(`/listening/result/${savedResult.id}`);
+            navigate(`/listening/result/${savedResult.id}${part != null ? `?part=${part}` : ""}`);
             setShowSubmitDialog(false);
         }
         catch (error) {
@@ -213,6 +265,7 @@ const ListeningExamContent = ({ListeningTest, practice, part, userId, storageKey
         return acc;
     }, {});
     const renderQuestionGroup = (type, questions) => {
+        const common = {questions, answers, onChange: handleAnswerChange, fontSize, reviewMode, reviewData,};
         switch (type) {
             case "Note-Completion":
             case "Note-Completion-Part-4":
@@ -222,6 +275,7 @@ const ListeningExamContent = ({ListeningTest, practice, part, userId, storageKey
                         answers={answers}
                         onChange={handleAnswerChange}
                         fontSize={fontSize}
+                        {...common}
                         title={activeExercise.title}
                     />
                 );
@@ -232,6 +286,7 @@ const ListeningExamContent = ({ListeningTest, practice, part, userId, storageKey
                         questions={questions}
                         answers={answers}
                         onChange={handleAnswerChange}
+                        {...common}
                         fontSize={fontSize}
                     />
                 );
@@ -262,7 +317,8 @@ const ListeningExamContent = ({ListeningTest, practice, part, userId, storageKey
                 currentPart={activePart}
                 onPartChange={setCurrentPart}
                 parts={parts}
-                onSubmit={handleOpenSubmit}
+                onSubmit={reviewMode ? undefined : handleOpenSubmit}
+                 reviewMode={reviewMode}
             />
 
             <main className="flex-1 flex flex-col overflow-hidden min-h-0 relative bg-[#faf7ee] border-[3px] border-[#1a1a12] rounded-[18px] shadow-[0_4px_0_rgba(0,0,0,0.15)]">
@@ -280,42 +336,97 @@ const ListeningExamContent = ({ListeningTest, practice, part, userId, storageKey
                     </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto min-h-0 relative w-full h-full px-6 pr-3">
-                    <div className="max-w-6xl mx-auto space-y-6 py-8" style={{ zoom: 1.05 }}>
-
-                        {loading ? (
-                            <p className="py-12 text-center text-slate-500">Đang tải câu hỏi...</p>
-                        ) : error ? (
-                            <p role="alert" className="py-12 text-center text-red-600"><Toast message={error} type="error" />{error}</p>
-                        ) : !currentQuestions.length ? (
-                            <p className="py-12 text-center text-slate-500">Part này chưa có câu hỏi.</p>
-                        ) : (
-                            <>
-                                <div>
-                                    <h3 className="text-[22px] font-bold leading-tight text-[#1a1a12]">
-                                        {rangeLabel(currentNumbers)}
+                {reviewMode ? (
+                    <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
+                        {/* Trái: Script */}
+                        <div className="md:w-1/2 overflow-y-auto border-b-2 md:border-b-0 md:border-r-2 border-[rgba(26,26,18,0.12)] px-4 md:px-6">
+                            <div className="max-w-2xl mx-auto py-8">
+                                <div className="flex items-center justify-between mb-4">
+                                    <h3 className="text-[20px] font-bold text-[#1a1a12]">
+                                        Script · Part {activePart}
                                     </h3>
+                                    <span className="text-[12px] font-semibold uppercase tracking-wide text-[rgba(26,26,18,0.5)]">
+                        {activeExercise?.title ?? ""}
+                    </span>
                                 </div>
-                                <div className="space-y-12">
-                                    {Object.entries(groupedQuestions).map(([type, questions]) => (
-                                        <div key={type}>
-                                            {renderQuestionGroup(type, questions)}
+                                <div
+                                    className="whitespace-pre-wrap text-[15px] leading-[1.75] text-[#1a1a12] bg-white border-2 border-[rgba(26,26,18,0.12)] rounded-2xl p-5"
+                                >
+                                    {activeExercise?.transcript || "Không có transcript."}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Phải: câu hỏi + đáp án + explanation */}
+                        <div className="md:w-1/2 overflow-y-auto px-6 pr-3">
+                            <div className="max-w-6xl mx-auto space-y-6 py-8" style={{ zoom: 1.05 }}>
+                                {/* ---- GIỮ NGUYÊN toàn bộ block loading / error / questions ---- */}
+                                {loading ? (
+                                    <p className="py-12 text-center text-slate-500">Đang tải câu hỏi...</p>
+                                ) : error ? (
+                                    <p role="alert" className="py-12 text-center text-red-600">
+                                        <Toast message={error} type="error" />{error}
+                                    </p>
+                                ) : !currentQuestions.length ? (
+                                    <p className="py-12 text-center text-slate-500">Part này chưa có câu hỏi.</p>
+                                ) : (
+                                    <>
+                                        <div>
+                                            <h3 className="text-[22px] font-bold leading-tight text-[#1a1a12]">
+                                                {rangeLabel(currentNumbers)}
+                                            </h3>
                                         </div>
-                                    ))}
-                                </div>
-                            </>
-                        )}
+                                        <div className="space-y-12">
+                                            {Object.entries(groupedQuestions).map(([type, questions]) => (
+                                                <div key={type}>{renderQuestionGroup(type, questions)}</div>
+                                            ))}
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        </div>
                     </div>
-                </div>
+                ) : (
+                    <div className="flex-1 overflow-y-auto min-h-0 relative w-full h-full px-6 pr-3">
+                        <div className="max-w-6xl mx-auto space-y-6 py-8" style={{ zoom: 1.05 }}>
+                            {/* ---- GIỮ NGUYÊN block loading / error / questions như cũ ---- */}
+                            {loading ? (
+                                <p className="py-12 text-center text-slate-500">Đang tải câu hỏi...</p>
+                            ) : error ? (
+                                <p role="alert" className="py-12 text-center text-red-600">
+                                    <Toast message={error} type="error" />{error}
+                                </p>
+                            ) : !currentQuestions.length ? (
+                                <p className="py-12 text-center text-slate-500">Part này chưa có câu hỏi.</p>
+                            ) : (
+                                <>
+                                    <div>
+                                        <h3 className="text-[22px] font-bold leading-tight text-[#1a1a12]">
+                                            {rangeLabel(currentNumbers)}
+                                        </h3>
+                                    </div>
+                                    <div className="space-y-12">
+                                        {Object.entries(groupedQuestions).map(([type, questions]) => (
+                                            <div key={type}>{renderQuestionGroup(type, questions)}</div>
+                                        ))}
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    </div>
+                )}
             </main>
+            {!reviewMode && (
+                <>
             <ResetDraftDialog isOpen={pendingDraft !== null} draft={pendingDraft ? {...pendingDraft, answers: Object.fromEntries(questions.filter(q => hasAnswer(pendingDraft.answersByExercise[q.exerciseId]?.[q.questionNumber])).map(q => [q.id, pendingDraft.answersByExercise[q.exerciseId][q.questionNumber]]))} : null} onResume={handleResume} onReset={handleReset}/>
             <SubmitDialog
                 isOpen={showSubmitDialog}
                 answered={answeredCount}
                 total={totalQuestions}
                 onBack={handleCloseSubmit}
-                onSubmit={handleConfirmSubmit}
-            />
+                onSubmit={handleConfirmSubmit}/>
+                </>
+                )}
         </div>
     );
 };
