@@ -43,6 +43,12 @@ public sealed class PaymentSimulatorTests
         Assert.False(Create("Production").IsEnabled);
 
     [Fact]
+    public void BuildScanUrl_KeepsHostThatPhonesCanAlreadyReach() =>
+        Assert.StartsWith(
+            "http://192.168.1.20:5167/api/payments/simulator/orders/5/scan",
+            Create("Development").BuildScanUrl("http://192.168.1.20:5167", 5, 7));
+
+    [Fact]
     public async Task ConfirmScan_ValidToken_PaysOrder()
     {
         var simulator = Create("Development");
@@ -78,5 +84,20 @@ public sealed class PaymentSimulatorTests
             .ConfirmScan(5, 7, TokenFrom(simulator), default);
 
         VerifyReviewed(Times.Never());
+    }
+
+    [Fact]
+    public void Pages_EncodeOrderTextAndAlwaysShowSimulationLabel()
+    {
+        var order = new PaymentOrderDto { PlanName = "<script>", TransferContent = "TID5", Amount = 1499000 };
+
+        foreach (var html in new[] { PaymentSimulatorPages.Confirm(order), PaymentSimulatorPages.Paid(order) })
+        {
+            Assert.DoesNotContain("<script>", html);
+            Assert.Contains("TID5", html);
+            Assert.Contains("1.499.000", html);
+            Assert.Contains("không trừ tiền thật", html);
+        }
+        Assert.Contains("không trừ tiền thật", PaymentSimulatorPages.Expired());
     }
 }

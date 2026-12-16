@@ -14,9 +14,14 @@ const columnLayouts = new WeakMap();
 const scheduledLayouts = new WeakMap();
 const actionPriority = ["delete", "edit", "visibility", "other", "view"];
 
+/** Chiều rộng theo px của CSS: getBoundingClientRect trả về kích thước sau khi trang bị zoom. */
+function layoutWidth(element) {
+  return element.getBoundingClientRect().width / (element.currentCSSZoom ?? 1);
+}
+
 function contentWidth(row) {
   const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-  return [...row.children].reduce((sum, action) => sum + action.getBoundingClientRect().width, gap * Math.max(0, row.children.length - 1));
+  return [...row.children].reduce((sum, action) => sum + layoutWidth(action), gap * Math.max(0, row.children.length - 1));
 }
 
 function requiredColumnWidth(rows) {
@@ -58,7 +63,7 @@ function layoutActions(container) {
     actions.forEach((action) => { action.style.removeProperty("width"); });
     actions.forEach((action) => {
       const kind = action.dataset.action;
-      widths.set(kind, Math.max(widths.get(kind) || 0, Math.ceil(action.getBoundingClientRect().width)));
+      widths.set(kind, Math.max(widths.get(kind) || 0, Math.ceil(layoutWidth(action))));
     });
     actions.forEach((action) => { action.style.width = `${widths.get(action.dataset.action)}px`; });
   };
@@ -70,7 +75,7 @@ function layoutActions(container) {
   fitActionColumn(rows, minimumWidth);
   // Use one label/width decision per action across the table, including different status labels.
   for (const kind of actionPriority) {
-    if (rows.every((row) => contentWidth(row) <= row.getBoundingClientRect().width - 1)) break;
+    if (rows.every((row) => contentWidth(row) <= layoutWidth(row) - 1)) break;
     actions.filter((action) => action.dataset.action === kind).forEach((action) => { action.dataset.iconOnly = "true"; });
     alignWidths();
   }

@@ -21,6 +21,24 @@ body:has(.admin-layout) {
   overflow: hidden;
 }
 
+/* Trên máy tính, trang admin hiển thị như khi trình duyệt thu nhỏ còn 80%. */
+@media (min-width: 1024px) {
+  html:has(.admin-layout) {
+    --admin-zoom: 0.9;
+    zoom: var(--admin-zoom);
+  }
+
+  /* dvh không co theo zoom nên phải bù lại cho khung trang và hộp thoại. */
+  .admin-layout {
+    height: calc(100dvh / var(--admin-zoom));
+    min-height: calc(100dvh / var(--admin-zoom));
+  }
+
+  html:has(.admin-layout) .admin-dialog {
+    max-height: calc(90dvh / var(--admin-zoom));
+  }
+}
+
 .admin-layout {
   font-family: "AdminNunito", "Quicksand", ui-sans-serif, system-ui, sans-serif;
   transition: background-color 0.3s, color 0.3s;

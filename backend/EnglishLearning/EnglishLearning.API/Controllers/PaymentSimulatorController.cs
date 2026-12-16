@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Text.Encodings.Web;
 using EnglishLearning.API.Services;
 using EnglishLearning.BLL.Interfaces;
 using EnglishLearning.DAL.Entities;
@@ -49,15 +48,10 @@ public sealed class PaymentSimulatorController : ControllerBase
 
         var order = await FindOrderAsync(orderId, userId, cancellationToken);
         if (order is null)
-            return Page("<h1>Đơn đã hết hạn</h1>");
-        if (order.Status == PaymentOrder.PaidStatus)
-            return Page("<h1>Đơn đã thanh toán</h1>");
-
-        var planName = HtmlEncoder.Default.Encode(order.PlanName);
-        var transferContent = HtmlEncoder.Default.Encode(order.TransferContent);
-        return Page(
-            $"<p>VNPAY giả lập, không trừ tiền thật</p><h1>{planName}</h1><h2>{order.Amount:N0}đ</h2><p>Nội dung: <b>{transferContent}</b></p>" +
-            "<form method=\"post\"><button>Xác nhận thanh toán</button></form>");
+            return Page(PaymentSimulatorPages.Expired());
+        return Page(order.Status == PaymentOrder.PaidStatus
+            ? PaymentSimulatorPages.Paid(order)
+            : PaymentSimulatorPages.Confirm(order));
     }
 
     [HttpPost("scan")]
@@ -71,25 +65,23 @@ public sealed class PaymentSimulatorController : ControllerBase
         if (!_simulator.IsEnabled || !_simulator.IsValidToken(token, orderId, userId))
             return NotFound();
 
-        return Page(await PayAsync(orderId, userId, cancellationToken)
-            ? "<h1>Thanh toán thành công</h1><p>Quay lại máy tính để xem gói đã kích hoạt.</p>"
-            : "<h1>Đơn đã hết hạn</h1>");
+        var order = await PayAsync(orderId, userId, cancellationToken);
+        return Page(order is null ? PaymentSimulatorPages.Expired() : PaymentSimulatorPages.Paid(order));
     }
 
-    private async Task<bool> PayAsync(int orderId, int userId, CancellationToken cancellationToken)
+    /// <summary>Trả về đơn đã thanh toán, hoặc null khi đơn không còn thanh toán được.</summary>
+    private async Task<PaymentOrderDto?> PayAsync(int orderId, int userId, CancellationToken cancellationToken)
     {
         var order = await FindOrderAsync(orderId, userId, cancellationToken);
-        if (order is null)
-            return false;
-        if (order.Status == PaymentOrder.PaidStatus)
-            return true;
+        if (order is null || order.Status == PaymentOrder.PaidStatus)
+            return order;
 
         var result = await _service.ReviewOrderAsync(
             orderId,
             new ReviewPaymentOrderRequestDto { Status = PaymentOrder.PaidStatus, Note = "Thanh toán giả lập" },
             userId,
             cancellationToken);
-        return result is PaymentOrderReviewResult.Updated or PaymentOrderReviewResult.AlreadyReviewed;
+        return result is PaymentOrderReviewResult.Updated or PaymentOrderReviewResult.AlreadyReviewed ? order : null;
     }
 
     // Chỉ đơn của chính người mua và không thuộc cổng thanh toán thật.
@@ -104,13 +96,7 @@ public sealed class PaymentSimulatorController : ControllerBase
             order.Status != PaymentOrder.RejectedStatus);
     }
 
-    private ContentResult Page(string body) => Content(
-        "<!doctype html><html lang=\"vi\"><meta charset=\"utf-8\">" +
-        "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Thanh toán giả lập</title>" +
-        "<body style=\"font-family:sans-serif;text-align:center;padding:40px 16px\">" +
-        "<style>button{font-size:18px;font-weight:700;padding:14px 28px;background:#ffe08a;border:2px solid #111;border-radius:12px}</style>" +
-        body + "</body></html>",
-        "text/html; charset=utf-8");
+    private ContentResult Page(string html) => Content(html, "text/html; charset=utf-8");
 
     private bool TryGetUserId(out int userId) =>
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId) && userId > 0;

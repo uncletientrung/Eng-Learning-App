@@ -1,3 +1,5 @@
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -24,9 +26,28 @@ public sealed class PaymentSimulator
 
     public string BuildScanUrl(string requestBaseUrl, int orderId, int userId)
     {
-        var baseUrl = string.IsNullOrWhiteSpace(_publicBaseUrl) ? requestBaseUrl : _publicBaseUrl;
+        var baseUrl = string.IsNullOrWhiteSpace(_publicBaseUrl) ? ToLanUrl(requestBaseUrl) : _publicBaseUrl;
         return $"{baseUrl}/api/payments/simulator/orders/{orderId}/scan?user={userId}&token={CreateToken(orderId, userId)}";
     }
+
+    // Điện thoại không mở được localhost của máy tính nên đổi sang IP wifi. Đọc lại mỗi lần vì IP đổi theo mạng.
+    private static string ToLanUrl(string requestBaseUrl)
+    {
+        var url = new Uri(requestBaseUrl);
+        var lanAddress = url.IsLoopback ? FindLanAddress() : null;
+        return lanAddress is null ? requestBaseUrl : $"{url.Scheme}://{lanAddress}:{url.Port}";
+    }
+
+    private static string? FindLanAddress() =>
+        NetworkInterface.GetAllNetworkInterfaces()
+            .Where(network => network.OperationalStatus == OperationalStatus.Up)
+            .OrderByDescending(network => network.NetworkInterfaceType == NetworkInterfaceType.Wireless80211)
+            .Select(network => network.GetIPProperties())
+            .Where(properties => properties.GatewayAddresses.Any(gateway =>
+                gateway.Address.AddressFamily == AddressFamily.InterNetwork))
+            .SelectMany(properties => properties.UnicastAddresses)
+            .FirstOrDefault(address => address.Address.AddressFamily == AddressFamily.InterNetwork)
+            ?.Address.ToString();
 
     public bool IsValidToken(string? token, int orderId, int userId) =>
         token is not null &&
