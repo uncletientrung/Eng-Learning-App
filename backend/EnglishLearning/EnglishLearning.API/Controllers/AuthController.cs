@@ -123,4 +123,31 @@ public class AuthController : ControllerBase
         }
         return Ok(result);
     }
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword(
+        [FromBody] ForgotPasswordRequestDTO request)
+    {
+        await _authService.ForgotPassword(request.Email);
+
+        return Ok(new
+        {
+            message = "Nếu email tồn tại, hệ thống sẽ gửi mã OTP."
+        });
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword(
+        [FromBody] ResetPasswordRequestDTO request)
+    {
+        await _authService.ResetPassword(
+            request.Email,
+            request.token,
+            request.NewPassword
+        );
+
+        return Ok(new
+        {
+            message = "Đặt lại mật khẩu thành công."
+        });
+    }
 }

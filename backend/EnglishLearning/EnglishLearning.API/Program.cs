@@ -77,7 +77,6 @@ if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(goo
         options.ClientId = googleClientId;
         options.ClientSecret = googleClientSecret;
         options.SignInScheme = "ExternalCookie";
-        options.CallbackPath = "/signin-google";
         options.ClaimActions.MapJsonKey("email_verified", "email_verified");
         options.ClaimActions.MapJsonKey("verified_email", "verified_email");
         
@@ -180,7 +179,7 @@ builder.Services.AddScoped<IListeningQuestionService, ListeningQuestionService>(
 builder.Services.AddScoped<IListeningQuestionOptionService, ListeningQuestionOptionService>();
 builder.Services.AddScoped<IListeningFillBlankService, ListeningFillBlankService>();
 builder.Services.AddScoped<IUserListeningAttemptService, UserListeningAttemptService>();
-
+builder.Services.AddScoped<IEmailSender, EmailSenderService>();
 var geminiTimeoutSeconds = builder.Configuration.GetValue(
     "Gemini:TimeoutSeconds",
     60);
@@ -297,7 +296,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("Frontend");
 
-app.UseHttpsRedirection();
+/*app.UseHttpsRedirection();*/
 
 app.UseAuthentication();
 app.UseAuthorization();

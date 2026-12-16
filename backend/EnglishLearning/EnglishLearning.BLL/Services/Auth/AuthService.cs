@@ -1,8 +1,10 @@
+using System.Collections.Concurrent;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using EnglishLearning.BLL.DTOs.Auth;
+using EnglishLearning.BLL.Interfaces;
 using EnglishLearning.BLL.Interfaces.Auth;
 using EnglishLearning.DAL.Entities;
 using EnglishLearning.DAL.Interfaces;
@@ -17,13 +19,17 @@ public class AuthService : IAuthService
     private readonly IUserRepository _userRepository;
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly IConfiguration _configuration;
+    private readonly IEmailSender _emailSender;
+    private static readonly ConcurrentDictionary<string, string> _otpMap = new();
 
+    private static readonly ConcurrentDictionary<string, DateTime> _expiryMap = new();
     public AuthService(IUserRepository userRepository, IPasswordHasher<User> passwordHasher,
-        IConfiguration configuration)
+        IConfiguration configuration,IEmailSender emailSender)
     {
         _userRepository = userRepository;
         _passwordHasher = passwordHasher;
         _configuration = configuration;
+        _emailSender = emailSender;
     }
 
     public async Task<LoginResponseDTO> LoginAsync(LoginRequestDTO request, CancellationToken cancellationToken)
@@ -217,5 +223,79 @@ public class AuthService : IAuthService
                 role = user.Role
             }
         };
+    }
+
+    public async Task ForgotPassword(string email)
+    {
+        
+        email = email.Trim().ToLowerInvariant();
+        var user = await _userRepository.GetByEmailAsync(email);
+        foreach (var entry in _expiryMap)
+        {
+            if (entry.Value < DateTime.UtcNow)
+            {
+                _expiryMap.TryRemove(entry.Key, out _);
+                _otpMap.TryRemove(entry.Key, out _);
+            }
+        }
+        if (user == null)
+        {
+            return;
+        }
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        await _emailSender.SendEmailAsync(email, token);
+
+        _otpMap[email] = token;
+
+        _expiryMap[email] = DateTime.UtcNow.AddMinutes(5);
+    }
+
+    public async Task ResetPassword(
+        string email,
+        string otp,
+        string newPassword)
+    {
+        email = email.Trim().ToLowerInvariant();
+
+        // Lấy OTP đã lưu
+        if (!_otpMap.TryGetValue(email, out var savedOtp) ||
+            savedOtp != otp)
+        {
+            throw new InvalidOperationException("OTP không hợp lệ");
+        }
+
+        // Kiểm tra thời hạn
+        if (!_expiryMap.TryGetValue(email, out var expiry) ||
+            DateTime.UtcNow > expiry)
+        {
+            _otpMap.TryRemove(email, out _);
+            _expiryMap.TryRemove(email, out _);
+
+            throw new InvalidOperationException("OTP đã hết hạn");
+        }
+
+        // Tìm user
+        var user = await _userRepository.GetByEmailAsync(email);
+
+        if (user == null)
+        {
+            throw new InvalidOperationException("Tài khoản không hợp lệ");
+        }
+
+        // Kiểm tra mật khẩu mới
+        if (string.IsNullOrWhiteSpace(newPassword) ||
+            newPassword.Length < 8)
+        {
+            throw new InvalidOperationException("Mật khẩu quá ngắn");
+        }
+
+        // Hash mật khẩu
+        user.Password = _passwordHasher.HashPassword(user, newPassword);
+
+        await _userRepository.UpdateAsync(user);
+
+        // Xóa OTP sau khi reset thành công
+        _otpMap.TryRemove(email, out _);
+        _expiryMap.TryRemove(email, out _);
     }
 }

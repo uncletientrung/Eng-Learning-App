@@ -41,6 +41,9 @@ import AdminListeningExerciseDetailPage from "./pages/admin/listening/AdminListe
 import AdminListeningQuestionEditPage from "./pages/admin/listening/AdminListeningQuestionEditPage.jsx";
 import AdminReadingSubmissionsPage from "./pages/admin/reading/AdminReadingSubmissionsPage.jsx";
 import AdminListeningSubmissionsPage from "./pages/admin/listening/AdminListeningSubmissionsPage.jsx";
+import ForgotPasswordPage from "./pages/Login/ForgotPasswordPage.jsx";
+import ResetPasswordPage from "./pages/Login/ResetPasswordPage.jsx";
+import AdminLoginPage from "./pages/Login/AdminLoginPage.jsx";
 
 const VocabularyDashboard = lazy(() => import('./pages/Vocabulary/VocabularyDashboard'))
 const ProfilePage = lazy(() => import('./pages/Profile/ProfilePage'))
@@ -90,6 +93,9 @@ function App() {
         <Route path="/profile" element={<MainLayout><Suspense fallback={<div className="min-h-screen bg-[#acd2ed] pt-32 text-center" role="status">Đang tải thông tin người dùng...</div>}><ProfilePage /></Suspense></MainLayout>} />
       </Route>
       <Route path="/login" element={<LoginPage/>}/>
+      <Route path="/login-admin" element={<AdminLoginPage/>}/>
+      <Route path="/forgot-password" element={<ForgotPasswordPage/>}/>
+      <Route path="/reset-password" element={<ResetPasswordPage/>}/>
       <Route path="/auth/google/callback" element={<CallBackGooglePage/>}/>
       <Route path ="/link-account" element={<LinkAccountPage/>}/>
       <Route element={<RequireAuth />}>

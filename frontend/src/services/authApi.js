@@ -44,6 +44,57 @@ export async function Register(fullname,email,password) {
   return data
 
 }
+
+
+export async function forgotPassword(email) {
+  const response = await fetch(`${API_URL}/auth/forgot-password`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email }),
+  });
+  const text = await response.text();
+
+  let data = {};
+  try {
+    data = text ? JSON.parse(text) : {};
+  }
+  catch {
+    data = {};
+  }
+  if (!response.ok) {
+    throw new Error(data.message || "Gửi yêu cầu thất bại");
+  }
+  return data;
+}
+
+
+export async function resetPassword(email, token, newPassword) {
+  const response = await fetch(`${API_URL}/auth/reset-password`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      email,
+      token,
+      newPassword
+    }),
+  });
+  const text = await response.text();
+  let data = {};
+  try {
+    data = text ? JSON.parse(text) : {};
+  }
+  catch {
+    data = {};
+  }
+  if (!response.ok) {
+    throw new Error(data.message || "Gửi yêu cầu thất bại");
+  }
+  return data;
+}
 export async function GoogleLogin(){
   const response = await fetch(`${API_URL}/auth/oauth2/google/callback`,
       {

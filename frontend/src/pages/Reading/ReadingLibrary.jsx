@@ -12,6 +12,7 @@ import API_URL from "../../constant/apiConfig";
 const ReadingLibrary = () => {
     const [readingtests, setReadingtests] = useState([]);
     const [selectivetypes, setselectivetypes] = useState([]);
+    const [selectivetopic, setselectivetopic] = useState("");
     const [search,setSearch] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const pageSize = 6; // Mỗi trang 6 bài Reading
@@ -33,22 +34,16 @@ const ReadingLibrary = () => {
         console.log(readingtests);
     },[readingtests]);
     const filteredReadingTest = readingtests.filter(readingtest => {
-        return (
-            (
-                selectivetypes.length === 0 ||
-                readingtest.readingExercises?.some(exercise =>
-                    exercise.readingQuestions?.some(question =>
-                        selectivetypes.includes(question.questionType)
-                    )
-                )
-            )
-            &&
-            (
-                !search.trim() ||
-                readingtest.title?.toLowerCase()
-                    .includes(search.trim().toLowerCase())
-            )
-        );
+        const matchType = selectivetypes.length === 0 || readingtest.readingExercises.some(exercise => exercise.readingQuestions.some(question => selectedTypes.includes(question.questionType)));
+
+        const matchTopic =
+            !selectivetopic ||
+            readingtest.readingExercises.some(exercise =>
+                String(exercise.topicName) === String(selectivetopic)
+            );
+
+        return matchType && matchTopic
+
     });
     const paginatedReadingTests = filteredReadingTest.slice(
         (currentPage - 1) * pageSize,
@@ -89,8 +84,7 @@ const ReadingLibrary = () => {
                     </div>
                 </header>
 
-                <QuestionTypeFilter selectedTypes={selectivetypes}
-                                    setSelectedTypes={setselectivetypes}/>
+                <QuestionTypeFilter selectedTypes={selectivetypes} setSelectedTypes={setselectivetypes} selectedTopic={selectivetopic} setSelectedTopic={setselectivetopic}/>
                 <div className="flex flex-col md:flex-row gap-4 mb-8">
                     <div className="relative w-full md:w-72 shrink-0">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-search absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300" aria-hidden="true">
@@ -104,7 +98,7 @@ const ReadingLibrary = () => {
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     {paginatedReadingTests.map((test) => (
-                        <TestCard testId={test.id} title={test.title} imageUrl={test.imageUrl} level={test.level} readingExercise={test.readingExercises} />
+                        <TestCard key={test.id} testId={test.id} title={test.title} imageUrl={test.imageUrl} level={test.level} readingExercise={test.readingExercises} />
                     ))}
                 </div>
 

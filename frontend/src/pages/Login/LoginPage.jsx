@@ -327,7 +327,7 @@ const LoginPage = () => {
                                 <div className="flex items-center justify-between pl-1 pr-1">
                                     <label className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Mật khẩu</label>
                                     {isLogin && (
-                                        <button type="button" className="text-[11px] font-bold text-[#5a6d38] hover:text-[#4a592e] cursor-pointer hover:underline transition-colors">Quên mật khẩu?</button>
+                                      <Link to="http://localhost:5173/forgot-password" > <button type="button" className="text-[11px] font-bold text-[#5a6d38] hover:text-[#4a592e] cursor-pointer hover:underline transition-colors">Quên mật khẩu?</button> </Link>
                                     )}
                                 </div>
                                 <div className="relative group">

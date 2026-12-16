@@ -3,7 +3,7 @@ const QUESTION_TYPES = [
 ];
 
 const ListeningQuestionTypeFilter = ({selectedTypes,
-                                setSelectedTypes}) => {
+                                setSelectedTypes,setSelectedTopic}) => {
     const handleSelect = (type) => {
         setSelectedTypes(prev =>
             prev.includes(type)
@@ -40,6 +40,7 @@ const ListeningQuestionTypeFilter = ({selectedTypes,
                                 {type.replaceAll("-", " ")}
                             </button>
                         ))}
+
                     </div>
                 </div>
             </div>
