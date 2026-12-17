@@ -36,6 +36,14 @@ public class ReadingExerciseService: IReadingExerciseService
                 QuestionText = a.QuestionText,
                 Explanation = a.Explanation,
                 ExerciseId = a.ExerciseId,
+                ReadingQuestionOptions = a.ReadingQuestionOptions.Select(q => new ReadingQuestionOptionDTO
+                {
+                    Id = q.Id,
+                    IsCorrect = q.IsCorrect,
+                    OptionKey = q.OptionKey,
+                    OptionText = q.OptionText,
+                    QuestionId = q.QuestionId
+                }).ToList()
             }).ToList()
         }).ToList();
     }
@@ -68,6 +76,14 @@ public class ReadingExerciseService: IReadingExerciseService
                     QuestionText = a.QuestionText,
                     Explanation = a.Explanation,
                     ExerciseId = a.ExerciseId,
+                    ReadingQuestionOptions = a.ReadingQuestionOptions.Select(q => new ReadingQuestionOptionDTO
+                    {
+                        Id = q.Id,
+                        IsCorrect = q.IsCorrect,
+                        OptionKey = q.OptionKey,
+                        OptionText = q.OptionText,
+                        QuestionId = q.QuestionId
+                    }).ToList()
                 }).ToList()
             };
         }

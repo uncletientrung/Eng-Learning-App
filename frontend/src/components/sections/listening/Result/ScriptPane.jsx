@@ -27,6 +27,14 @@ const ScriptPane = ({ userListeningAnswers = [],listeningExercises}) => {
             ? `Q${start}–${start + count - 1}`
             : `Q${start}`;
     };
+    const activeParts = new Set(
+        userListeningAnswers.map(item => String(item.part))
+    );
+
+// Chỉ giữ lại exercise thuộc các part user đang làm
+    const filteredExercises = (listeningExercises || [])
+        .filter(item => activeParts.has(String(item.part)))
+        .sort((a, b) => Number(a.part) - Number(b.part));
     return (
         <div className="hidden md:flex w-full md:w-[46%] shrink-0 md:border-r-2 border-slate-200 flex-col bg-[#fdfcf8]">
 
@@ -98,7 +106,7 @@ const ScriptPane = ({ userListeningAnswers = [],listeningExercises}) => {
                 ) : (
                     // GIAO DIỆN TOÀN BỘ SCRIPT
                     <div className="space-y-4">
-                        {listeningExercises?.map(item => (
+                        {filteredExercises?.map(item => (
                             <div key={item.part} className="space-y-2">
                                 <div className="text-[11px] font-black uppercase tracking-widest text-slate-500 border-b border-slate-200 pb-1">
                                     Part {item.part}

@@ -22,6 +22,7 @@ public class ReadingExerciseRepository: IReadingExerciseRepository
             .OrderBy(a => a.Passage)
             .Include(a => a.Topic)
             .Include(a => a.ReadingQuestions)
+            .ThenInclude(a => a.ReadingQuestionOptions)
             .ToListAsync();
     }
 
@@ -31,6 +32,7 @@ public class ReadingExerciseRepository: IReadingExerciseRepository
            .AsNoTracking()
            .Include(a => a.Topic)
            .Include(a => a.ReadingQuestions)
+           .ThenInclude(a => a.ReadingQuestionOptions)
            .FirstOrDefaultAsync(e => e.Id == exerciseId);
    }
 

@@ -33,7 +33,29 @@ const ExplanationItem = ({ explanation }) => (
     </span>
     </li>
 );
+const getChoiceLetter = (answer, question) => {
+    if (!answer) return answer;
 
+    // Chỗ này là mảng đáp án của câu multiple choice trong data của bạn
+    // (bạn console.log(question) xem field thật là gì rồi thay tên vào đây)
+    const options =
+        question.options ||
+        question.choices ||
+        question.readingMultipleChoiceAnswerDtos ||
+        question.listeningMultipleChoiceAnswerDtos ||
+        [];
+
+    if (!options.length) return answer;
+
+    const idx = options.findIndex(opt => {
+        const text = typeof opt === "string" ? opt : (opt.text ?? opt.content ?? opt.answer ?? opt.optionText ?? opt.value);
+        return String(text).trim().toLowerCase() === String(answer).trim().toLowerCase();
+    });
+    if (idx === -1) return answer;
+    const opt = options[idx];
+    const letter = typeof opt === "object" ? (opt.key ?? opt.option ?? opt.optionLabel ?? String.fromCharCode(65 + idx)) : String.fromCharCode(65 + idx);
+    return `${letter}. ${answer}`;
+};
 const ReviewQuestionCard = ({ question }) => {
     const { id, questionText, userAnswer, correctAnswer, explanation = [], isCorrect = false } = question;
 
@@ -60,8 +82,7 @@ const ReviewQuestionCard = ({ question }) => {
           </span>
                     <span className={`font-medium ${isCorrect ? "text-emerald-700" : "text-red-600"}`}>
             {userAnswer ? (
-                userAnswer
-            ) : (
+                question.questionType?.toLowerCase().includes("multiple") ? getChoiceLetter(userAnswer, question) : userAnswer) : (
                 <em className="text-slate-400">Không có câu trả lời</em>
             )}
           </span>
@@ -70,7 +91,13 @@ const ReviewQuestionCard = ({ question }) => {
           <span className="text-xs font-bold text-emerald-600 uppercase block mb-1">
             Đáp Án Đúng
           </span>
-                    <span className="font-bold text-emerald-800">{question.questionType=== "Fill-in-Blank"? question.readingFillBlankAnswerDtos[0].correctAnswer: correctAnswer}</span>
+                    <span className="font-bold text-emerald-800">
+    {question.questionType === "Fill-in-Blank"
+        ? question.readingFillBlankAnswerDtos[0].correctAnswer
+        : question.questionType?.toLowerCase().includes("multiple")
+            ? getChoiceLetter(correctAnswer, question)
+            : correctAnswer}
+                    </span>
                 </div>
             </div>
 
