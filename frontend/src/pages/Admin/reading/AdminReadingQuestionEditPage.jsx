@@ -282,6 +282,7 @@ export default function AdminReadingQuestionEditPage() {
                                   placeholder="Nhập nội dung câu hỏi..."
                                   className={`${fieldClass} p-3 leading-6`} />
                     </label>
+                    <p className="text-gray-400">Thêm ## đằng trước để hệ thống nhận diện đây là tiêu đề cần được in đậm </p>
                     <label className={`${labelClass} mt-5`}>
                         Explanation
                         <textarea name="explanation" rows={3}

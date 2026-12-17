@@ -8,6 +8,8 @@ const ListeningHeader = ({    testid,
                              answersByExercise,
                              fontSize,
                              setFontSize,
+                             fontFamily,
+                             setFontFamily,
                              timeSeconds,
                              audioSrc,
                              currentPart,
@@ -86,10 +88,17 @@ const ListeningHeader = ({    testid,
                 {/* Tools (Cỡ chữ, fullscreen, đồng hồ, kiểm tra) */}
                 <div className="flex flex-1 lg:flex-none min-w-0 items-center gap-2 overflow-x-auto ml-auto">
                     <select
+                        value={fontFamily}
+                        onChange={(e) => setFontFamily?.(e.target.value)}
+                        className="shrink-0 max-w-[108px] text-[#1a1a12] border-2 border-[#1a1a12] cursor-pointer bg-white rounded-[7px] p-1 text-[11px] font-semibold outline-none"
+                    >
+                        <option value="Source Serif 4">Source Serif</option>
+                        <option value="Lora">Lora</option>
+                    </select>
+                    <select
                         value={fontSize}
                         onChange={(e) => setFontSize(Number(e.target.value))}
-                        className="shrink-0 max-w-[64px] text-[#1a1a12] border-2 border-[#1a1a12] cursor-pointer bg-white rounded-[7px] p-1 text-[11px] font-semibold outline-none"
-                    >
+                        className="shrink-0 max-w-[64px] text-[#1a1a12] border-2 border-[#1a1a12] cursor-pointer bg-white rounded-[7px] p-1 text-[11px] font-semibold outline-none">
                         {[14, 15, 16, 17, 18, 19, 21, 23].map((s) => (
                             <option key={s} value={s}>{s}px</option>
                         ))}

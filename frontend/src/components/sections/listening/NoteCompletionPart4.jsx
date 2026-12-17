@@ -59,17 +59,17 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
     return (
         <section className="space-y-3">
             {rangequestion && (
-                <h4 className="text-[18px] font-bold text-[#1a1a12] leading-tight">
+                <h4 className=" font-bold text-[#1a1a12] leading-tight">
                     {rangequestion}
                 </h4>
             )}
 
-            <p className="text-[rgba(26,26,18,0.7)] text-[15px] mb-4 whitespace-pre-wrap">
+            <p className="text-[rgba(26,26,18,0.7)]  mb-4 whitespace-pre-wrap">
                 {instructions ?? "Complete the notes below."}
             </p>
-            <div className="border-[2.5px] border-[#1a1a12] bg-white rounded-[14px] overflow-hidden text-[14px]">
+            <div className="border-[2.5px] border-[#1a1a12] bg-white rounded-[14px] overflow-hidden ">
                 {title && (
-                    <div className="text-center pt-2.5 pb-1 font-['Space_Grotesk'] text-[15px] font-bold text-[#1a1a12]">
+                    <div className="text-center pt-2.5 pb-1 font-['Space_Grotesk']  font-bold text-[#1a1a12]">
                         {title}
                     </div>
                 )}
@@ -151,7 +151,7 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
 
                                 {/* Nội dung giải thích khi bấm mở mới hiện bên dưới */}
                                 {reviewMode && q.explanation && openExplanation[qid] && (
-                                    <div className="mt-2 p-3 rounded-xl bg-[#faf7ee] border-2 border-[#1a1a12] text-sm">
+                                    <div className="mt-2 p-3 rounded-xl bg-[#faf7ee] border-2 border-[#1a1a12] ">
                                         <div className="leading-relaxed whitespace-pre-wrap">
                                             {q.explanation}
                                         </div>

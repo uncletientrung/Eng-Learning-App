@@ -578,8 +578,10 @@ function AdminListeningQuestionFormPageContent() {
                                     placeholder={isNote ? "Example: The lecture begins at [1]." : "Nhập nội dung câu hỏi..."}
                                     className={`${field} p-3 leading-6`}
                                 />
+                                <p className="text-gray-400">Thêm ## đằng trước để hệ thống nhận diện đây là tiêu đề cần được in đậm </p>
 
                             </label>
+
                             {isNote && (
                                 <p className="mt-2 text-[15px] text-slate-500">
                                     Dùng [1] để đánh dấu vị trí ô trống trong câu hỏi.

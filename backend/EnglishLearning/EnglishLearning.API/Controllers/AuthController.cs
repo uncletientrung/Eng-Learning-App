@@ -31,13 +31,23 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequestDTO request,CancellationToken cancellationToken)
     {
-        var result = await _authService.LoginAsync(request,cancellationToken);
         if (!ModelState.IsValid)
         {
             return BadRequest(ModelState);
         }
-        return Ok(result);
-        
+        try
+        {
+            var result = await _authService.LoginAsync(request, cancellationToken);
+            return Ok(result);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }        
     }
 
     [HttpPost("register")]
@@ -127,27 +137,44 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> ForgotPassword(
         [FromBody] ForgotPasswordRequestDTO request)
     {
-        await _authService.ForgotPassword(request.Email);
-
-        return Ok(new
+        if (!ModelState.IsValid)
         {
-            message = "Nếu email tồn tại, hệ thống sẽ gửi mã OTP."
-        });
+            return BadRequest(ModelState);
+        }
+
+        try
+        {
+            await _authService.ForgotPassword(request.Email);
+
+            return Ok(new
+            {
+                message = "Nếu email tồn tại, hệ thống sẽ gửi mã OTP."
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpPost("reset-password")]
     public async Task<IActionResult> ResetPassword(
         [FromBody] ResetPasswordRequestDTO request)
     {
-        await _authService.ResetPassword(
-            request.Email,
-            request.token,
-            request.NewPassword
-        );
-
-        return Ok(new
+        if (!ModelState.IsValid)
         {
-            message = "Đặt lại mật khẩu thành công."
-        });
+            return BadRequest(ModelState);
+        }
+
+        try
+        {
+            await _authService.ResetPassword(request.Email, request.token, request.NewPassword);
+
+            return Ok(new { message = "Đặt lại mật khẩu thành công." });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 }

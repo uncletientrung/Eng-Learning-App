@@ -347,9 +347,7 @@ export default function AdminReadingExerciseDetailPage() {
                               ))}
                             </div>
                         ) : (
-                            <p className="text-[15px] text-slate-500 italic">Chưa có đáp án.</p>
-                        )
-                    ) : options.length ? (
+                            <p className="text-[15px] text-slate-500 italic">Chưa có đáp án.</p>)) : options.length ? (
                         <div className="space-y-2">
                           {[...options].sort((a, b) => String(a.optionKey).localeCompare(String(b.optionKey))).map((option, index) => (
                               <div

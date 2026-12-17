@@ -240,7 +240,7 @@ public class AuthService : IAuthService
         }
         if (user == null)
         {
-            return;
+            throw new InvalidOperationException("Email không tồn tai");
         }
         var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         await _emailSender.SendEmailAsync(email, token);

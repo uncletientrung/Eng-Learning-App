@@ -79,8 +79,15 @@ function ResultDialog({ title, module, attemptId, onClose }) {
               </div>
               <p className="mb-4 text-[15px] text-slate-500">Ngày nộp: {formatDate(detail.completedAt)} · Điểm: {detail.score ?? "—"}</p>
               <div className="overflow-x-auto rounded-xl border border-[#e4e7ed]">
-                <table className="admin-data-table is-compact">
-                  <thead><tr>{["Câu hỏi", "Đáp án đã chọn", "Đáp án đúng", "Kết quả"].map(x => <th key={x}>{x}</th>)}</tr></thead>
+                <table className="admin-data-table is-compact w-full">
+                  <thead>
+                  <tr>
+                    <th className="w-[45%]">Câu hỏi</th>
+                    <th className="w-[20%] whitespace-nowrap">Đáp án đã chọn</th>
+                    <th className="w-[20%] whitespace-nowrap">Đáp án đúng</th>
+                    <th className="w-[15%] min-w-[96px] whitespace-nowrap">Kết quả</th>
+                  </tr>
+                  </thead>
                   <tbody>
                     {Array.isArray(answers) && answers.length ? answers.map((answer, i) => (
                       <tr key={answer.id ?? `${answer.questionId}-${i}`}>

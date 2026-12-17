@@ -56,13 +56,13 @@ const MultipleChoiceGroup = ({
     return (
         <section className="space-y-3">
             {title && (
-                <h4 className="text-[18px] font-bold text-[#1a1a12] leading-tight">
+                <h4 className="font-bold text-[#1a1a12] leading-tight">
                     {title}
                 </h4>
             )}
 
             {instructions && (
-                <p className="text-[rgba(26,26,18,0.7)] text-[15px] mb-4">
+                <p className="text-[rgba(26,26,18,0.7)]  mb-4">
                     {instructions}
                 </p>
             )}
@@ -74,8 +74,8 @@ const MultipleChoiceGroup = ({
                     return (
                         <div key={q.id} className="space-y-2" id={`question-${q.id}`}>
                             {/* Tiêu đề câu hỏi */}
-                            <p className="flex items-start gap-2 font-bold text-base text-[#1a1a12]">
-                <span className="inline-flex items-center justify-center border-[2.5px] border-[#1a1a12] min-w-[26px] h-[26px] text-[#1a1a12] whitespace-nowrap select-none bg-white rounded-[7px] shrink-0 px-[5px] font-['Space_Grotesk'] text-[13px] font-bold leading-none">
+                            <p className="flex items-start gap-2 font-bold text-[#1a1a12]">
+                <span className="inline-flex items-center justify-center border-[2.5px] border-[#1a1a12] min-w-[26px] h-[26px] text-[#1a1a12] whitespace-nowrap select-none bg-white rounded-[7px] shrink-0 px-[5px] text-[13px] font-bold leading-none">
                   {q.qNumbers || q.id}
                 </span>
                                 <span>{q.text}</span>
@@ -91,7 +91,7 @@ const MultipleChoiceGroup = ({
                                     const reviewWrong = reviewMode && selected && !isCorrectOpt;
 
                                     const cls = [
-                                        "flex items-center gap-[9px] w-full text-left py-[7px] px-[10px] rounded-[10px] text-[15px] text-[#1a1a12] transition-colors",
+                                        "flex items-center gap-[9px] w-full text-left py-[7px] px-[10px] rounded-[10px] text-[#1a1a12] transition-colors",
                                         reviewMode
                                             ? "cursor-default"
                                             : isDisabled
@@ -110,7 +110,7 @@ const MultipleChoiceGroup = ({
         </span>
                                     );
                                     const labelEl = (
-                                        <span className="w-5 shrink-0 text-[#1a1a12] font-['Space_Grotesk'] font-bold">
+                                        <span className="w-5 shrink-0 text-[#1a1a12]  font-bold">
                                          {opt.label}.
                                         </span>
                                     );
@@ -147,7 +147,7 @@ const MultipleChoiceGroup = ({
                                 })}
                             </div>
                             {reviewMode && openExplanation[q.id] && q.explanation && (
-                                                 <div className="ml-6 mt-3 p-3 rounded-xl bg-[#faf7ee] border-2 border-[#1a1a12] text-sm">
+                                                 <div className="ml-6 mt-3 p-3 rounded-xl bg-[#faf7ee] border-2 border-[#1a1a12] ">
                                                          <div className="font-bold mb-1 text-[#1a1a12]">Explanation</div>
                                                          <div className="leading-relaxed text-[#1a1a12] whitespace-pre-wrap">
                                                              {q.explanation}
