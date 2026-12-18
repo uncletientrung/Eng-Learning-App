@@ -1,73 +1,124 @@
-import {useEffect, useState} from "react";
-import {getTopics} from "../../../services/topicAPI.js";
+import { Search, X } from 'lucide-react';
+import TopicDropdown from './TopicDropdown';
 
-const QUESTION_TYPES = [
-    'True-False', 'Yes-No', 'Multiple-Choice',
-     'Fill-in-Blank'
-];
+const QUESTION_TYPES = ['True-False', 'Yes-No', 'Multiple-Choice', 'Fill-in-Blank'];
 
-const QuestionTypeFilter = ({selectedTypes, setSelectedTypes,selectedTopic,setSelectedTopic}) => {
+const toggleItem = (list, item) =>
+  list.includes(item) ? list.filter((value) => value !== item) : [...list, item];
 
-    const [TopicTypeFilter, setTopicTypeFilter] = useState([]);
-    const handleSelect = (type) => {
-        setSelectedTypes(prev =>
-            prev.includes(type)
-                ? prev.filter(t => t !== type)
-                : [...prev, type]
-        );
-    };
-    useEffect(() => {
-        const fetchTopic = async () =>{
-            const response = await getTopics();
-            setTopicTypeFilter(response);
-        }
-        fetchTopic();
-    },[])
-    return (
-        <div id="reading-qtype-filter" className="bg-white border border-slate-100 rounded-2xl p-5 mb-6 scroll-mt-24 ">
-            <button className="w-full flex items-center justify-between text-xs font-black text-slate-500 uppercase tracking-widest hover:text-[#5a6d38] transition-colors focus:outline-none">
-        <span className="flex items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-funnel w-3.5 h-3.5" aria-hidden="true">
-            <path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" />
-          </svg>
-          Lọc theo tiêu chí
-        </span>
+function TypePill({ active, onClick, children }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`rounded-lg border-2 border-[#111] px-3.5 py-1.5 text-[13px] font-bold transition-all duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffc926] focus-visible:ring-offset-2 ${
+        active
+          ? 'translate-x-0.5 translate-y-0.5 bg-brand-dark text-white'
+          : 'bg-white text-[#111] shadow-[2px_2px_0_#111] hover:bg-[#fff8df] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
 
-            </button>
-            <div className="overflow-hidden space-y-4 pt-4" style={{ height: 'auto', opacity: 1 }}>
-                <div>
-                    <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                            Dạng câu hỏi <span className="normal-case tracking-normal font-bold text-slate-300">— chọn nhiều dạng cùng lúc</span>
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                    <div className="flex flex-wrap gap-2">
-                        {QUESTION_TYPES.map((type) => (
-                            <button key={type} onClick={() => handleSelect(type)}    className={`px-3 py-1.5 rounded-full text-xs font-black border transition-all
-                                ${selectedTypes.includes(type) ? "bg-[#5a6d38] text-white border-[#5a6d38]" : "bg-white text-slate-600 border-slate-200"}`}>
-                                {type}
-                            </button>
-                        ))}
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <select className="w-full min-h-9 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 outline-none cursor-pointer focus:border-[#5a6d38] transition-colors" value={selectedTopic} onChange={(e) =>{setSelectedTopic(e.target.value)}}>
-                            <option value="">
-                                Tất cả chủ đề
-                            </option>
-                            {TopicTypeFilter.map(topic => (
-                                <option value={topic.name} key={topic.id}>
-                                    {topic.name}
-                                </option>
-                                )
-                            )}
-                        </select>
-                    </div>
-                    </div>
-                </div>
-            </div>
+function QuestionTypeFilter({
+  search,
+  onSearchChange,
+  selectedTypes,
+  onTypesChange,
+  topics,
+  selectedTopics,
+  onTopicsChange,
+  resultCount,
+}) {
+  const hasFilter = Boolean(search.trim()) || selectedTypes.length > 0 || selectedTopics.length > 0;
+
+  const clearAll = () => {
+    onSearchChange('');
+    onTypesChange([]);
+    onTopicsChange([]);
+  };
+
+  return (
+    <section id="reading-qtype-filter" aria-label="Bộ lọc đề Reading" className="mb-6">
+      <div className="space-y-4 rounded-xl border-[3px] border-[#111] bg-[#fffdf5] p-4 shadow-[5px_5px_0_#111]">
+        <div className="flex flex-col gap-3 md:flex-row">
+          <div className="relative flex-1">
+            <Search
+              size={16}
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              aria-label="Tìm bài Reading"
+              placeholder="Tìm đề hoặc bài đọc..."
+              value={search}
+              onChange={(event) => onSearchChange(event.target.value)}
+              className="w-full rounded-lg border-2 border-[#111] bg-white py-2.5 pl-11 pr-4 text-sm font-bold text-slate-700 outline-none transition placeholder:font-semibold placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-[#ffc926] focus-visible:ring-offset-2"
+            />
+          </div>
+          {topics.length > 0 && (
+            <TopicDropdown
+              topics={topics}
+              selected={selectedTopics}
+              onToggle={(name) => onTopicsChange(toggleItem(selectedTopics, name))}
+              onClear={() => onTopicsChange([])}
+            />
+          )}
         </div>
-    );
-};
+
+        <div role="group" aria-label="Dạng câu hỏi" className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 w-full text-sm font-bold text-slate-600 sm:w-auto">Dạng câu hỏi:</span>
+          <TypePill active={selectedTypes.length === 0} onClick={() => onTypesChange([])}>
+            Tất cả
+          </TypePill>
+          {QUESTION_TYPES.map((type) => (
+            <TypePill
+              key={type}
+              active={selectedTypes.includes(type)}
+              onClick={() => onTypesChange(toggleItem(selectedTypes, type))}
+            >
+              {type}
+            </TypePill>
+          ))}
+          <p role="status" className="ml-auto whitespace-nowrap text-sm font-bold text-slate-600">
+            {resultCount !== null && (
+              <>
+                Tìm thấy <span className="text-base font-black text-brand-dark">{resultCount}</span> đề
+              </>
+            )}
+          </p>
+        </div>
+
+        {hasFilter && (
+          <div className="flex flex-wrap items-center gap-2 border-t-2 border-[#111] pt-3">
+            {selectedTopics.map((name) => (
+              <button
+                key={name}
+                type="button"
+                aria-label={`Bỏ chủ đề ${name}`}
+                onClick={() => onTopicsChange(toggleItem(selectedTopics, name))}
+                className="inline-flex items-center gap-1.5 rounded-md border-2 border-[#111] bg-[#ffc926] py-0.5 pl-2.5 pr-1.5 text-xs font-bold text-[#111] hover:bg-[#ffd84d]"
+              >
+                {name}
+                <X size={13} strokeWidth={3} aria-hidden="true" />
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={clearAll}
+              className="px-1 text-sm font-bold text-brand-dark underline underline-offset-4 hover:text-[#111]"
+            >
+              Xóa bộ lọc
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
 
 export default QuestionTypeFilter;

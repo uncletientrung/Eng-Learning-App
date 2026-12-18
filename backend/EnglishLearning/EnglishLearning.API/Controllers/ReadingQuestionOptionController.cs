@@ -32,6 +32,7 @@ public class ReadingQuestionOptionController: ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> AddAsync([FromBody] List<ReadingQuestionOptionDTO> readingQuestionOptionDTO)
     {
         foreach (var item in readingQuestionOptionDTO)
@@ -47,6 +48,7 @@ public class ReadingQuestionOptionController: ControllerBase
     }
 
     [HttpPut("{optionid:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> UpdateAsync(int optionid,
         [FromBody] List<ReadingQuestionOptionDTO> readingQuestionOptionDTO)
     {
@@ -62,6 +64,7 @@ public class ReadingQuestionOptionController: ControllerBase
     }
 
     [HttpDelete("{id}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> DeleteAsync(int optionid)
     {
         var result = await _readingQuestionOptionService.DeleteAsync(optionid);

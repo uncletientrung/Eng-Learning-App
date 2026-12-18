@@ -5,8 +5,9 @@ import TrueFalseNGQuestions from "./TrueFalseNGQuestions.jsx";
 import FillBlankNotes from "./FillBlankNotes.jsx";
 import MultipleChoiceQuestions from "./MultipleChoiceQuestions.jsx";
 import YesNoNGQuestions from "./YesNoNGQuestions.jsx";
-import { useNavigate} from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import EmptyAnswerDialog from "./EmptyAnswerDialog.jsx";
+import TimeUpDialog from "./TimeUpDialog.jsx";
 import ResetDraftDialog from "../ResetDraftDialog.jsx";
 import { gradeReading } from "../../../../utils/readingGrader.js";
 import ExamHeader from "./ExamHeader.jsx";
@@ -15,7 +16,7 @@ import { API_BASE_URL } from "../../../../constant/apiConfig";
 const EXAM_DURATION = 60 * 60;
 const BASE = API_BASE_URL;
 
-const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,reviewMode,attemptId }) => {
+const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart, reviewMode, isExam, attemptId }) => {
     const [dialogbox, setDialogbox] = useState(false);
     const [dataquestion,SetDataquestion] = useState(null);
     const [isRestored, setRestored] = useState(false);
@@ -26,7 +27,11 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
     const submissionLock = useRef(false);
     const submittedRef = useRef(false);
     const [answers, setAnswers] = useState({});
-    const [timeLeft, setTimeLeft] = useState(EXAM_DURATION);
+    // Chỉ đi thi mới giới hạn giờ. Luyện tập không hiện đồng hồ, chỉ đếm ngầm để ghi thời gian làm bài.
+    const [elapsed, setElapsed] = useState(0);
+    const timeLeft = Math.max(0, EXAM_DURATION - elapsed);
+    const timeUp = isExam && timeLeft === 0;
+    const autoSubmitted = useRef(false);
     const [activePart, setActivePart] = useState(firstPart);
     const [submitting, setSubmitting] = useState(false);
     const [fontFamily, setFontFamily] = useState("Source Serif 4");
@@ -36,17 +41,28 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
         return Object.values(answers).some(answer => Array.isArray(answer) ? answer.some(value => String(value ?? "").trim() !== "") : String(answer ?? "").trim() !== ""
         );
     };
-    const activeExercise = ReadingTest?.readingExercises?.find((e) => String(e.passage) === String(activePart));
-    const currentquestion = (dataquestion ?? []).filter(q => String(q.exerciseId) === String(activeExercise?.id))
-    const parts = (ReadingTest?.readingExercises ?? [])
+    const allParts = (ReadingTest?.readingExercises ?? [])
         .filter(e => part == null || String(e.passage) === String(part))
         .map(e => ({id: e.passage, questions: (dataquestion ?? []).filter(q => String(q.exerciseId) === String(e.id)).sort((a, b) => a.questionNumber - b.questionNumber)}));
+    // Khi xem lại, chỉ hiện những Passage thực sự có trong lượt làm (có thể chỉ luyện 1 Passage).
+    const reviewedParts = reviewMode ? allParts.filter(p => p.questions.some(q => reviewData[q.id])) : [];
+    const parts = reviewedParts.length > 0 ? reviewedParts : allParts;
+    const shownPart = parts.some(p => String(p.id) === String(activePart)) ? activePart : parts[0]?.id;
+    const activeExercise = ReadingTest?.readingExercises?.find((e) => String(e.passage) === String(shownPart));
+    const currentquestion = (dataquestion ?? []).filter(q => String(q.exerciseId) === String(activeExercise?.id))
     const navigate = useNavigate();
+    const returnTo = useLocation().state?.returnTo;
+    const [searchParams] = useSearchParams();
+    const focusQuestionId = searchParams.get("question");
+    const resultPath = `/reading/result/${attemptId}/review${part != null ? `?part=${encodeURIComponent(part)}` : ""}`;
     const handleAnswerChange = (questionId, value) => {
         if (reviewMode) return;
-        if (!isRestored || submissionLock.current || submittedRef.current) return;
+        if (!isRestored || timeUp || submissionLock.current || submittedRef.current) return;
         setAnswers(prev => ({ ...prev, [questionId]: value }));
     };
+
+    // Bản nháp cũ chỉ lưu timeLeft.
+    const getDraftElapsed = (draft) => draft.elapsed ?? EXAM_DURATION - draft.timeLeft;
 
     const clearDraft = () => {
         try {
@@ -60,7 +76,7 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
     const handleResume = () => {
         if (!pendingDraft) return;
         setAnswers(pendingDraft.answers);
-        setTimeLeft(pendingDraft.timeLeft);
+        setElapsed(getDraftElapsed(pendingDraft));
         const validPart = ReadingTest.readingExercises.some(e =>
             String(e.passage) === String(pendingDraft.activePart));
         setActivePart(part ?? (validPart ? pendingDraft.activePart : firstPart));
@@ -71,10 +87,22 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
     const handleReset = () => {
         clearDraft();
         setAnswers({});
-        setTimeLeft(EXAM_DURATION);
+        setElapsed(0);
+        autoSubmitted.current = false;
         setActivePart(firstPart);
         setPendingDraft(null);
+        setSubmitError("");
+        setDialogbox(false);
         setRestored(true);
+    };
+
+    // Câu có thể nằm ở Part khác: mở Part đó trước, đợi hiện ra rồi mới cuộn tới.
+    const goToQuestion = (question) => {
+        const exercise = ReadingTest.readingExercises.find(e => String(e.id) === String(question.exerciseId));
+        if (exercise) setActivePart(exercise.passage);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            document.getElementById(`question-${question.questionNumber}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }));
     };
 
     const openSubmit = () => {
@@ -105,7 +133,7 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
                 isCorrect: detail.isCorrect
             }));
             const completedAt = new Date();
-            const durationSeconds = EXAM_DURATION - timeLeft;
+            const durationSeconds = isExam ? Math.min(elapsed, EXAM_DURATION) : elapsed;
 
             const startedAt = new Date(
                 completedAt.getTime() - durationSeconds * 1000
@@ -148,7 +176,7 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
             clearDraft();
             setRestored(false);
             setDialogbox(false);
-            navigate(`/reading/result/${savedResult.id}${part != null ? `?part=${part}` : ""}`);
+            navigate(`/reading/result/${savedResult.id}/review${part != null ? `?part=${part}` : ""}`, { state: { timeUp } });
         } catch (error) {
             console.error("Lỗi submit Reading:", error);
             setSubmitError(error.message || "Không thể nộp bài. Tiến độ vẫn được giữ lại.");
@@ -239,6 +267,21 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
         fetchReview();
     }, [reviewMode, attemptId, userId]);
 
+    // Mở đúng Passage và cuộn tới câu được chọn từ trang lịch sử.
+    useEffect(() => {
+        if (!reviewMode || !isRestored || !dataquestion || !focusQuestionId) return;
+        const question = dataquestion.find(q => String(q.id) === focusQuestionId);
+        const exercise = ReadingTest.readingExercises.find(e => String(e.id) === String(question?.exerciseId));
+        if (!exercise) return;
+        let frame = requestAnimationFrame(() => {
+            setActivePart(exercise.passage);
+            frame = requestAnimationFrame(() => {
+                document.getElementById(`question-${question.questionNumber}`)?.scrollIntoView({ block: "center" });
+            });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [reviewMode, isRestored, dataquestion, focusQuestionId, ReadingTest]);
+
     // Kiểm tra bản nháp sau khi tải câu hỏi, trước khi cho phép auto-save.
     useEffect(() => {
         if (reviewMode) return;
@@ -246,8 +289,8 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
         try {
             const draft = JSON.parse(localStorage.getItem(storageKey) || "null");
             const validDraft = draft && draft.answers && typeof draft.answers === "object" &&
-                !Array.isArray(draft.answers) && Number.isInteger(draft.timeLeft) &&
-                draft.timeLeft >= 0 && draft.timeLeft <= EXAM_DURATION;
+                !Array.isArray(draft.answers) && Number.isInteger(getDraftElapsed(draft)) &&
+                getDraftElapsed(draft) >= 0;
             if (validDraft && hasAnswers(draft.answers)) {
                 setPendingDraft(draft);
                 return;
@@ -270,7 +313,7 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
             }
             localStorage.setItem(storageKey, JSON.stringify({
                 answers,
-                timeLeft,
+                elapsed,
                 activePart,
                 updatedAt: new Date().toISOString()
             }));
@@ -279,17 +322,32 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
             console.error("Không thể lưu bản nháp Reading:", error);
             setDraftError("Không thể tự lưu tiến độ trên trình duyệt.");
         }
-    }, [answers, timeLeft, activePart, isRestored, storageKey, reviewMode]);
+    }, [answers, elapsed, activePart, isRestored, storageKey, reviewMode]);
 
     // Tạm dừng khi chưa chọn tiếp tục/làm lại, hoặc đang gửi kết quả.
-    const timerRunning = !reviewMode && isRestored && !submitting && timeLeft > 0 && !submittedRef.current;
+    const timerRunning = !reviewMode && isRestored && !submitting && !timeUp && !submittedRef.current;
     useEffect(() => {
         if (!timerRunning) return;
+        // Tính theo giờ thật: trình duyệt làm chậm setInterval khi tab bị ẩn.
+        let last = Date.now();
         const timer = setInterval(() => {
-            setTimeLeft(prev => Math.max(0, prev - 1));
+            const seconds = Math.floor((Date.now() - last) / 1000);
+            if (seconds <= 0) return;
+            last += seconds * 1000;
+            setElapsed(prev => prev + seconds);
         }, 1000);
         return () => clearInterval(timer);
     }, [timerRunning]);
+
+    // Hết giờ thi: tự nộp đúng một lần. Nộp lỗi thì người dùng bấm "Nộp lại".
+    useEffect(() => {
+        if (!timeUp || !isRestored || !dataquestion?.length || submissionLock.current || autoSubmitted.current) return;
+        const timer = setTimeout(() => {
+            autoSubmitted.current = true;
+            if (hasAnswers(answers)) HandleSubmit();
+        });
+        return () => clearTimeout(timer);
+    });
 
 
 
@@ -383,18 +441,23 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
                         testId={ReadingTest.id}
                         answers={answers}
                         parts={parts}
-                        currentPart={activePart}
+                        currentPart={shownPart}
                         onPartChange={setActivePart}
                         fontFamily={fontFamily}
                         setFontFamily={setFontFamily}
                         fontSize={fontSize}
                         setFontSize={setFontSize}
-                        timeSeconds={timeLeft}
+                        timeSeconds={isExam ? timeLeft : null}
                         onSubmit={openSubmit}
                         submitting={submitting}
                         disabled={!isRestored || !dataquestion?.length}
+                        reviewMode={reviewMode}
+                        reviewData={reviewData}
+                        backTo={reviewMode ? returnTo ?? resultPath : undefined}
+                        resultTo={resultPath}
+                        resultState={{ returnTo }}
                     />
-                    {(draftError || submitError) && (
+                    {(draftError || submitError) && !timeUp && (
                         <div role="alert" className="shrink-0 rounded-xl border-2 border-[#1a1a12] bg-[#faf7ee] px-4 py-2 text-sm font-semibold text-red-700"><Toast message={submitError || draftError} type="error" />
                             {submitError || draftError}
                         </div>
@@ -436,22 +499,26 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
                 onResume={handleResume}
                 onReset={handleReset}
             />
-            {dialogbox && (
+            {timeUp && isRestored && (
+                <TimeUpDialog
+                    hasAnswers={hasAnswers(answers)}
+                    submitting={submitting}
+                    error={submitError}
+                    listHref="/reading"
+                    onRetry={HandleSubmit}
+                    onRestart={handleReset}
+                />
+            )}
+            {dialogbox && !timeUp && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
                     <EmptyAnswerDialog
                         isOpen={dialogbox}
                         questions={dataquestion ?? []}
                         answers={answers}
+                        part={part}
                         onClose={() => { if (!submissionLock.current) setDialogbox(false); }}
                         onConfirm={HandleSubmit}
-                        onGoToQuestion={(q) => {
-                            document.getElementById(
-                                `question-${q.questionNumber}`
-                            )?.scrollIntoView({
-                                behavior: "smooth",
-                                block: "center"
-                            });
-                        }}
+                        onGoToQuestion={goToQuestion}
                     />
                 </div>
             )}

@@ -1,8 +1,11 @@
+import { isQuestionAnswered } from '../../../../utils/readingGrader.js';
+
 // EmptyAnswerDialog.jsx — gộp cảnh báo chưa làm câu nào và còn câu bỏ trống.
 const EmptyAnswerDialog = ({
                                isOpen = false,
                                questions = [],
                                answers = {},
+                               part, // có giá trị khi chỉ luyện một part
                                onClose = () => {},
                                onConfirm = () => {},
                                onGoToQuestion = () => {},
@@ -10,10 +13,9 @@ const EmptyAnswerDialog = ({
     if (!isOpen) return null;
 
     const sorted = [...questions].sort((a, b) => a.questionNumber - b.questionNumber);
-    const isAnswered = (q) => String(answers[q.id] ?? '').trim().length > 0;
-    const unanswered = sorted.filter(q => !isAnswered(q));
-    const answeredCount = sorted.length - unanswered.length;
-    const hasNoAnswers = answeredCount === 0;
+    const unanswered = sorted.filter(q => !isQuestionAnswered(q, answers[q.id]));
+    const hasNoAnswers = sorted.every(q => [answers[q.id]].flat().every(value => String(value ?? '').trim() === ''));
+    const scope = part == null ? 'cả đề' : `Part ${part}`;
     const missingNumbers = [...new Set(unanswered.map(q => q.questionNumber))].sort((a, b) => a - b);
 
     const formatRanges = (numbers) => {
@@ -41,8 +43,8 @@ const EmptyAnswerDialog = ({
     const heading = hasNoAnswers
         ? 'Bạn chưa trả lời câu nào'
         : unanswered.length > 0
-            ? `Còn ${unanswered.length}/${sorted.length} câu chưa trả lời`
-            : 'Bạn đã trả lời tất cả câu hỏi';
+            ? `Còn ${unanswered.length}/${sorted.length} câu của ${scope} chưa trả lời xong`
+            : `Bạn đã làm hết ${sorted.length} câu của ${scope}`;
 
     return (
         <div
@@ -82,7 +84,7 @@ const EmptyAnswerDialog = ({
                     ) : unanswered.length > 0 ? (
                         <>
                             <p>
-                                Câu chưa làm: <span className="font-bold">{formatRanges(missingNumbers)}</span>
+                                Câu chưa xong: <span className="font-bold">{formatRanges(missingNumbers)}</span>
                                 <span className="opacity-70"> — bấm số để tới thẳng câu đó.</span>
                             </p>
                             <div className="flex flex-wrap gap-1.5 max-h-[30vh] overflow-y-auto pr-1">
@@ -99,10 +101,10 @@ const EmptyAnswerDialog = ({
                                     </button>
                                 ))}
                             </div>
-                            <p>Câu bỏ trống sẽ tính là sai. Bạn muốn kiểm tra ngay hay quay lại làm tiếp?</p>
+                            <p>Câu bỏ trống hoặc chọn thiếu đáp án sẽ tính là sai. Bạn muốn kiểm tra ngay hay quay lại làm tiếp?</p>
                         </>
                     ) : (
-                        <p>Bạn có muốn nộp bài để kiểm tra kết quả không?</p>
+                        <p>{part == null ? 'Nộp bài để xem kết quả?' : `Bạn đang luyện riêng Part ${part}, nên chỉ phần này được chấm. Nộp bài để xem kết quả?`}</p>
                     )}
                 </div>
 

@@ -1,7 +1,7 @@
 import Toast from "../../../../components/ui/Toast";
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpenCheck, CalendarDays, ChevronDown, Headphones, LoaderCircle, Mic, PenLine, RotateCcw, Timer, X } from 'lucide-react';
 import API_URL from '../../../../constant/apiConfig';
 import { getAccessToken, logout } from '../../../../services/authApi';
@@ -22,6 +22,8 @@ const typeNames = {
 };
 const typeLabel = (type) => typeNames[type] || type || 'Chưa phân loại';
 const percent = (correct, total) => total > 0 ? Math.round(correct / total * 100) : 0;
+const readingReviewUrl = (attempt, questionId) =>
+  `/reading/exam/${attempt.exerciseId}?mode=review&attemptId=${attempt.attemptId}${questionId ? `&question=${questionId}` : ''}`;
 const isObjective = (skill) => skill === 'reading' || skill === 'listening';
 const dateLabel = (date) => new Intl.DateTimeFormat('vi-VN', {
   timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric',
@@ -194,6 +196,9 @@ function feedbackSummary(value) {
 
 function AttemptDialog({ attempt, questionId, dark, onClose }) {
   const location = useLocation();
+  const navigate = useNavigate();
+  const returnState = { returnTo: location.pathname + location.search };
+  const isReading = attempt.skill === 'reading';
   const dialogRef = useRef(null);
   const request = useHistoryRequest(`/${attempt.skill}/${attempt.attemptId}`);
   const [review, setReview] = useState(Boolean(questionId));
@@ -206,8 +211,12 @@ function AttemptDialog({ attempt, questionId, dark, onClose }) {
     : attempt.skill === 'speaking' && speakingPart
       ? `/speaking/${speakingPart}/${attempt.exerciseId}?attemptId=${attempt.attemptId}&history=1`
       : null;
-  const groups = groupQuestions(detail?.questions, true);
+  const groups = groupQuestions(detail?.questions);
   const openQuestion = (id) => {
+    if (isReading) {
+      navigate(readingReviewUrl(attempt, id), { state: returnState });
+      return;
+    }
     setReview(true);
     requestAnimationFrame(() => document.getElementById(`history-question-${id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
   };
@@ -228,14 +237,17 @@ function AttemptDialog({ attempt, questionId, dark, onClose }) {
         {(request.loading || request.error) && <RequestStatus request={request} />}
         {detail && <>
           {objective ? detail.questions.length === 0 ? <p className="h-note">Lượt làm này chỉ có điểm tổng. Chưa có câu trả lời chi tiết để xác định câu đúng, sai hoặc bỏ qua.</p> : <>
-            <h3 className="h-section-label">Theo dạng câu hỏi</h3><TypeChips questions={detail.questions} />
+            <h3 className="h-section-label">Theo dạng câu hỏi</h3>
             {detail.questions.length !== detail.totalQuestions && <p className="h-note">Chỉ có dữ liệu chi tiết cho {detail.questions.length}/{detail.totalQuestions} câu.</p>}
-            <div className="h-question-groups">{groups.map((group) => <section key={group.key}><h4>{typeLabel(group.type)} <span>· Câu {group.questions.map((q) => q.number).join(', ')}</span><b>{group.correct}/{group.questions.length}</b></h4><div className="h-question-grid">{group.questions.map((q) => <button type="button" key={q.questionId} className={`h-question ${status(q)}`} title={`Câu ${q.number}: ${statusLabel[status(q)]}`} onClick={() => openQuestion(q.questionId)}>{q.number}</button>)}</div></section>)}</div>
+            <div className="h-question-groups">{groups.map((group) => <section key={group.key}><h4>{typeLabel(group.type)}<b>{group.correct}/{group.questions.length}</b></h4><div className="h-question-grid">{group.questions.map((q) => <button type="button" key={q.questionId} className={`h-question ${status(q)}`} title={`Câu ${q.number}: ${statusLabel[status(q)]}`} onClick={() => openQuestion(q.questionId)}>{q.number}</button>)}</div></section>)}</div>
             <div className="h-legend">{Object.entries(statusLabel).map(([key, label]) => <span className={key} key={key}>{label}</span>)}</div>
           </> : null}
-          {reviewUrl && <Link className="h-primary" to={reviewUrl} state={{ returnTo: location.pathname + location.search }}><BookOpenCheck size={18} />Xem kết quả bài làm<ArrowRight size={16} /></Link>}
-          {objective && detail.questions.length > 0 && <button type="button" className="h-primary" aria-expanded={review} onClick={() => setReview(!review)}><BookOpenCheck size={18} />{review ? 'Thu gọn chi tiết' : 'Xem bài giải chi tiết'}<ChevronDown size={16} /></button>}
+          {reviewUrl && <Link className="h-primary" to={reviewUrl} state={returnState}><BookOpenCheck size={18} />Xem kết quả bài làm<ArrowRight size={16} /></Link>}
+          <div className="h-actions">
+          {isReading && detail.questions.length > 0 && <Link className="h-primary" to={readingReviewUrl(attempt)} state={returnState}><BookOpenCheck size={18} />Xem bài giải chi tiết<ArrowRight size={16} /></Link>}
+          {objective && !isReading && detail.questions.length > 0 && <button type="button" className="h-primary" aria-expanded={review} onClick={() => setReview(!review)}><BookOpenCheck size={18} />{review ? 'Thu gọn chi tiết' : 'Xem bài giải chi tiết'}<ChevronDown size={16} /></button>}
           <Link className="h-secondary" to={`/${attempt.skill}`}>Luyện thêm bài khác <ArrowRight size={16} /></Link>
+          </div>
           {!objective && detail.prompt && <details className="h-prompt"><summary>Đề bài <ChevronDown size={16} /></summary><p>{plainText(detail.prompt)}</p></details>}
           {!objective && detail.response != null && <section><h3 className="h-section-label">Bài làm của bạn</h3><div className="h-response">{detail.response || 'Bài làm để trống.'}</div></section>}
           {!objective && <section><h3 className="h-section-label">Nhận xét của AI</h3>{detail.feedback ? <div className="h-feedback"><FeedbackValue value={review ? feedback : feedbackSummary(feedback)} /></div> : <p className="h-muted">Chưa có nhận xét được lưu cho lượt làm này.</p>}</section>}
@@ -248,6 +260,8 @@ function AttemptDialog({ attempt, questionId, dark, onClose }) {
 }
 
 export default function HistoryTab({ dark }) {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [params, setParams] = useSearchParams();
   const skill = Object.hasOwn(skills, params.get('skill')) ? params.get('skill') : 'all';
   const request = useHistoryRequest('');
@@ -270,7 +284,13 @@ export default function HistoryTab({ dark }) {
     });
     listRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
-  const onOpen = (attempt, questionId = null) => setSelected({ attempt, questionId });
+  const onOpen = (attempt, questionId = null) => {
+    if (questionId && attempt.skill === 'reading') {
+      navigate(readingReviewUrl(attempt, questionId), { state: { returnTo: location.pathname + location.search } });
+      return;
+    }
+    setSelected({ attempt, questionId });
+  };
   return <div className="history-page">
     <header className="h-hero"><div className="h-decoration" aria-hidden="true" /><h1>Lịch sử làm đề.</h1><p>Toàn bộ bài làm của bạn theo từng kỹ năng</p>
       <div className="h-filters" aria-label="Lọc theo kỹ năng">{[['all', { label: 'Tất cả', color: '#191c22' }], ...Object.entries(skills)].map(([key, item]) => <button type="button" key={key} style={{ '--skill': item.color }} className={skill === key ? 'is-active' : ''} aria-pressed={skill === key} onClick={() => setParams((previous) => { const next = new URLSearchParams(previous); next.delete('page'); if (key === 'all') next.delete('skill'); else next.set('skill', key); return next; })}>{key !== 'all' && <SkillIcon skill={key} />}<span>{item.label}</span>{key !== 'all' && <b>{request.loading || request.error ? '—' : attempts.filter((a) => a.skill === key).length}</b>}</button>)}</div>

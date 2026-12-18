@@ -19,7 +19,7 @@ import Theory from './pages/Grammar/Theory'
 import ReadingLibrary from "./pages/Reading/ReadingLibrary.jsx";
 import LoginPage from "./pages/Login/LoginPage.jsx";
 import ListeningLibrary from "./pages/Listening/ListeningLibrary.jsx";
-import {ReadingResultPage} from "./components/sections/reading/Result/index.js";
+import ReadingResultRedirect from "./pages/Reading/ReadingResultRedirect.jsx";
 import ReviewPage from "./pages/Reading/ReviewPage.jsx";
 import RequireAuth from './components/layout/RequireAuth';
 import RequireSubscription from './components/layout/RequireSubscription';
@@ -176,7 +176,7 @@ function App() {
         <Route element={<RequireSubscription skill="READING" />}>
           <Route path="/reading" element={<ReadingLibrary />} />
           <Route path="/reading/exam/:examid" element={<ReadingExamPage />} />
-          <Route path="/reading/result/:submissionid" element={<ReadingResultPage />} />
+          <Route path="/reading/result/:submissionid" element={<ReadingResultRedirect />} />
           <Route path="/reading/result/:submissionid/review" element={<ReviewPage />} />
         </Route>
         <Route element={<RequireSubscription skill="LISTENING" />}>

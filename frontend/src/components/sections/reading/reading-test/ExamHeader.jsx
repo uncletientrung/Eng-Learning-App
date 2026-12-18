@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import PartNavigation from './PartNavigation';
 import { Link } from "react-router-dom";
 
+import { isQuestionAnswered } from '../../../../utils/readingGrader.js';
 import { IconMaximize, IconMinimize} from '../../listening/icons.jsx';
 
 
@@ -15,13 +16,18 @@ const ExamHeader = ({
                         setFontFamily,
                         fontSize,
                         setFontSize,
-                        timeSeconds = 0,
+                        timeSeconds = null, // null: không giới hạn giờ, không hiện đồng hồ
                         currentPart,
                         onPartChange,
                         onSubmit,
                         parts = [],
                         submitting = false,
-                        disabled = false
+                        disabled = false,
+                        reviewMode = false,
+                        reviewData = {},
+                        backTo,
+                        resultTo,
+                        resultState
                     }) => {
     const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -59,8 +65,8 @@ const ExamHeader = ({
                 {/* Nút quay lại */}
                 <Link
                     className="w-[34px] h-[34px] shrink-0 flex items-center justify-center rounded-[9px] bg-white hover:bg-[#e8b13a] transition-colors"
-                    title="Quay lại danh sách"
-                    to={`/reading/exam/${testId}`}
+                    title={reviewMode ? "Quay lại" : "Quay lại danh sách"}
+                    to={backTo ?? `/reading/exam/${testId}`}
                     style={{ border: '2.5px solid rgb(26,26,18)' }}
                 >
                     {/* Giữ nguyên SVG cũ */}
@@ -83,17 +89,17 @@ const ExamHeader = ({
                     </svg>
                 </Link>
 
+                {reviewMode && (
+                    <span className="shrink-0 rounded-[9px] border-[2.5px] border-[#1a1a12] bg-[#ffd6e0] px-2.5 py-[5px] text-[12px] font-bold">
+                        Xem lại bài làm
+                    </span>
+                )}
+
                 {/* Part Navigation */}
                 <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto py-[3px]">
                     {parts.map((part, index) => {
                         const answeredNumbers = part.questions
-                            .filter(q => {
-                                const ans = answers[q.id];
-
-                                return Array.isArray(ans)
-                                    ? ans.some(v => String(v ?? "").trim() !== "")
-                                    : String(ans ?? "").trim() !== "";
-                            })
+                            .filter(q => isQuestionAnswered(q, answers[q.id]))
                             .map(q => Number(q.questionNumber));
                         const answeredCount = answeredNumbers.length;
 
@@ -105,9 +111,14 @@ const ExamHeader = ({
                                 <PartNavigation
                                     partNumber={part.id}
                                     questionCount={part.questions.length}
-                                    startNumber={part.questions[0]?.questionNumber ?? 1}
+                                    questionNumbers={part.questions.map(q => Number(q.questionNumber))}
                                     answeredCount={answeredCount}
                                     answeredNumbers={answeredNumbers}
+                                    results={reviewMode ? Object.fromEntries(
+                                        part.questions
+                                            .filter(q => reviewData[q.id])
+                                            .map(q => [q.questionNumber, reviewData[q.id].isCorrect ? "correct" : "wrong"])
+                                    ) : undefined}
                                     isActive={currentPart === part.id}
                                     onPartClick={() => onPartChange?.(part.id)}
                                     onQuestionClick={(n) => {
@@ -152,14 +163,20 @@ const ExamHeader = ({
                         {isFullscreen ? <IconMinimize /> : <IconMaximize />}
                     </button>
 
-                    <div className="flex shrink-0 items-center gap-1.5 text-[12px] font-semibold bg-white rounded-[9px] px-2.5 py-[5px] whitespace-nowrap border-[2.5px] border-[#1a1a12]">
+                    {!reviewMode && timeSeconds != null && <div className="flex shrink-0 items-center gap-1.5 text-[12px] font-semibold bg-white rounded-[9px] px-2.5 py-[5px] whitespace-nowrap border-[2.5px] border-[#1a1a12]">
                         <span className="w-[7px] h-[7px] rounded-full bg-[#3f6b2c]" />
                         {formatTime(timeSeconds)}
-                    </div>
+                    </div>}
 
-                    <button className="shrink-0 rounded-[9px] px-4 py-[7px] font-bold text-[13px] whitespace-nowrap bg-[#e8b13a] text-[#1a1a12] border-[2.5px] border-[#1a1a12]" onClick={onSubmit} disabled={disabled || submitting}>
-                        Kiểm Tra
-                    </button>
+                    {reviewMode ? (
+                        <Link to={resultTo} state={resultState} className="shrink-0 rounded-[9px] px-4 py-[7px] font-bold text-[13px] whitespace-nowrap bg-[#e8b13a] text-[#1a1a12] border-[2.5px] border-[#1a1a12]">
+                            Xem kết quả
+                        </Link>
+                    ) : (
+                        <button className="shrink-0 rounded-[9px] px-4 py-[7px] font-bold text-[13px] whitespace-nowrap bg-[#e8b13a] text-[#1a1a12] border-[2.5px] border-[#1a1a12]" onClick={onSubmit} disabled={disabled || submitting}>
+                            Kiểm Tra
+                        </button>
+                    )}
                 </div>
             </div>
         </header>

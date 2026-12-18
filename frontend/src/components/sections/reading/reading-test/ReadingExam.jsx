@@ -25,7 +25,9 @@ const ReadingExam = ({ ReadingTest, part, mode, attemptId}) => {
         return <div className="min-h-screen flex items-center justify-center">Không tìm thấy Passage.</div>;
     }
 
-    const storageKey = `reading-draft-${userId}-${ReadingTest.id}-${part == null ? "full" : `practice-${part}`}`;
+    const isExam = mode === "full_test";
+    const draftScope = isExam ? "full" : `practice-${part ?? "full"}`;
+    const storageKey = `reading-draft-${userId}-${ReadingTest.id}-${draftScope}`;
     return <ReadingExamContent
         key={reviewMode ? `review-${attemptId}` : storageKey}
         {...{
@@ -35,6 +37,7 @@ const ReadingExam = ({ ReadingTest, part, mode, attemptId}) => {
             storageKey,
             firstPart,
             reviewMode,
+            isExam,
             attemptId
         }}
     />;

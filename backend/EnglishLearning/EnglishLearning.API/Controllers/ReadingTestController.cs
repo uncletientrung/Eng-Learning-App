@@ -33,6 +33,7 @@ public class ReadingTestController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> AddAsync([FromBody] ReadingTestDTO request)
     {
         if (!ModelState.IsValid)
@@ -43,6 +44,7 @@ public class ReadingTestController : ControllerBase
         return Created("", result);
     }
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> UpdateAsync( int id, [FromBody] ReadingTestDTO request)
     {
         if (!ModelState.IsValid)
@@ -54,6 +56,7 @@ public class ReadingTestController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> DeleteAsync(int id)
     {
         var result = await _readingTestService.DeleteAsync(id);

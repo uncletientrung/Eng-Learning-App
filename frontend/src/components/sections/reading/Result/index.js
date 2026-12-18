@@ -1,5 +1,3 @@
-export { default as ReadingResultPage } from "./ReadingResultPage";
-export { default as ResultLayout } from "./ResultLayout";
 export { default as ResultHeader } from "../../ResultHeader.jsx";
 export { default as ResultHero } from "./ResultHero";
 export { default as ResultMascot } from "./ResultMascot";

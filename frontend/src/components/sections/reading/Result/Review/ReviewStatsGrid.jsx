@@ -16,7 +16,7 @@ const ReviewStatsGrid = ({ correct, band, total }) => {
         : "0%";
     const wrong = total - correct
     return (
-        <div className="relative z-20 -mt-32">
+        <div className="relative z-20 -mt-24">
             <div className="bg-[#5b6e4e]/90 backdrop-blur-md rounded-2xl p-6 grid grid-cols-4 gap-4 mb-8 shadow-xl border border-white/10">
 
                 <StatCell

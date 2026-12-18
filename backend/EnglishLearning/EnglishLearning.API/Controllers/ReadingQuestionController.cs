@@ -25,6 +25,7 @@ public class ReadingQuestionController: ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> AddAsync(int exerciseId,[FromBody] ReadingQuestionDTO readingQuestionDTO)
     {
         
@@ -46,6 +47,7 @@ public class ReadingQuestionController: ControllerBase
     }
 
     [HttpPut("{questionId:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> UpdateAsync(int questionId,
         [FromBody]ReadingQuestionDTO readingQuestionDTO)
     {
@@ -62,6 +64,7 @@ public class ReadingQuestionController: ControllerBase
     }
 
     [HttpDelete("{questionId:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> DeleteAsync(int questionId)
     {
         var result = await readingQuestionService.DeleteAsync(questionId);

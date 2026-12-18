@@ -15,6 +15,13 @@ public class UserReadingAttemptService : IUserReadingAttemptService
         _userReadingAttemptRepository = userReadingAttemptRepository;
     }
 
+    // Câu "Which TWO..." có nhiều đáp án đúng: mỗi đáp án một dòng.
+    private static string GetCorrectAnswer(ReadingQuestion question) =>
+        string.Join("\n", question.ReadingQuestionOptions
+            .Where(o => o.IsCorrect)
+            .OrderBy(o => o.OptionKey)
+            .Select(o => o.OptionText));
+
     public async Task<List<UserReadingAttemptDTO>> GetAllAsync()
     {
         var result = await _userReadingAttemptRepository.GetAllAsync();
@@ -31,9 +38,6 @@ public class UserReadingAttemptService : IUserReadingAttemptService
             CorrectAnswersNum = e.CorrectAnswersNum,
             UserReadingAnswers = e.UserReadingAnswers.Select(a =>
             {
-                var correctOption = a.Question
-                    .ReadingQuestionOptions
-                    .FirstOrDefault(o => o.IsCorrect);
                 return new UserReadingAnswerReviewDTO
                 {
                     Id = a.Id,
@@ -47,7 +51,7 @@ public class UserReadingAttemptService : IUserReadingAttemptService
                     QuestionText = a.Question.QuestionText,
                     QuestionType = a.Question.QuestionType,
                     Explanation = a.Question.Explanation,
-                    CorrectAnswer = correctOption?.OptionText ?? "",
+                    CorrectAnswer = GetCorrectAnswer(a.Question),
                     ReadingFillBlankAnswerDtos = a.Question.FillinBlanksAnswers.Select(f => new ReadingFillBlankAnswerDTO
                     {
                         Id = f.Id,
@@ -76,10 +80,6 @@ public class UserReadingAttemptService : IUserReadingAttemptService
             CorrectAnswersNum = e.CorrectAnswersNum,
             UserReadingAnswers = e.UserReadingAnswers.Select(a =>
             {
-                var correctOption = a.Question
-                    .ReadingQuestionOptions
-                    .FirstOrDefault(o => o.IsCorrect);
-               
                 return new UserReadingAnswerReviewDTO
                 {
                     Id = a.Id,
@@ -93,7 +93,7 @@ public class UserReadingAttemptService : IUserReadingAttemptService
                     QuestionText = a.Question.QuestionText,
                     QuestionType = a.Question.QuestionType,
                     Explanation = a.Question.Explanation,
-                    CorrectAnswer = correctOption?.OptionText ?? "",
+                    CorrectAnswer = GetCorrectAnswer(a.Question),
                     ReadingFillBlankAnswerDtos = a.Question.FillinBlanksAnswers.Select(f => new ReadingFillBlankAnswerDTO
                     {
                         Id = f.Id,
@@ -106,9 +106,10 @@ public class UserReadingAttemptService : IUserReadingAttemptService
 
         }).ToList();
     }
-    public async Task<UserReadingAttemptDTO> GetByIdAsync(int id)
+    public async Task<UserReadingAttemptDTO?> GetByIdAsync(int id)
     {
         var result = await _userReadingAttemptRepository.GetByIdAsync(id);
+        if (result == null) return null;
         return new UserReadingAttemptDTO
         {
             Id = result.Id,
@@ -121,9 +122,6 @@ public class UserReadingAttemptService : IUserReadingAttemptService
             CorrectAnswersNum = result.CorrectAnswersNum,
             UserReadingAnswers = result.UserReadingAnswers.Select(a =>
             {
-                var correctOption = a.Question
-                    .ReadingQuestionOptions
-                    .FirstOrDefault(o => o.IsCorrect);
                 return new UserReadingAnswerReviewDTO
                 {
                     Id = a.Id,
@@ -137,7 +135,7 @@ public class UserReadingAttemptService : IUserReadingAttemptService
                     QuestionText = a.Question.QuestionText,
                     QuestionType = a.Question.QuestionType,
                     Explanation = a.Question.Explanation,
-                    CorrectAnswer = correctOption?.OptionText ?? "",
+                    CorrectAnswer = GetCorrectAnswer(a.Question),
                     ReadingFillBlankAnswerDtos = a.Question.FillinBlanksAnswers.Select(f => new ReadingFillBlankAnswerDTO
                     {
                     Id = f.Id,
@@ -189,9 +187,10 @@ public class UserReadingAttemptService : IUserReadingAttemptService
             
         }
 
-        public async Task<UserReadingAttemptDTO> DeleteAsync(int id)
+        public async Task<UserReadingAttemptDTO?> DeleteAsync(int id)
         {
             var result = await _userReadingAttemptRepository.DeleteAsync(id);
+            if (result == null) return null;
             return new UserReadingAttemptDTO
             {
                 Id = result.Id,

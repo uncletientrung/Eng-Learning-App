@@ -101,7 +101,7 @@
 .h-dialog-header p { margin-top: 5px; font-size: 14px; }
 .h-close { position: absolute; top: 17px; right: 17px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #ffffff30; color: #fff; }
 .h-dialog-body { padding: 28px 24px 24px; }
-.h-metrics { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; margin: 12px 0 38px; }
+.h-metrics { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; margin: 4px 0 24px; }
 .h-metrics > div { display: grid; justify-items: center; }
 .h-metrics strong { font-size: 44px; font-weight: 900; line-height: 1.2; letter-spacing: -1px; }
 .h-metrics span { margin-top: 4px; color: var(--d-mute); font-size: 12px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
@@ -110,7 +110,7 @@
 .h-question-groups { display: grid; gap: 18px; margin-top: 24px; }
 .h-question-groups h4 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; margin-bottom: 9px; font-size: 14px; font-weight: 800; }
 .h-question-groups h4 > span { color: var(--d-mute); font-size: 12px; font-weight: 600; }
-.h-question-groups h4 b { margin-left: auto; color: #ff5264; }
+.h-question-groups h4 b { margin-left: auto; color: var(--d-ink); }
 .h-question-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
 .h-question { display: grid; place-items: center; height: 36px; border: 1px solid var(--d-line); border-radius: 7px; font-size: 12px; font-weight: 800; }
 .h-question.correct { background: #d1fae5; color: #047857; border-color: #a7f3d0; }
@@ -124,6 +124,8 @@
 .h-primary, .h-secondary { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 49px; padding: 12px 18px; border: 2px solid var(--skill); border-radius: 16px; font-size: 14px; font-weight: 900; text-align: center; text-transform: uppercase; }
 .h-primary { margin-top: 22px; background: var(--skill); color: #fff; }
 .h-secondary { margin-top: 22px; color: var(--skill); }
+.h-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 22px; }
+.h-actions > * { margin-top: 0; }
 .h-note { margin: 16px 0; padding: 14px; border: 1px solid var(--d-line); border-radius: 12px; color: var(--d-mute); font-size: 14px; line-height: 1.6; }
 .h-prompt { margin-top: 24px; }
 .h-prompt summary { display: flex; align-items: center; justify-content: space-between; color: var(--d-mute); font-size: 12px; font-weight: 900; text-transform: uppercase; cursor: pointer; }

@@ -39,6 +39,7 @@ public class ReadingFillBlankController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> Add(
         [FromBody] ReadingFillBlankAnswerDTO readingFillBlankAnswerDTO)
     {
@@ -53,6 +54,7 @@ public class ReadingFillBlankController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] ReadingFillBlankAnswerDTO readingFillBlankAnswerDTO)
@@ -67,6 +69,7 @@ public class ReadingFillBlankController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> Delete(int id)
     {
         var result = await _readingFillBlankService.DeleteAsync(id);

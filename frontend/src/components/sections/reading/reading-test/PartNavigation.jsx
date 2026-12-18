@@ -8,7 +8,9 @@ const PartNavigation = ({
                             onPartClick,
                             onQuestionClick,
                             answeredNumbers= [],
-                            startNumber = 1 // <-- THÊM DÒNG NÀY
+                            results = {}, // Chế độ xem lại: { [số câu]: "correct" | "wrong" }
+                            startNumber = 1, // <-- THÊM DÒNG NÀY
+                            questionNumbers // Số câu thật của part; đề có thể nhảy số (14, 16, 18...)
                         }) => {
     const partLabel = `Part ${partNumber}`;
 
@@ -29,13 +31,13 @@ const PartNavigation = ({
 
             {isActive && (
                 <div className="kk-chips-in flex items-center gap-[3px]">
-                    {/* SỬA DÒNG DƯỚI ĐÂY ĐỂ CỘNG VỚI startNumber */}
-                    {Array.from({ length: questionCount }, (_, i) => i + startNumber).map((n) => (
+                    {(questionNumbers ?? Array.from({ length: questionCount }, (_, i) => i + startNumber)).map((n) => (
                         <QuestionChip
                             key={n}
                             number={n}
                             onClick={() => onQuestionClick?.(n)}
                             isAnswered={answeredNumbers.includes(n)}
+                            result={results[n]}
                         />
                     ))}
                 </div>
