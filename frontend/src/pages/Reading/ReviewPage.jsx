@@ -9,18 +9,7 @@ import ReviewStatsGrid from '../../components/sections/reading/Result/Review/Rev
 import ReviewTypeTable from '../../components/sections/reading/Result/Review/ReviewTypeTable';
 import API_URL from '../../constant/apiConfig';
 import { getAccessToken, getCurrentUser } from '../../services/authApi';
-
-// Điểm quy về thang 40 câu: [số câu đúng tối thiểu, band].
-const READING_BANDS = [
-  [39, 9], [37, 8.5], [35, 8], [33, 7.5], [30, 7], [27, 6.5], [23, 6], [19, 5.5], [15, 5],
-  [13, 4.5], [10, 4], [8, 3.5], [6, 3], [4, 2.5], [3, 2], [2, 1.5], [1, 1],
-];
-
-function calculateReadingBand(correct, total) {
-  if (!total) return 0;
-  const score = Math.round((correct / total) * 40);
-  return READING_BANDS.find(([minimum]) => score >= minimum)?.[1] ?? 0;
-}
+import { calculateReadingBand } from '../../utils/readingGrader';
 
 function calculateBreakdown(answers) {
   const groups = new Map();

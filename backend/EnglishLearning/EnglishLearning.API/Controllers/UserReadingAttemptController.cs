@@ -48,13 +48,20 @@ public class UserReadingAttemptController : ControllerBase
     {
         if (!ModelState.IsValid)
         {
-            return BadRequest();
+            return BadRequest(ModelState);
         }
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) || userId <= 0)
             return Unauthorized();
         userReadingAttemptDTO.UserId = userId;
-        var result = await _userReadingAttemptService.AddAsync(userReadingAttemptDTO);
-        return Ok(result);
+        try
+        {
+            var result = await _userReadingAttemptService.AddAsync(userReadingAttemptDTO);
+            return Ok(result);
+        }
+        catch (Exception err)
+        {
+            return BadRequest(new { message = err.Message });
+        }
     }
 
     [HttpDelete("{testid}")]

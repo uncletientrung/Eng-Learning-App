@@ -5,7 +5,7 @@ import MultipleChoiceGroup from "../../components/sections/listening/MultipleCho
 import NoteCompletionPart4 from "../../components/sections/listening/NoteCompletionPart4.jsx";
 import ListeningHeader from "../../components/sections/listening/ListeningHeader.jsx";
 import SubmitDialog from "../../components/sections/listening/SubmitDialog.jsx";
-import {gradeListening} from "../../utils/listeningGrader.js";
+import {calculateListeningBand, gradeListening} from "../../utils/listeningGrader.js";
 import {getListeningQuestionsTest, submitTest} from "../../services/listeningAdminApi.js";
 import ResetDraftDialog from "../../components/sections/reading/ResetDraftDialog.jsx";
 import {getAccessToken} from "../../services/authApi";
@@ -236,7 +236,7 @@ const ListeningExamContent = ({ListeningTest, part, userId, storageKey, firstPar
         const startedAt = new Date(completedAt.getTime() - durationSeconds * 1000);
         const Payload = {
             testId: ListeningTest.id,
-            score: result.correctCount,
+            score: calculateListeningBand(result.correctCount,result.totalQuestions),
             totalQuestions: result.totalQuestions,
             correctAnswersNum: result.correctCount,
             startedAt: startedAt.toISOString(),

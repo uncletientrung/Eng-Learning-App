@@ -1138,8 +1138,8 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .HasColumnType("tinyint")
                         .HasColumnName("correct_answers_num");
 
-                    b.Property<sbyte>("Score")
-                        .HasColumnType("tinyint");
+                    b.Property<decimal>("Score")
+                        .HasColumnType("decimal(3,1)");
 
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("timestamp")
@@ -1214,8 +1214,8 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .HasColumnType("tinyint")
                         .HasColumnName("correct_answers_num");
 
-                    b.Property<sbyte>("Score")
-                        .HasColumnType("tinyint");
+                    b.Property<decimal>("Score")
+                        .HasColumnType("decimal(3,1)");
 
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("timestamp")
