@@ -33,14 +33,18 @@ export function normalizeVocabularySet(set) {
     words: (set.words || []).map((word) => ({ ...word, id: String(word.id), type: word.partOfSpeech })) };
 }
 
-export async function idiomsRequest(path, signal) {
+export async function idiomsRequest(path, options = {}) {
+  const { signal, method = "GET", body } = typeof options === "object" && options !== null
+    ? options : { signal: options };
   const token = getAccessToken();
   if (!token) throw new Error("Vui lòng đăng nhập để xem thành ngữ.");
   let response;
   try {
     response = await fetch(`${API_URL}/idioms${path}`, {
+      method,
       signal,
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } catch (error) {
     if (error.name === "AbortError") throw error;
@@ -52,8 +56,12 @@ export async function idiomsRequest(path, signal) {
   return data;
 }
 
-export const getIdiomTopics = (signal) => idiomsRequest("/topics", signal);
-export const getIdiomsByTopic = (id, signal) => idiomsRequest(`/topics/${encodeURIComponent(id)}`, signal);
+export const getIdiomTopics = (signal) => idiomsRequest("/topics", { signal });
+export const getIdiomsByTopic = (id, signal) => idiomsRequest(`/topics/${encodeURIComponent(id)}`, { signal });
+export const getIdiomProgress = (signal) => idiomsRequest("/progress", { signal });
+export const saveIdiomProgress = (idiomId, status) => idiomsRequest(`/${encodeURIComponent(idiomId)}/progress`, {
+  method: "PUT", body: { status },
+});
 
 export async function getVocabularySets(signal) {
   return (await vocabularyRequest("", { signal })).map(normalizeVocabularySet);

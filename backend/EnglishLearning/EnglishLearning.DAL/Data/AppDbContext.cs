@@ -45,6 +45,7 @@ public class AppDbContext : DbContext
     public DbSet<UserTranslationAttempt> UserTranslationAttempts => Set<UserTranslationAttempt>();
     public DbSet<UserTranslationContentProgress> UserTranslationContentProgresses => Set<UserTranslationContentProgress>();
     public DbSet<UserWordProgress> UserWordProgresses => Set<UserWordProgress>();
+    public DbSet<UserIdiomProgress> UserIdiomProgresses => Set<UserIdiomProgress>();
     public DbSet<UserWritingAttempt> UserWritingAttempts => Set<UserWritingAttempt>();
     public DbSet<UserWritingCriterionScore> UserWritingCriterionScores => Set<UserWritingCriterionScore>();
     public DbSet<Word> Words => Set<Word>();
@@ -193,6 +194,10 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<UserTranslationContentProgress>()
             .HasIndex(progress => new { progress.UserId, progress.IsCompleted, progress.ExerciseId });
+
+        modelBuilder.Entity<UserIdiomProgress>()
+            .HasIndex(progress => new { progress.UserId, progress.IdiomId })
+            .IsUnique();
 
         modelBuilder.Entity<UserTranslationContentProgress>()
             .HasOne(progress => progress.User)

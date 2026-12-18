@@ -56,14 +56,14 @@ export default function WordSetsTab() {
         });
     };
 
-    const handleChooseIdiom = async (topicId) => {
+    const handleChooseIdiom = async (topicId, reviewDue = false) => {
         if (idiomLoadingId !== null) return;
         setIdiomLoadingId(topicId);
         setError("");
         try {
             const idioms = await getIdiomsByTopic(topicId);
             const topicName = idiomTopics.find((topic) => String(topic.id) === String(topicId))?.title;
-            navigate(`/vocabulary/dashboard?tab=flashcard&idiomTopic=${encodeURIComponent(topicId)}`, {
+            navigate(`/vocabulary/dashboard?tab=flashcard&idiomTopic=${encodeURIComponent(topicId)}${reviewDue ? "&review=due" : ""}`, {
                 state: { idiomTopicId: String(topicId), topicName, idioms },
             });
         } catch (err) {
@@ -110,7 +110,9 @@ export default function WordSetsTab() {
                 </label>
             </div>
 
-            {activeCat === "idioms" ? error ? <div role="alert" className="py-8 text-center"><Toast message={error} type="error" /><p>{error}</p><button type="button" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Thử lại</button></div> : idiomTopics === null ? <p role="status" className="py-8 text-center">Đang tải thành ngữ...</p> : <DashboardTopicCards search={search} activeTab={activeTab} activeCat={activeCat} idiomTopics={idiomTopics} onChooseIdiom={handleChooseIdiom} />
+            {activeCat === "idioms" ? error ? <div role="alert" className="py-8 text-center"><Toast message={error} type="error" /><p>{error}</p><button type="button" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Thử lại</button></div> : idiomTopics === null ? <p role="status" className="py-8 text-center">Đang tải thành ngữ...</p> : <>
+                <DashboardTopicCards search={search} activeTab={activeTab} activeCat={activeCat} idiomTopics={idiomTopics} onChooseIdiom={handleChooseIdiom} />
+            </>
                 : error ? <div role="alert" className="py-8 text-center"><Toast message={error} type="error" /><p>{error}</p><button type="button" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Thử lại</button></div>
                     : topics === null ? <p role="status" className="py-8 text-center">Đang tải bộ từ...</p>
                         : <>{topics.length === 0 && <p className="py-4 text-center text-d-mute">Chưa có bộ từ hệ thống.</p>}<DashboardTopicCards search={search} topics={topics} /></>}

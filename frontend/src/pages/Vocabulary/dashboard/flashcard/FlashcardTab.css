@@ -17,6 +17,11 @@
   min-width: 0;
 }
 
+.vocabulary-dashboard .vd-flashcard-layout > .vd-review-decks {
+  width: 100%;
+  min-width: 0;
+}
+
 .vocabulary-dashboard .vd-review-section-heading {
   display: flex;
   align-items: center;
