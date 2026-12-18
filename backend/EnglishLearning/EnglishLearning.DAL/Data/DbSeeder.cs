@@ -35,6 +35,8 @@ public static class DbSeeder
         await ReadingTestSeeder.SeedAsync(context, cancellationToken);
         if (initializeVocabulary)
             await WordSeeder.SeedAsync(context, topicIds, cancellationToken);
+        await SpeakingExerciseSeeder.SeedAsync(context, topicIds, cancellationToken);
+        await WritingExerciseSeeder.SeedAsync(context, topicIds, cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
     }
