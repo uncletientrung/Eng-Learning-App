@@ -1,8 +1,6 @@
 import { Search, X } from 'lucide-react';
 import TopicDropdown from './TopicDropdown';
 
-const QUESTION_TYPES = ['True-False', 'Yes-No', 'Multiple-Choice', 'Fill-in-Blank'];
-
 const toggleItem = (list, item) =>
   list.includes(item) ? list.filter((value) => value !== item) : [...list, item];
 
@@ -24,6 +22,9 @@ function TypePill({ active, onClick, children }) {
 }
 
 function QuestionTypeFilter({
+  skillName,
+  partLabel,
+  questionTypes,
   search,
   onSearchChange,
   selectedTypes,
@@ -42,7 +43,7 @@ function QuestionTypeFilter({
   };
 
   return (
-    <section id="reading-qtype-filter" aria-label="Bộ lọc đề Reading" className="mb-6">
+    <section aria-label={`Bộ lọc đề ${skillName}`} className="mb-6">
       <div className="space-y-4 rounded-xl border-[3px] border-[#111] bg-[#fffdf5] p-4 shadow-[5px_5px_0_#111]">
         <div className="flex flex-col gap-3 md:flex-row">
           <div className="relative flex-1">
@@ -53,8 +54,8 @@ function QuestionTypeFilter({
             />
             <input
               type="search"
-              aria-label="Tìm bài Reading"
-              placeholder="Tìm đề hoặc bài đọc..."
+              aria-label={`Tìm bài ${skillName}`}
+              placeholder={`Tìm đề hoặc ${partLabel}...`}
               value={search}
               onChange={(event) => onSearchChange(event.target.value)}
               className="w-full rounded-lg border-2 border-[#111] bg-white py-2.5 pl-11 pr-4 text-sm font-bold text-slate-700 outline-none transition placeholder:font-semibold placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-[#ffc926] focus-visible:ring-offset-2"
@@ -75,7 +76,7 @@ function QuestionTypeFilter({
           <TypePill active={selectedTypes.length === 0} onClick={() => onTypesChange([])}>
             Tất cả
           </TypePill>
-          {QUESTION_TYPES.map((type) => (
+          {questionTypes.map((type) => (
             <TypePill
               key={type}
               active={selectedTypes.includes(type)}

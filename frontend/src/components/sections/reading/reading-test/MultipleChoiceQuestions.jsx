@@ -85,9 +85,8 @@ const MultipleChoiceQuestions = ({
                     const { prompt, options } = getParts(q);
                     const reviewEntry = reviewData[q.id];
 
-                    const multiple = /\b(?:choose|select|which)\s+two\b/i.test(
-                        q.questionText || ''
-                    );
+                    const required = q.requiredAnswers ?? 1;
+                    const multiple = required > 1;
 
                     const getOptionText = (key) =>
                         options.find(opt => opt.optionKey === key)?.optionText ?? key;
@@ -108,26 +107,16 @@ const MultipleChoiceQuestions = ({
 
                         const next = selectedValues.includes(value)
                             ? selectedValues.filter(x => x !== value)
-                            : selectedValues.length < 2
+                            : selectedValues.length < required
                                 ? [...selectedValues, value]
                                 : selectedValues;
 
                         onAnswerChange(q.id, next);
                     };
 
-                    // Xác định đáp án đúng: ưu tiên opt.isCorrect, fallback q.correctAnswer / reviewEntry.correctAnswer
-                    const rawCorrect = q.correctAnswer ?? reviewEntry?.correctAnswer ?? "";
-                    const correctList = Array.isArray(rawCorrect)
-                        ? rawCorrect.map(normalize)
-                        : typeof rawCorrect === "string" && rawCorrect.trim() !== ""
-                            ? rawCorrect.split(/[,;]/).map(normalize).filter(Boolean)
-                            : [];
-
-                    const explanation =
-                        q.explanation ??
-                        reviewEntry?.explanation ??
-                        reviewEntry?.Explanation ??
-                        "";
+                    // Đề không kèm đáp án, khi xem lại thì lấy từ lượt làm bài: mỗi đáp án đúng một dòng.
+                    const correctList = String(reviewEntry?.correctAnswer ?? "").split("\n").map(normalize).filter(Boolean);
+                    const explanation = reviewEntry?.explanation ?? "";
 
                     return (
                         <div
@@ -151,7 +140,7 @@ const MultipleChoiceQuestions = ({
 
                                     {multiple && (
                                         <p className="mt-1 text-[13px] font-semibold">
-                                            Choose TWO answers (A–E).
+                                            Chọn {required} đáp án, mỗi đáp án đúng được 1 điểm.
                                         </p>
                                     )}
                                 </div>
@@ -168,12 +157,7 @@ const MultipleChoiceQuestions = ({
                                         normalize(v).toUpperCase() === key.toUpperCase()
                                     );
 
-                                    const isCorrectOpt =
-                                        opt.isCorrect === true ||
-                                        correctList.some(c =>
-                                            c.toUpperCase() === key.toUpperCase() ||
-                                            c.toLowerCase() === optText.toLowerCase()
-                                        );
+                                    const isCorrectOpt = correctList.some(c => c.toLowerCase() === optText.toLowerCase());
 
                                     const reviewCorrect = reviewMode && isCorrectOpt;
                                     const reviewWrong = reviewMode && checked && !isCorrectOpt;

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using EnglishLearning.BLL.Services;
 using EnglishLearning.DAL.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -150,12 +151,46 @@ public sealed class AttemptHistoryController(AppDbContext db) : ControllerBase
                     StartedAt = a.StartedAt, CompletedAt = a.CompletedAt!.Value, Band = a.OverallScore
                 }).ToListAsync(cancellationToken));
 
+        await AddPoints(items, cancellationToken);
+
         foreach (var item in items)
         {
             item.StartedAt = DateTime.SpecifyKind(item.StartedAt, DateTimeKind.Utc);
             item.CompletedAt = DateTime.SpecifyKind(item.CompletedAt, DateTimeKind.Utc);
         }
         return items.OrderByDescending(a => a.CompletedAt).ThenByDescending(a => a.AttemptId).ToList();
+    }
+
+    // Câu "Which TWO" được tính 2 điểm, cần điểm từng câu để thống kê khớp với tổng điểm.
+    private async Task AddPoints(List<HistoryAttempt> items, CancellationToken cancellationToken)
+    {
+        List<int> QuestionIds(string skill) => items.Where(i => i.Skill == skill)
+            .SelectMany(i => i.Questions).Select(q => q.QuestionId).Distinct().ToList();
+
+        var readingIds = QuestionIds("reading");
+        var listeningIds = QuestionIds("listening");
+        var reading = readingIds.Count == 0 ? [] : await db.ReadingQuestions.AsNoTracking()
+            .Where(q => readingIds.Contains(q.Id))
+            .Include(q => q.ReadingQuestionOptions).Include(q => q.FillinBlanksAnswers)
+            .ToDictionaryAsync(q => q.Id, cancellationToken);
+        var listening = listeningIds.Count == 0 ? [] : await db.ListeningQuestions.AsNoTracking()
+            .Where(q => listeningIds.Contains(q.Id))
+            .Include(q => q.ListeningQuestionOptions).Include(q => q.FillinBlanksAnswers)
+            .ToDictionaryAsync(q => q.Id, cancellationToken);
+
+        foreach (var item in items.Where(i => i.Skill is "reading" or "listening"))
+        {
+            var scores = ExamGrader.ScoreSaved(item.TotalQuestions, item.Questions.Select(q => (
+                item.Skill == "reading"
+                    ? ExamGrader.Grade(reading[q.QuestionId], q.UserAnswer)
+                    : ExamGrader.Grade(listening[q.QuestionId], q.UserAnswer),
+                q.IsCorrect)).ToList());
+            for (var i = 0; i < scores.Count; i++)
+            {
+                item.Questions[i].Points = scores[i].Points;
+                item.Questions[i].MaxPoints = scores[i].MaxPoints;
+            }
+        }
     }
 
     private bool TryGetUserId(out int userId) =>
@@ -187,6 +222,8 @@ public sealed class AttemptHistoryController(AppDbContext db) : ControllerBase
         public string Type { get; set; } = "";
         public string? UserAnswer { get; set; }
         public bool IsCorrect { get; set; }
+        public int Points { get; set; }
+        public int MaxPoints { get; set; } = 1;
         public string? Text { get; set; }
         public string? Explanation { get; set; }
         public List<string> CorrectAnswers { get; set; } = [];

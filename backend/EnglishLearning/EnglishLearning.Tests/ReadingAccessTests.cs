@@ -84,12 +84,22 @@ public sealed class ReadingAccessTests : IAsyncLifetime
     [InlineData("/api/reading-tests", "/api/reading-tests/1")]
     [InlineData("/api/reading-tests/1/reading-exercises", "/api/reading-tests/1/reading-exercises/1")]
     [InlineData("/api/reading-exercises/1/reading-questions", "/api/reading-exercises/1/reading-questions/1")]
-    [InlineData("/api/reading-questions/1/reading-question-options", "/api/reading-questions/1/reading-question-options/1")]
-    [InlineData("/api/reading-questions/1/reading-fill-blank", "/api/reading-questions/1/reading-fill-blank/1")]
     public async Task Content_LearnerCanReadButOnlyAdminCanWrite(string collection, string item)
     {
         Assert.Equal(HttpStatusCode.OK, await Send("GET", collection, 1));
         foreach (var (method, url) in new[] { ("POST", collection), ("PUT", item), ("DELETE", item) })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, await Send(method, url, 1));
+            Assert.NotEqual(HttpStatusCode.Forbidden, await Send(method, url, 9, "ADMIN"));
+        }
+    }
+
+    [Theory]
+    [InlineData("/api/reading-questions/1/reading-question-options", "/api/reading-questions/1/reading-question-options/1")]
+    [InlineData("/api/reading-questions/1/reading-fill-blank", "/api/reading-questions/1/reading-fill-blank/1")]
+    public async Task AnswerKeys_AreAdminOnly(string collection, string item)
+    {
+        foreach (var (method, url) in new[] { ("GET", collection), ("GET", item), ("POST", collection), ("PUT", item), ("DELETE", item) })
         {
             Assert.Equal(HttpStatusCode.Forbidden, await Send(method, url, 1));
             Assert.NotEqual(HttpStatusCode.Forbidden, await Send(method, url, 9, "ADMIN"));

@@ -45,7 +45,7 @@ function TopicDropdown({ topics, selected, onToggle, onClear }) {
         ref={triggerRef}
         type="button"
         aria-expanded={open}
-        aria-controls="reading-topic-menu"
+        aria-controls="exam-topic-menu"
         onClick={() => setOpen((previous) => !previous)}
         className={`flex w-full items-center justify-between gap-2 rounded-lg border-2 border-[#111] px-4 py-2.5 text-sm font-bold text-[#111] outline-none transition focus-visible:ring-2 focus-visible:ring-[#ffc926] focus-visible:ring-offset-2 ${
           selected.length > 0 ? 'bg-[#ffc926]' : 'bg-white hover:bg-[#fff8df]'
@@ -61,7 +61,7 @@ function TopicDropdown({ topics, selected, onToggle, onClear }) {
 
       {open && (
         <div
-          id="reading-topic-menu"
+          id="exam-topic-menu"
           role="group"
           aria-label="Chủ đề"
           className="absolute right-0 top-full z-30 mt-2 w-full overflow-hidden rounded-lg border-2 border-[#111] bg-white shadow-[4px_4px_0_#111] md:w-80"

@@ -45,6 +45,12 @@ const ReviewQuestionList = ({ answers }) => {
                 </div>
             </div>
 
+            {answers.some(({ maxPoints }) => maxPoints > 1) && (
+                <p className="mb-4 text-sm font-semibold text-slate-600">
+                    Câu chọn nhiều đáp án được tính mỗi đáp án đúng là một câu, như bài thi thật.
+                </p>
+            )}
+
             <div className="space-y-4">
                 {shown.map(({ question, status }) => (
                     <ReviewQuestionCard key={question.id} question={question} status={status} />

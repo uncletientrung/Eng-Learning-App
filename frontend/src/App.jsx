@@ -23,7 +23,7 @@ import ReadingResultRedirect from "./pages/Reading/ReadingResultRedirect.jsx";
 import ReviewPage from "./pages/Reading/ReviewPage.jsx";
 import RequireAuth from './components/layout/RequireAuth';
 import RequireSubscription from './components/layout/RequireSubscription';
-import ListeningResultPage from "./components/sections/listening/Result/ListeningResultPage.jsx";
+import ListeningResultPage from "./pages/Listening/ListeningResultPage.jsx";
 import ListeningExamPage from "./pages/Listening/ListeningExamPage.jsx";
 import RequireAdmin from "./components/layout/RequireAdmin";
 import QuickNavigation from "./components/layout/QuickNavigation";

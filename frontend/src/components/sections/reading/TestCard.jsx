@@ -1,4 +1,5 @@
 import { BookOpen, Clock, Play } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 const actionClass = `
@@ -12,9 +13,10 @@ const actionClass = `
   focus-visible:ring-[#ffc926] focus-visible:ring-offset-2
 `;
 
-function TestCard({ testId, title, level, imageUrl, readingExercise = [] }) {
+function TestCard({ skill, partLabel, icon: CoverIcon = BookOpen, testId, title, level, imageUrl, exercises = [] }) {
+  const [coverFailed, setCoverFailed] = useState(false);
   const band = level?.toUpperCase() === 'HARD' ? 'Band 6.0 - 9.0' : 'Band 3.0 - 5.0';
-  const examPath = `/reading/exam/${testId}`;
+  const examPath = `/${skill}/exam/${testId}`;
 
   return (
     <article className="flex flex-col gap-5 rounded-xl border-[3px] border-[#111] bg-white p-4 shadow-[5px_5px_0_#111] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#fffdf5] hover:shadow-[7px_7px_0_#111] lg:flex-row lg:items-center lg:gap-6 lg:p-5">
@@ -26,10 +28,16 @@ function TestCard({ testId, title, level, imageUrl, readingExercise = [] }) {
           aria-hidden="true"
           className="flex h-32 w-[92px] shrink-0 items-center justify-center overflow-hidden rounded-md border-2 border-[#111] bg-[#ffd6e0] shadow-[3px_3px_0_#111]"
         >
-          {imageUrl ? (
-            <img src={imageUrl} alt="" decoding="async" className="h-full w-full object-cover" />
+          {imageUrl && !coverFailed ? (
+            <img
+              src={imageUrl}
+              alt=""
+              decoding="async"
+              onError={() => setCoverFailed(true)}
+              className="h-full w-full object-cover"
+            />
           ) : (
-            <BookOpen size={30} className="text-[#111]" />
+            <CoverIcon size={30} className="text-[#111]" />
           )}
         </Link>
 
@@ -43,17 +51,17 @@ function TestCard({ testId, title, level, imageUrl, readingExercise = [] }) {
             </Link>
           </h3>
           <p className="mt-1.5 text-[13px] font-semibold text-slate-600">
-            {readingExercise.length} bài đọc · Giao diện chuẩn thi thật
+            {exercises.length} {partLabel} · Giao diện chuẩn thi thật
           </p>
         </div>
       </div>
 
-      {/* Danh sách bài đọc */}
+      {/* Danh sách phần */}
       <ol className="min-w-0 space-y-3 border-t-2 border-[#111] pt-4 lg:flex-1 lg:border-l-2 lg:border-t-0 lg:py-1 lg:pl-6">
-        {readingExercise.map((exercise) => (
+        {exercises.map((exercise) => (
           <li key={exercise.id} className="flex items-start gap-3">
             <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md border-2 border-[#111] bg-[#ffc926] px-1 text-xs font-black text-[#111]">
-              {exercise.passage}
+              {exercise.part}
             </span>
             <div className="min-w-0">
               <p className="text-sm font-bold leading-snug text-[#111]">{exercise.title}</p>

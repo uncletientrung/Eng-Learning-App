@@ -3,6 +3,7 @@
 const MultipleChoiceGroup = ({
                                  title,
                                  instructions,
+                                 heading,
                                  questions = [],
                                  maxSelect,
                                  answers = {},
@@ -24,8 +25,7 @@ const MultipleChoiceGroup = ({
             text: o.optionText ?? o.text ?? "",
             isCorrect: o.isCorrect === true,
         })),
-        limit: Math.max(1, Number(q.maxSelect ?? maxSelect ??
-            (q.listeningQuestionOptions ?? []).filter(o => o.isCorrect === true).length) || 1)
+        limit: Math.max(1, Number(q.requiredAnswers ?? maxSelect) || 1)
     }));
 
     const getAnswer = (qid) => {
@@ -55,6 +55,7 @@ const MultipleChoiceGroup = ({
 
     return (
         <section className="space-y-3">
+            {heading}
             {title && (
                 <h4 className="font-bold text-[#1a1a12] leading-tight">
                     {title}
@@ -67,7 +68,7 @@ const MultipleChoiceGroup = ({
                 </p>
             )}
 
-            <div className="space-y-6">
+            <div className={reviewMode ? "space-y-6" : "space-y-4"}>
                 {normalizedQuestions.map((q) => {
                     const current = getAnswer(q.id);
 
@@ -78,7 +79,14 @@ const MultipleChoiceGroup = ({
                 <span className="inline-flex items-center justify-center border-[2.5px] border-[#1a1a12] min-w-[26px] h-[26px] text-[#1a1a12] whitespace-nowrap select-none bg-white rounded-[7px] shrink-0 px-[5px] text-[13px] font-bold leading-none">
                   {q.qNumbers || q.id}
                 </span>
-                                <span>{q.text}</span>
+                                <span>
+                                    {q.text}
+                                    {q.limit > 1 && (
+                                        <span className="mt-1 block text-[0.85em] font-semibold text-[#1a1a12]/70">
+                                            Chọn {q.limit} đáp án, mỗi đáp án đúng được 1 điểm.
+                                        </span>
+                                    )}
+                                </span>
                             </p>
 
                             {/* Danh sách đáp án */}

@@ -115,6 +115,7 @@ public class ListeningQuestionService : IListeningQuestionService
             QuestionText = question.QuestionText,
             Explanation = question.Explanation,
             Script = question.Script,
+            RequiredAnswers = Math.Max(1, question.ListeningQuestionOptions.Count(o => o.IsCorrect)),
             ListeningQuestionOptions = question.ListeningQuestionOptions.Select(a => new ListeningQuestionOptionDTO
             {
                 Id = a.Id,

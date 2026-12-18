@@ -1,3 +1,4 @@
+import { EXAM_SPACING, EXAM_ZOOM } from '../../../../utils/examTests.js';
 import Toast from "../../../ui/Toast";
 import { useEffect, useRef, useState} from 'react';
 import ReadingPanel from "./ReadingPanel.jsx";
@@ -9,7 +10,6 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import EmptyAnswerDialog from "./EmptyAnswerDialog.jsx";
 import TimeUpDialog from "./TimeUpDialog.jsx";
 import ResetDraftDialog from "../ResetDraftDialog.jsx";
-import {calculateReadingBand, gradeReading} from "../../../../utils/readingGrader.js";
 import ExamHeader from "./ExamHeader.jsx";
 import { getAccessToken } from "../../../../services/authApi";
 import { API_BASE_URL } from "../../../../constant/apiConfig";
@@ -117,20 +117,19 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart, 
         setSubmitting(true);
         setSubmitError("");
         try {
-            const questionsToGrade =
+            const questionsToSubmit =
                 part == null
                     ? dataquestion
                     : dataquestion.filter(
                         q => String(q.exerciseId) === String(activeExercise?.id)
                     );
 
-            const result = gradeReading(questionsToGrade, answers);
-            const readingAnswers = result.details.map(detail => ({
-                questionId: detail.questionId,
-                userAnswer: Array.isArray(detail.userAnswer)
-                    ? JSON.stringify(detail.userAnswer)
-                    : String(detail.userAnswer ?? ""),
-                isCorrect: detail.isCorrect
+            // Server chấm điểm, trình duyệt chỉ gửi câu trả lời.
+            const readingAnswers = questionsToSubmit.map(q => ({
+                questionId: q.id,
+                userAnswer: Array.isArray(answers[q.id])
+                    ? JSON.stringify(answers[q.id])
+                    : String(answers[q.id] ?? "")
             }));
             const completedAt = new Date();
             const durationSeconds = isExam ? Math.min(elapsed, EXAM_DURATION) : elapsed;
@@ -141,9 +140,6 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart, 
 
             const payload = {
                 testId: ReadingTest.id,
-                score: calculateReadingBand(result.correctCount,result.totalQuestions),
-                totalQuestions: result.totalQuestions,
-                correctAnswersNum: result.correctCount,
                 startedAt: startedAt.toISOString(),
                 completedAt: completedAt.toISOString(),
                 userid: userId,
@@ -433,7 +429,7 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart, 
         <div className="min-h-screen flex flex-col font-sans">
             <main className="flex-1">
                 <div
-                    className="flex flex-col h-screen overflow-hidden text-[#1a1a12] leading-[1.5em] select-none p-3 md:p-6 gap-3 md:gap-4 box-border font-['Space_Grotesk']"
+                    className={`flex flex-col h-screen overflow-hidden text-[#1a1a12] leading-[1.5em] select-none box-border font-['Space_Grotesk'] ${reviewMode ? "p-3 md:p-6 gap-3 md:gap-4" : EXAM_SPACING}`}
                     style={{ backgroundColor: 'rgb(111,149,82)', backgroundImage: 'linear-gradient(rgba(255,255,255,0.18) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.18) 1px,transparent 1px)', backgroundSize: '20px 20px' }}
                 >
 
@@ -467,7 +463,7 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart, 
                     {/* BODY */}
                     <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0 gap-3 md:gap-0">
 
-                        <ReadingPanel exercise={activeExercise}    fontFamily={fontFamily} fontSize={fontSize} />
+                        <ReadingPanel exercise={activeExercise} fontFamily={fontFamily} fontSize={fontSize} zoom={reviewMode ? 1 : EXAM_ZOOM} />
 
                         <div className="hidden md:flex w-[14px] shrink-0 items-center justify-center cursor-col-resize">
                             <div className="w-[6px] rounded-[6px] transition-[height,background] duration-150 bg-[#a8c05f]" style={{ height: '64px' }}>
@@ -478,7 +474,7 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart, 
                             <div className="flex-1 w-full relative overflow-hidden bg-white border-[3px] border-[#1a1a12] rounded-[18px] shadow-[rgba(0,0,0,0.15)_0px_4px_0px]">
                                 <div className="overflow-y-auto min-h-0 absolute top-0 left-0 w-full h-full px-5 md:px-9 py-7" style={{ scrollbarGutter: 'stable', fontFamily: `"${fontFamily}", serif`,
                                     fontSize: `${fontSize}px`}}>
-                                    <div className="relative cursor-note select-text">
+                                    <div className="relative cursor-note select-text" style={{ zoom: reviewMode ? 1 : EXAM_ZOOM }}>
                                         <div className="flex flex-col gap-10 ml-0.5">
                                             {Object.entries(groupedQuestions).map(([type, questions]) => (
                                                 <div key={type}>

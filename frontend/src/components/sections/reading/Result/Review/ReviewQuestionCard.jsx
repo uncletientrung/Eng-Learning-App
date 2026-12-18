@@ -12,7 +12,7 @@ const ExplanationItem = ({ explanation }) => (
         <span className="shrink-0 text-blue-400" aria-hidden="true">–</span>
         <span className="min-w-0">
       {typeof explanation === "string" ? (
-          <span>{explanation}</span>
+          <span className="whitespace-pre-line">{explanation}</span>
       ) : (
           <>
               <strong className="font-bold">{explanation.bold}</strong>
@@ -79,6 +79,11 @@ const ReviewQuestionCard = ({ question, status }) => {
                 <span className="line-clamp-1 min-w-0 flex-1 pt-1.5 font-bold text-[#1e3006] group-open:line-clamp-none sm:text-lg sm:leading-7">
                     {questionText}
                 </span>
+                {question.maxPoints > 1 && (
+                    <span className="mt-1.5 shrink-0 rounded-full bg-white px-3 py-1 text-sm font-black tabular-nums text-[#1e3006]">
+                        Đúng {question.points}/{question.maxPoints}
+                    </span>
+                )}
                 <span
                     aria-hidden="true"
                     className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[#1e3006] shadow-sm transition-colors group-hover/summary:bg-[#1e3006] group-hover/summary:text-white"
@@ -113,6 +118,13 @@ const ReviewQuestionCard = ({ question, status }) => {
                                 {isMultipleChoice ? getChoiceLines(correctAnswer, question) || "—" : blankAnswers || correctAnswer || "—"}
                             </span>
                         </div>
+                    </div>
+                )}
+
+                {question.script && (
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
+                        <span className="mb-1 block text-sm font-bold text-amber-800">Trong bài nghe</span>
+                        <p className="whitespace-pre-line text-[15px] font-medium leading-relaxed text-amber-950">{question.script}</p>
                     </div>
                 )}
 

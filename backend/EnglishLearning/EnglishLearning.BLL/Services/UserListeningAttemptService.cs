@@ -2,6 +2,7 @@ using EnglishLearning.BLL.DTOs;
 using EnglishLearning.BLL.Interfaces;
 using EnglishLearning.DAL.Entities;
 using EnglishLearning.DAL.Interfaces;
+using EnglishLearning.DAL.ReadModels;
 using EnglishLearning.DAL.Repositories;
 
 namespace EnglishLearning.BLL.Services;
@@ -13,6 +14,55 @@ public class UserListeningAttemptService : IUserListeningAttemptService
     public UserListeningAttemptService(IUserListeningAttemptRepository userListeningAttemptRepository)
     {
         _userListeningAttemptRepository = userListeningAttemptRepository;
+    }
+
+    private static UserListeningAnswerReviewDTO ToReviewDTO(UserListeningAnswer a, QuestionScore score) => new()
+    {
+        Id = a.Id,
+        AttemptId = a.AttemptId,
+        QuestionId = a.QuestionId,
+        UserAnswer = a.UserAnswer,
+        IsCorrect = a.IsCorrect,
+        Points = score.Points,
+        MaxPoints = score.MaxPoints,
+        QuestionNumber = a.Question.QuestionNumber,
+        QuestionText = a.Question.QuestionText,
+        QuestionType = a.Question.QuestionType,
+        Explanation = a.Question.Explanation,
+        // Câu "Which TWO..." có nhiều đáp án đúng: mỗi đáp án một dòng.
+        CorrectAnswer = string.Join("\n", a.Question.ListeningQuestionOptions
+            .Where(o => o.IsCorrect)
+            .OrderBy(o => o.OptionKey)
+            .Select(o => o.OptionText)),
+        Script = a.Question.Script,
+        Part = a.Question.Exercise?.Passage ?? "",
+        // Bài làm chỉ lưu chữ cái (A, B...), cần nội dung từng lựa chọn để hiện ở trang kết quả.
+        ListeningQuestionOptions = a.Question.ListeningQuestionOptions
+            .OrderBy(o => o.OptionKey)
+            .Select(o => new ListeningQuestionOptionDTO
+            {
+                Id = o.Id,
+                QuestionId = o.QuestionId,
+                OptionKey = o.OptionKey,
+                OptionText = o.OptionText,
+                IsCorrect = o.IsCorrect
+            }).ToList(),
+        ListeningFillBlankAnswerDtos = a.Question.FillinBlanksAnswers
+            .OrderBy(f => f.BlankNumber)
+            .Select(f => new ListeningFillBlankDTO
+            {
+                Id = f.Id,
+                BlankNumber = f.BlankNumber,
+                CorrectAnswer = f.CorrectAnswer,
+                QuestionId = f.QuestionId
+            }).ToList()
+    };
+
+    private static List<UserListeningAnswerReviewDTO> ToReviewDTOs(UserListeningAttempt attempt)
+    {
+        var scores = ExamGrader.ScoreSaved(attempt.TotalQuestions, attempt.UserListeningAnswers
+            .Select(a => (ExamGrader.Grade(a.Question, a.UserAnswer), a.IsCorrect)).ToList());
+        return attempt.UserListeningAnswers.Select((a, i) => ToReviewDTO(a, scores[i])).ToList();
     }
 
     public async Task<List<UserListeningAttemptDTO>> GetAllAsync()
@@ -29,36 +79,7 @@ public class UserListeningAttemptService : IUserListeningAttemptService
             CompletedAt = e.CompletedAt,
             TotalQuestions = e.TotalQuestions,
             CorrectAnswersNum = e.CorrectAnswersNum,
-            UserListeningAnswers = e.UserListeningAnswers.Select(a =>
-            {
-                var correctOptions = a.Question.ListeningQuestionOptions
-                    .Where(o => o.IsCorrect)
-                    .Select(o => o.OptionText);
-                return new UserListeningAnswerReviewDTO
-                {
-                    Id = a.Id,
-                    AttemptId = a.AttemptId,
-                    QuestionId = a.QuestionId,
-
-                    UserAnswer = a.UserAnswer,
-                    IsCorrect = a.IsCorrect,
-
-                    QuestionNumber = a.Question.QuestionNumber,
-                    QuestionText = a.Question.QuestionText,
-                    QuestionType = a.Question.QuestionType,
-                    Explanation = a.Question.Explanation,
-                    CorrectAnswer = string.Join(", ", correctOptions),
-                    Script = a.Question.Script,
-                    Part = a.Question.Exercise.Passage,
-                    ListeningFillBlankAnswerDtos = a.Question.FillinBlanksAnswers.Select(f => new ListeningFillBlankDTO
-                    {
-                        Id = f.Id,
-                        BlankNumber = f.BlankNumber,
-                        CorrectAnswer = f.CorrectAnswer,
-                        QuestionId = f.QuestionId
-                    }).ToList()
-                };
-            }).ToList()
+            UserListeningAnswers = ToReviewDTOs(e)
 
         }).ToList();
     }
@@ -76,43 +97,14 @@ public class UserListeningAttemptService : IUserListeningAttemptService
             CompletedAt = e.CompletedAt,
             TotalQuestions = e.TotalQuestions,
             CorrectAnswersNum = e.CorrectAnswersNum,
-            UserListeningAnswers = e.UserListeningAnswers.Select(a =>
-            {
-                var correctOptions = a.Question.ListeningQuestionOptions
-                    .Where(o => o.IsCorrect)
-                    .Select(o => o.OptionText);
-               
-                return new UserListeningAnswerReviewDTO
-                {
-                    Id = a.Id,
-                    AttemptId = a.AttemptId,
-                    QuestionId = a.QuestionId,
-
-                    UserAnswer = a.UserAnswer,
-                    IsCorrect = a.IsCorrect,
-
-                    QuestionNumber = a.Question.QuestionNumber,
-                    QuestionText = a.Question.QuestionText,
-                    QuestionType = a.Question.QuestionType,
-                    Explanation = a.Question.Explanation,
-                    CorrectAnswer = string.Join(", ", correctOptions),
-                    Script = a.Question.Script,
-                    Part = a.Question.Exercise.Passage,
-                    ListeningFillBlankAnswerDtos = a.Question.FillinBlanksAnswers.Select(f => new ListeningFillBlankDTO
-                    {
-                        Id = f.Id,
-                        BlankNumber = f.BlankNumber,
-                        CorrectAnswer = f.CorrectAnswer,
-                        QuestionId = f.QuestionId
-                    }).ToList()
-                };
-            }).ToList()
+            UserListeningAnswers = ToReviewDTOs(e)
 
         }).ToList();
     }
-    public async Task<UserListeningAttemptDTO> GetByIdAsync(int id)
+    public async Task<UserListeningAttemptDTO?> GetByIdAsync(int id)
     {
         var result = await _userListeningAttemptRepository.GetByIdAsync(id);
+        if (result == null) return null;
         return new UserListeningAttemptDTO
         {
             Id = result.Id,
@@ -123,61 +115,56 @@ public class UserListeningAttemptService : IUserListeningAttemptService
             CompletedAt = result.CompletedAt,
             TotalQuestions = result.TotalQuestions,
             CorrectAnswersNum = result.CorrectAnswersNum,
-            UserListeningAnswers = result.UserListeningAnswers.Select(a =>
-            {
-                var correctOptions = a.Question.ListeningQuestionOptions
-                    .Where(o => o.IsCorrect)
-                    .Select(o => o.OptionText);
-                return new UserListeningAnswerReviewDTO
+            UserListeningAnswers = ToReviewDTOs(result),
+            Transcripts = result.UserListeningAnswers
+                .Select(a => a.Question.Exercise)
+                .Where(e => e != null)
+                .DistinctBy(e => e.Id)
+                .Select(e => new ListeningTranscriptDTO
                 {
-                    Id = a.Id,
-                    AttemptId = a.AttemptId,
-                    QuestionId = a.QuestionId,
-
-                    UserAnswer = a.UserAnswer,
-                    IsCorrect = a.IsCorrect,
-
-                    QuestionNumber = a.Question.QuestionNumber,
-                    QuestionText = a.Question.QuestionText,
-                    QuestionType = a.Question.QuestionType,
-                    Explanation = a.Question.Explanation,
-                    CorrectAnswer = string.Join(", ", correctOptions),  
-                    Script = a.Question.Script,
-                    Part = a.Question.Exercise.Passage,
-                    ListeningFillBlankAnswerDtos = a.Question.FillinBlanksAnswers.Select(f => new ListeningFillBlankDTO
-                    {
-                    Id = f.Id,
-                    BlankNumber = f.BlankNumber,
-                    CorrectAnswer = f.CorrectAnswer,
-                    QuestionId = f.QuestionId
-                 }).ToList()
-                };
-            }).ToList()
+                    ExerciseId = e.Id,
+                    Part = e.Passage,
+                    Title = e.Title,
+                    Transcript = e.Transcript
+                }).ToList()
         };
     }
 
 
         public async Task<UserListeningAttemptDTO> AddAsync(UserListeningAttemptDTO dto)
         {
+            // Không dùng điểm người dùng gửi lên. Chấm mọi câu của những phần có trong bài nộp,
+            // câu không gửi thì tính là bỏ trống.
+            var questions = await _userListeningAttemptRepository.GetQuestionsAsync(dto.TestId);
+            var submitted = dto.UserListeningAnswers
+                .GroupBy(a => a.QuestionId)
+                .ToDictionary(g => g.Key, g => g.Last().UserAnswer ?? "");
+            var exerciseIds = questions.Where(q => submitted.ContainsKey(q.Id)).Select(q => q.ExerciseId).ToHashSet();
+            if (exerciseIds.Count == 0) throw new ArgumentException("Bài nộp không có câu hỏi nào thuộc đề này.");
+
+            var graded = questions.Where(q => exerciseIds.Contains(q.ExerciseId)).Select(q =>
+            {
+                var answer = submitted.GetValueOrDefault(q.Id, "");
+                return (Question: q, Answer: answer, Score: ExamGrader.Grade(q, answer));
+            }).ToList();
+            var total = graded.Sum(g => g.Score.MaxPoints);
+            var correct = graded.Sum(g => g.Score.Points);
+
             var result = new UserListeningAttempt
             {
-                Id = dto.Id,
                 UserId = dto.UserId,
                 TestId = dto.TestId,
-                Score = dto.Score,
+                Score = IeltsBand.FromCorrectAnswers(correct, total),
                 StartedAt = dto.StartedAt,
                 CompletedAt = dto.CompletedAt,
-                TotalQuestions = dto.TotalQuestions,
-                CorrectAnswersNum = dto.CorrectAnswersNum,
-                UserListeningAnswers = dto.UserListeningAnswers.Select(a =>
-                    new UserListeningAnswer
-                    {
-                        QuestionId = a.QuestionId,
-                        UserAnswer = a.UserAnswer,
-                        IsCorrect = a.IsCorrect,
-                    }
-                ).ToList()
-
+                TotalQuestions = (byte)Math.Min(total, byte.MaxValue),
+                CorrectAnswersNum = (byte)Math.Min(correct, byte.MaxValue),
+                UserListeningAnswers = graded.Select(g => new UserListeningAnswer
+                {
+                    QuestionId = g.Question.Id,
+                    UserAnswer = g.Answer,
+                    IsCorrect = g.Score.IsCorrect,
+                }).ToList()
             };
             var test = await _userListeningAttemptRepository.AddAsync(result);
             return new UserListeningAttemptDTO
@@ -195,9 +182,10 @@ public class UserListeningAttemptService : IUserListeningAttemptService
             
         }
 
-        public async Task<UserListeningAttemptDTO> DeleteAsync(int id)
+        public async Task<UserListeningAttemptDTO?> DeleteAsync(int id)
         {
             var result = await _userListeningAttemptRepository.DeleteAsync(id);
+            if (result == null) return null;
             return new UserListeningAttemptDTO
             {
                 Id = result.Id,

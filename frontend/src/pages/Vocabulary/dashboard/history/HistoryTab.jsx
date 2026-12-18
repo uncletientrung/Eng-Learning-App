@@ -22,8 +22,8 @@ const typeNames = {
 };
 const typeLabel = (type) => typeNames[type] || type || 'Chưa phân loại';
 const percent = (correct, total) => total > 0 ? Math.round(correct / total * 100) : 0;
-const readingReviewUrl = (attempt, questionId) =>
-  `/reading/exam/${attempt.exerciseId}?mode=review&attemptId=${attempt.attemptId}${questionId ? `&question=${questionId}` : ''}`;
+const examReviewUrl = (attempt, questionId) =>
+  `/${attempt.skill}/exam/${attempt.exerciseId}?mode=review&attemptId=${attempt.attemptId}${questionId ? `&question=${questionId}` : ''}`;
 const isObjective = (skill) => skill === 'reading' || skill === 'listening';
 const dateLabel = (date) => new Intl.DateTimeFormat('vi-VN', {
   timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric',
@@ -46,12 +46,11 @@ function hasAnswer(value) {
 }
 
 const status = (question) => !hasAnswer(question.userAnswer) ? 'skipped' : question.isCorrect ? 'correct' : 'wrong';
+// Câu chọn nhiều đáp án được tính mỗi đáp án đúng là một câu.
+const maxPoints = (question) => question.maxPoints ?? 1;
+const points = (question) => question.points ?? (question.isCorrect ? 1 : 0);
+const countPoints = (questions) => questions.reduce((sum, question) => sum + maxPoints(question), 0);
 const statusLabel = { correct: 'Đúng', wrong: 'Sai', skipped: 'Bỏ qua' };
-const answerLabel = (value) => {
-  if (!hasAnswer(value)) return 'Bỏ qua';
-  const answer = parseAnswer(value);
-  return Array.isArray(answer) ? answer.map((item) => item || '—').join(' · ') : String(answer);
-};
 
 function useHistoryRequest(path) {
   const [state, setState] = useState({ data: null, loading: true, error: '' });
@@ -84,10 +83,11 @@ function groupQuestions(questions, byExercise = false) {
   const groups = new Map();
   for (const question of questions || []) {
     const key = `${byExercise ? question.exerciseId : ''}:${question.type}`;
-    if (!groups.has(key)) groups.set(key, { key, type: question.type, questions: [], correct: 0 });
+    if (!groups.has(key)) groups.set(key, { key, type: question.type, questions: [], correct: 0, total: 0 });
     const group = groups.get(key);
     group.questions.push(question);
-    if (status(question) === 'correct') group.correct++;
+    group.total += maxPoints(question);
+    group.correct += points(question);
   }
   return [...groups.values()];
 }
@@ -99,14 +99,15 @@ function summarize(attempts, skill, days) {
   for (const attempt of attempts) {
     if (attempt.skill !== skill || Date.parse(attempt.completedAt) < cutoff) continue;
     const questions = attempt.questions || [];
-    if (!questions.length || questions.length !== attempt.totalQuestions) { missing++; continue; }
+    if (!questions.length || countPoints(questions) !== attempt.totalQuestions) { missing++; continue; }
     if (!questions.some((q) => hasAnswer(q.userAnswer))) { blank++; continue; }
     included++;
     for (const q of questions) {
       if (!rows.has(q.type)) rows.set(q.type, { type: q.type, total: 0, correct: 0, wrong: 0, skipped: 0, mistakes: [] });
       const row = rows.get(q.type);
-      row.total++;
-      row[status(q)]++;
+      row.total += maxPoints(q);
+      row.correct += points(q);
+      row[status(q) === 'skipped' ? 'skipped' : 'wrong'] += maxPoints(q) - points(q);
       if (status(q) === 'wrong') row.mistakes.push({ attempt, question: q });
     }
   }
@@ -121,7 +122,7 @@ function SkillIcon({ skill, badge = false }) {
 
 function TypeChips({ questions }) {
   return <div className="h-chips">{groupQuestions(questions).map((group) =>
-    <span key={group.key}>{typeLabel(group.type)} <b>{group.correct}/{group.questions.length}</b></span>
+    <span key={group.key}>{typeLabel(group.type)} <b>{group.correct}/{group.total}</b></span>
   )}</div>;
 }
 
@@ -194,14 +195,12 @@ function feedbackSummary(value) {
   return entries.length ? Object.fromEntries(entries) : value;
 }
 
-function AttemptDialog({ attempt, questionId, dark, onClose }) {
+function AttemptDialog({ attempt, dark, onClose }) {
   const location = useLocation();
   const navigate = useNavigate();
   const returnState = { returnTo: location.pathname + location.search };
-  const isReading = attempt.skill === 'reading';
   const dialogRef = useRef(null);
   const request = useHistoryRequest(`/${attempt.skill}/${attempt.attemptId}`);
-  const [review, setReview] = useState(Boolean(questionId));
   const detail = request.data;
   const feedback = parseAnswer(detail?.feedback);
   const objective = isObjective(attempt.skill);
@@ -212,14 +211,7 @@ function AttemptDialog({ attempt, questionId, dark, onClose }) {
       ? `/speaking/${speakingPart}/${attempt.exerciseId}?attemptId=${attempt.attemptId}&history=1`
       : null;
   const groups = groupQuestions(detail?.questions);
-  const openQuestion = (id) => {
-    if (isReading) {
-      navigate(readingReviewUrl(attempt, id), { state: returnState });
-      return;
-    }
-    setReview(true);
-    requestAnimationFrame(() => document.getElementById(`history-question-${id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
-  };
+  const openQuestion = (id) => navigate(examReviewUrl(attempt, id), { state: returnState });
   useEffect(() => {
     const dialog = dialogRef.current;
     const previousFocus = document.activeElement;
@@ -228,9 +220,6 @@ function AttemptDialog({ attempt, questionId, dark, onClose }) {
     document.body.style.overflow = 'hidden';
     return () => { dialog.close(); document.body.style.overflow = overflow; previousFocus?.focus(); };
   }, []);
-  useEffect(() => {
-    if (detail && questionId) document.getElementById(`history-question-${questionId}`)?.scrollIntoView({ block: 'center' });
-  }, [detail, questionId]);
   return createPortal(<dialog ref={dialogRef} className={`h-dialog ${dark ? 'is-dark' : ''}`} style={{ '--skill': skills[attempt.skill].color }} aria-labelledby="history-dialog-title" onCancel={onClose} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <div className="h-dialog-inner"><header className="h-dialog-header"><div className="h-dialog-kind"><SkillIcon skill={attempt.skill} badge /><span>{skills[attempt.skill].label}</span></div><button type="button" className="h-close" onClick={onClose} aria-label="Đóng chi tiết" autoFocus><X size={20} /></button><h2 id="history-dialog-title">{attempt.title}</h2><p>{dateLabel(attempt.completedAt)}</p></header>
       <div className="h-dialog-body"><div className="h-metrics">{objective ? <><div><strong className="h-colored">{attempt.correctAnswers}/{attempt.totalQuestions}</strong><span>Câu đúng</span></div><div><strong>{percent(attempt.correctAnswers, attempt.totalQuestions)}%</strong><span>Tỉ lệ đúng</span></div><div><strong>{duration(attempt)}</strong><span>Phút làm bài</span></div></> : <div><strong className="h-colored">{attempt.band ?? '—'}</strong><span>{attempt.band == null ? 'Chưa có điểm' : 'Estimated band'}</span></div>}</div>
@@ -238,22 +227,18 @@ function AttemptDialog({ attempt, questionId, dark, onClose }) {
         {detail && <>
           {objective ? detail.questions.length === 0 ? <p className="h-note">Lượt làm này chỉ có điểm tổng. Chưa có câu trả lời chi tiết để xác định câu đúng, sai hoặc bỏ qua.</p> : <>
             <h3 className="h-section-label">Theo dạng câu hỏi</h3>
-            {detail.questions.length !== detail.totalQuestions && <p className="h-note">Chỉ có dữ liệu chi tiết cho {detail.questions.length}/{detail.totalQuestions} câu.</p>}
-            <div className="h-question-groups">{groups.map((group) => <section key={group.key}><h4>{typeLabel(group.type)}<b>{group.correct}/{group.questions.length}</b></h4><div className="h-question-grid">{group.questions.map((q) => <button type="button" key={q.questionId} className={`h-question ${status(q)}`} title={`Câu ${q.number}: ${statusLabel[status(q)]}`} onClick={() => openQuestion(q.questionId)}>{q.number}</button>)}</div></section>)}</div>
+            {countPoints(detail.questions) !== detail.totalQuestions && <p className="h-note">Chỉ có dữ liệu chi tiết cho {countPoints(detail.questions)}/{detail.totalQuestions} câu.</p>}
+            <div className="h-question-groups">{groups.map((group) => <section key={group.key}><h4>{typeLabel(group.type)}<b>{group.correct}/{group.total}</b></h4><div className="h-question-grid">{group.questions.map((q) => <button type="button" key={q.questionId} className={`h-question ${status(q)}`} title={`Câu ${q.number}: ${statusLabel[status(q)]}`} onClick={() => openQuestion(q.questionId)}>{q.number}</button>)}</div></section>)}</div>
             <div className="h-legend">{Object.entries(statusLabel).map(([key, label]) => <span className={key} key={key}>{label}</span>)}</div>
           </> : null}
           {reviewUrl && <Link className="h-primary" to={reviewUrl} state={returnState}><BookOpenCheck size={18} />Xem kết quả bài làm<ArrowRight size={16} /></Link>}
           <div className="h-actions">
-          {isReading && detail.questions.length > 0 && <Link className="h-primary" to={readingReviewUrl(attempt)} state={returnState}><BookOpenCheck size={18} />Xem bài giải chi tiết<ArrowRight size={16} /></Link>}
-          {objective && !isReading && detail.questions.length > 0 && <button type="button" className="h-primary" aria-expanded={review} onClick={() => setReview(!review)}><BookOpenCheck size={18} />{review ? 'Thu gọn chi tiết' : 'Xem bài giải chi tiết'}<ChevronDown size={16} /></button>}
+          {objective && detail.questions.length > 0 && <Link className="h-primary" to={examReviewUrl(attempt)} state={returnState}><BookOpenCheck size={18} />Xem bài giải chi tiết<ArrowRight size={16} /></Link>}
           <Link className="h-secondary" to={`/${attempt.skill}`}>Luyện thêm bài khác <ArrowRight size={16} /></Link>
           </div>
           {!objective && detail.prompt && <details className="h-prompt"><summary>Đề bài <ChevronDown size={16} /></summary><p>{plainText(detail.prompt)}</p></details>}
           {!objective && detail.response != null && <section><h3 className="h-section-label">Bài làm của bạn</h3><div className="h-response">{detail.response || 'Bài làm để trống.'}</div></section>}
-          {!objective && <section><h3 className="h-section-label">Nhận xét của AI</h3>{detail.feedback ? <div className="h-feedback"><FeedbackValue value={review ? feedback : feedbackSummary(feedback)} /></div> : <p className="h-muted">Chưa có nhận xét được lưu cho lượt làm này.</p>}</section>}
-          {review && objective && <section className="h-solutions" aria-label="Chi tiết kết quả">
-            {detail.questions.map((q) => <article id={`history-question-${q.questionId}`} key={q.questionId} className={`h-solution ${status(q)}`}><h4>Câu {q.number} · {typeLabel(q.type)}<span>{statusLabel[status(q)]}</span></h4><p>{plainText(q.text)}</p><p><b>Bạn trả lời:</b> {answerLabel(q.userAnswer)}</p>{q.correctAnswers.length > 0 && <p><b>Đáp án:</b> {q.correctAnswers.join(' · ')}</p>}{q.explanation && <p><b>Giải thích:</b> {plainText(q.explanation)}</p>}</article>)}
-          </section>}
+          {!objective && <section><h3 className="h-section-label">Nhận xét của AI</h3>{detail.feedback ? <div className="h-feedback"><FeedbackValue value={feedbackSummary(feedback)} /></div> : <p className="h-muted">Chưa có nhận xét được lưu cho lượt làm này.</p>}</section>}
         </>}
       </div></div>
   </dialog>, document.body);
@@ -285,11 +270,11 @@ export default function HistoryTab({ dark }) {
     listRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
   const onOpen = (attempt, questionId = null) => {
-    if (questionId && attempt.skill === 'reading') {
-      navigate(readingReviewUrl(attempt, questionId), { state: { returnTo: location.pathname + location.search } });
+    if (questionId && isObjective(attempt.skill)) {
+      navigate(examReviewUrl(attempt, questionId), { state: { returnTo: location.pathname + location.search } });
       return;
     }
-    setSelected({ attempt, questionId });
+    setSelected(attempt);
   };
   return <div className="history-page">
     <header className="h-hero"><div className="h-decoration" aria-hidden="true" /><h1>Lịch sử làm đề.</h1><p>Toàn bộ bài làm của bạn theo từng kỹ năng</p>
@@ -311,6 +296,6 @@ export default function HistoryTab({ dark }) {
         </nav>
       </> : <div className="h-empty h-surface"><BookOpenCheck size={55} aria-hidden="true" /><h2>Chưa có lịch sử làm bài</h2><p>Hoàn thành một bài thi để lưu kết quả tại đây</p><Link to={skill === 'all' ? '/reading' : `/${skill}`}>Bắt đầu luyện tập <ArrowRight size={16} /></Link></div>}
     </>}
-    {selected && <AttemptDialog key={`${selected.attempt.skill}:${selected.attempt.attemptId}`} {...selected} dark={dark} onClose={() => setSelected(null)} />}
+    {selected && <AttemptDialog key={`${selected.skill}:${selected.attemptId}`} attempt={selected} dark={dark} onClose={() => setSelected(null)} />}
   </div>;
 }

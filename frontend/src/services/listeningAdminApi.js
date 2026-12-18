@@ -645,7 +645,7 @@ export const submitTest = async (userId,Payload) =>{
     )
 
     if (!response.ok) {
-        throw new Error("Không thể lưu kết quả Reading");
+        throw await responseError(response, "Không thể lưu kết quả Listening");
     }
     return await response.json();
 }

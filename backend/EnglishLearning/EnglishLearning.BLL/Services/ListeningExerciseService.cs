@@ -39,6 +39,7 @@ public class ListeningExerciseService: IListeningExerciseService
                 QuestionText = a.QuestionText,
                 Explanation = a.Explanation,
                 ExerciseId = a.ExerciseId,
+                RequiredAnswers = Math.Max(1, a.ListeningQuestionOptions.Count(o => o.IsCorrect)),
             }).ToList()
         }).ToList();
     }
@@ -74,6 +75,7 @@ public class ListeningExerciseService: IListeningExerciseService
                     QuestionText = a.QuestionText,
                     Explanation = a.Explanation,
                     ExerciseId = a.ExerciseId,
+                    RequiredAnswers = Math.Max(1, a.ListeningQuestionOptions.Count(o => o.IsCorrect)),
                 }).ToList()
             };
         }

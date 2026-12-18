@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import LinkButton from '../../ui/LinkButton';
 
-function ReadingHeader() {
+function ReadingHeader({ skillName = 'Reading' }) {
   return (
     <header className="mb-2">
       <LinkButton
@@ -18,13 +18,13 @@ function ReadingHeader() {
         className="mb-2 mt-5 text-4xl font-black leading-tight tracking-tight text-[#1e3006] md:text-5xl"
         style={{ fontFamily: '"Segoe UI Black", "Segoe UI", sans-serif' }}
       >
-        IELTS <span className="text-brand-dark">Reading</span>
+        IELTS <span className="text-brand-dark">{skillName}</span>
       </h1>
       <p
         className="mt-2 text-lg font-medium text-slate-500"
         style={{ fontFamily: '"Segoe UI Semibold", "Segoe UI", sans-serif' }}
       >
-        Luyện tập kỹ năng Reading thông qua các bộ đề bám sát thực tế.
+        Luyện tập kỹ năng {skillName} thông qua các bộ đề bám sát thực tế.
       </p>
     </header>
   );

@@ -21,7 +21,7 @@ public class ReadingQuestionController: ControllerBase
     public async Task<IActionResult> GetAll(int exerciseId)
     {
         var result = await readingQuestionService.GetAllAsync(exerciseId);
-        return Ok(result);  
+        return Ok(result.Select(q => q.HideAnswersFor(User)));  
     }
 
     [HttpPost]
@@ -43,7 +43,7 @@ public class ReadingQuestionController: ControllerBase
     public async Task<IActionResult> GetById(int exerciseId, int questionId)
     {
         var result = await readingQuestionService.GetByIdAsync(exerciseId, questionId);
-        return Ok(result);
+        return Ok(result.HideAnswersFor(User));
     }
 
     [HttpPut("{questionId:int}")]

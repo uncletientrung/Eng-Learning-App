@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using EnglishLearning.API.Services;
 using EnglishLearning.BLL.DTOs;
 using EnglishLearning.BLL.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EnglishLearning.API.Controllers;
 
 [ApiController]
 [Route("api/listening-questions/{questionId:int}/listening-question-options")]
+[Authorize(Policy = PremiumAccessPolicies.Listening)]
 public class ListeningQuestionOptionController : ControllerBase
 {
     private readonly IListeningQuestionOptionService _service;
@@ -19,6 +22,7 @@ public class ListeningQuestionOptionController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> GetAllAsync(int questionId)
     {
         var result = await _service.GetAllAsync(questionId);
@@ -26,6 +30,7 @@ public class ListeningQuestionOptionController : ControllerBase
     }
 
     [HttpGet("{optionId:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> GetByIdAsync(int questionId, int optionId)
     {
         var result = await _service.GetById(optionId);
@@ -34,6 +39,7 @@ public class ListeningQuestionOptionController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> AddAsync(int questionId, [FromBody] List<ListeningQuestionOptionDTO> request)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -49,6 +55,7 @@ public class ListeningQuestionOptionController : ControllerBase
     }
 
     [HttpPut("{optionId:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> UpdateAsync(int questionId, int optionId, [FromBody] ListeningQuestionOptionDTO request)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -62,6 +69,7 @@ public class ListeningQuestionOptionController : ControllerBase
     }
 
     [HttpDelete("{optionId:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> DeleteAsync(int questionId, int optionId)
     {
         var existing = await _service.GetById(optionId);

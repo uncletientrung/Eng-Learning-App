@@ -36,6 +36,17 @@ public class UserReadingAttemptRepository :IUserReadingAttemptRepository
             .FirstOrDefaultAsync(a => a.Id == id);
     }
 
+    public async Task<List<ReadingQuestion>> GetQuestionsAsync(int testId)
+    {
+        return await _context.ReadingQuestions
+            .AsNoTracking()
+            .Where(q => q.Exercise.ReadingTestId == testId)
+            .OrderBy(q => q.ExerciseId).ThenBy(q => q.QuestionNumber)
+            .Include(q => q.ReadingQuestionOptions)
+            .Include(q => q.FillinBlanksAnswers)
+            .ToListAsync();
+    }
+
     public async Task<UserReadingAttempt> AddAsync(UserReadingAttempt readingTest)
     {
         Console.WriteLine(

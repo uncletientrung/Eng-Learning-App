@@ -30,6 +30,7 @@ public class ReadingTestRepository:IReadingTestRepository
             .AsNoTracking()
             .Include(e => e.ReadingExercises.OrderBy(r=>r.Passage))
             .ThenInclude(a => a.ReadingQuestions)
+            .ThenInclude(q => q.ReadingQuestionOptions)
             .FirstOrDefaultAsync(r => r.Id == id);;
     }
 

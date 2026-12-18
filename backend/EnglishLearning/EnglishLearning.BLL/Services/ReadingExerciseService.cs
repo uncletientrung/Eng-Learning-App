@@ -36,6 +36,7 @@ public class ReadingExerciseService: IReadingExerciseService
                 QuestionText = a.QuestionText,
                 Explanation = a.Explanation,
                 ExerciseId = a.ExerciseId,
+                RequiredAnswers = Math.Max(1, a.ReadingQuestionOptions.Count(o => o.IsCorrect)),
                 ReadingQuestionOptions = a.ReadingQuestionOptions.Select(q => new ReadingQuestionOptionDTO
                 {
                     Id = q.Id,
@@ -76,6 +77,7 @@ public class ReadingExerciseService: IReadingExerciseService
                     QuestionText = a.QuestionText,
                     Explanation = a.Explanation,
                     ExerciseId = a.ExerciseId,
+                    RequiredAnswers = Math.Max(1, a.ReadingQuestionOptions.Count(o => o.IsCorrect)),
                     ReadingQuestionOptions = a.ReadingQuestionOptions.Select(q => new ReadingQuestionOptionDTO
                     {
                         Id = q.Id,

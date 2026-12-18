@@ -27,7 +27,8 @@ const ExamHeader = ({
                         reviewData = {},
                         backTo,
                         resultTo,
-                        resultState
+                        resultState,
+                        children // hàng phụ dưới thanh công cụ (trình phát audio của Listening)
                     }) => {
     const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -179,6 +180,7 @@ const ExamHeader = ({
                     )}
                 </div>
             </div>
+            {children}
         </header>
     );
 };

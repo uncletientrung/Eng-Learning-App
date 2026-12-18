@@ -48,6 +48,17 @@ public class UserListeningAttemptRepository : IUserListeningAttemptRepository
             .FirstOrDefaultAsync(a => a.Id == id);
     }
 
+    public async Task<List<ListeningQuestion>> GetQuestionsAsync(int testId)
+    {
+        return await _context.ListeningQuestions
+            .AsNoTracking()
+            .Where(q => q.Exercise.ListeningTestId == testId)
+            .OrderBy(q => q.ExerciseId).ThenBy(q => q.QuestionNumber)
+            .Include(q => q.ListeningQuestionOptions)
+            .Include(q => q.FillinBlanksAnswers)
+            .ToListAsync();
+    }
+
     public async Task<UserListeningAttempt> AddAsync(UserListeningAttempt listeningTest)
     {
         Console.WriteLine(
@@ -130,6 +141,9 @@ public class UserListeningAttemptRepository : IUserListeningAttemptRepository
             .Include(a => a.UserListeningAnswers)
                 .ThenInclude(a => a.Question)
                 .ThenInclude(a => a.FillinBlanksAnswers)
+            .Include(a => a.UserListeningAnswers)
+                .ThenInclude(a => a.Question)
+                .ThenInclude(a => a.Exercise)
             .ToListAsync();
     }
 }

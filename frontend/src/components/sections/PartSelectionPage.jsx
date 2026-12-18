@@ -1,7 +1,8 @@
-import { ArrowLeft, ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Headphones } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import MainLayout from '../layout/MainLayout';
 import LinkButton from '../ui/LinkButton';
+import { normalizeTest } from '../../utils/examTests';
 
 const cardClass = `
   group flex items-center gap-4 rounded-xl border-[3px] border-[#111] p-4
@@ -13,23 +14,21 @@ const cardClass = `
   sm:gap-5 sm:p-5
 `;
 
-function getQuestionLabel(exercise) {
-  const numbers = (exercise.readingQuestions ?? [])
-    .map((question) => Number(question.questionNumber))
-    .filter((number) => number > 0);
-  if (numbers.length === 0) return '';
-  return `Câu ${Math.min(...numbers)} - ${Math.max(...numbers)}`;
+const LABELS = {
+  reading: { part: 'bài đọc', icon: BookOpen },
+  listening: { part: 'phần nghe', icon: Headphones },
+};
+
+function getQuestionLabel({ questionNumbers }) {
+  if (questionNumbers.length === 0) return '';
+  return `Câu ${Math.min(...questionNumbers)} - ${Math.max(...questionNumbers)}`;
 }
 
-// Trang chọn bài đọc của một đề Reading (Listening có trang riêng).
-const PartSelectionPage = ({ examid, type, ReadingTest }) => {
-  const exercises = [...(ReadingTest?.readingExercises ?? [])].sort(
-    (a, b) => Number(a.passage) - Number(b.passage)
-  );
-  const totalQuestions = exercises.reduce(
-    (total, exercise) => total + (exercise.readingQuestions?.length ?? 0),
-    0
-  );
+// Trang chọn phần của một đề Reading hoặc Listening.
+const PartSelectionPage = ({ examid, type, test }) => {
+  const { part: partLabel, icon: FullTestIcon } = LABELS[type];
+  const exercises = test ? normalizeTest(test, type).exercises : [];
+  const totalQuestions = exercises.reduce((total, exercise) => total + exercise.questionNumbers.length, 0);
   const examPath = `/${type}/exam/${examid}`;
 
   return (
@@ -54,7 +53,7 @@ const PartSelectionPage = ({ examid, type, ReadingTest }) => {
             Danh sách đề
           </LinkButton>
 
-          {!ReadingTest ? (
+          {!test ? (
             <p role="status" className="py-10 text-slate-600">Đang tải dữ liệu bài kiểm tra...</p>
           ) : (
             <>
@@ -63,19 +62,19 @@ const PartSelectionPage = ({ examid, type, ReadingTest }) => {
                   className="text-3xl font-black leading-tight tracking-tight text-[#1e3006] md:text-4xl"
                   style={{ fontFamily: '"Segoe UI Black", "Segoe UI", sans-serif' }}
                 >
-                  {ReadingTest.title}
+                  {test.title}
                 </h1>
                 <p
                   className="mt-3 text-lg font-medium text-slate-600"
                   style={{ fontFamily: '"Segoe UI Semibold", "Segoe UI", sans-serif' }}
                 >
-                  Luyện từng bài đọc hoặc cả đề, không giới hạn thời gian.
+                  Luyện từng {partLabel} hoặc cả đề, không giới hạn thời gian.
                 </p>
               </header>
 
               {exercises.length === 0 ? (
                 <p className="rounded-xl border-[3px] border-[#111] bg-[#fffdf5] p-8 text-center font-bold text-slate-600">
-                  Đề này chưa có bài đọc nào.
+                  Đề này chưa có {partLabel} nào.
                 </p>
               ) : (
                 <div className="flex flex-col gap-5">
@@ -84,11 +83,11 @@ const PartSelectionPage = ({ examid, type, ReadingTest }) => {
                     return (
                       <Link
                         key={exercise.id}
-                        to={`${examPath}?mode=practice&part=${encodeURIComponent(exercise.passage)}`}
+                        to={`${examPath}?mode=practice&part=${encodeURIComponent(exercise.part)}`}
                         className={`${cardClass} bg-white hover:bg-[#fffdf5]`}
                       >
                         <span className="flex h-12 min-w-12 shrink-0 items-center justify-center rounded-md border-2 border-[#111] bg-[#ffc926] px-2 text-xl font-black text-[#111]">
-                          {exercise.passage}
+                          {exercise.part}
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-base font-black leading-snug text-[#111] sm:text-lg">
@@ -118,12 +117,12 @@ const PartSelectionPage = ({ examid, type, ReadingTest }) => {
                     className={`${cardClass} mt-3 bg-brand-dark text-white hover:bg-[#3f5025]`}
                   >
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border-2 border-[#111] bg-white text-[#111]">
-                      <BookOpen size={24} aria-hidden="true" />
+                      <FullTestIcon size={24} aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-black leading-snug sm:text-lg">Luyện cả đề</span>
                       <span className="mt-1 block text-[13px] font-semibold text-white/90">
-                        {exercises.length} bài đọc
+                        {exercises.length} {partLabel}
                         {totalQuestions > 0 && ` · ${totalQuestions} câu`}
                       </span>
                     </span>

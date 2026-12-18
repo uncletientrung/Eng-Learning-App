@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using EnglishLearning.API.Services;
 using EnglishLearning.BLL.DTOs;
 using EnglishLearning.BLL.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EnglishLearning.API.Controllers;
 
 [ApiController]
 [Route("api/listening-tests/{testId:int}/listening-exercises")]
+[Authorize(Policy = PremiumAccessPolicies.Listening)]
 public class ListeningExerciseController : ControllerBase
 {
     private readonly IListeningExerciseService _service;
@@ -22,7 +25,7 @@ public class ListeningExerciseController : ControllerBase
     public async Task<IActionResult> GetAll(int testId)
     {
         var result = await _service.GetAllAsync(testId);
-        return Ok(result);
+        return Ok(result.Select(e => e.HideAnswersFor(User)));
     }
 
     [HttpGet("{id:int}")]
@@ -30,10 +33,11 @@ public class ListeningExerciseController : ControllerBase
     {
         var result = await _service.GetByIdAsync(id);
         if (result == null || result.ListeningTestId != testId) return NotFound();
-        return Ok(result);
+        return Ok(result.HideAnswersFor(User));
     }
 
     [HttpPost]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> AddAsync(int testId, [FromBody] ListeningExerciseDTO request)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -43,6 +47,7 @@ public class ListeningExerciseController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> UpdateAsync(int testId, int id, [FromBody] ListeningExerciseDTO request)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -55,6 +60,7 @@ public class ListeningExerciseController : ControllerBase
     }
 
     [HttpDelete("{exerciseId:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> DeleteAsync(int testId, int exerciseId)
     {
         var existing = await _service.GetByIdAsync(exerciseId);

@@ -22,14 +22,14 @@ public class ReadingExerciseController : ControllerBase
     public async Task<IActionResult> GetAll(int testid)
     {
         var results = await _readingExerciseService.GetAllAsync(testid);
-        return Ok(results);
+        return Ok(results.Select(e => e.HideAnswersFor(User)));
     }
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById( int id)
     {
         var results = await _readingExerciseService.GetByIdAsync(id);
-        return Ok(results);
+        return Ok(results?.HideAnswersFor(User));
     }
 
     [HttpPost()]

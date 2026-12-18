@@ -43,6 +43,7 @@ public class ReadingTestService : IReadingTestService
                     QuestionText = q.QuestionText,
                     Explanation = q.Explanation,
                     ExerciseId = q.ExerciseId,
+                    RequiredAnswers = Math.Max(1, q.ReadingQuestionOptions.Count(o => o.IsCorrect)),
                 }).ToList()
             }).ToList()
         }).ToList();
@@ -77,6 +78,7 @@ public class ReadingTestService : IReadingTestService
                     QuestionText = q.QuestionText,
                     Explanation = q.Explanation,
                     ExerciseId = q.ExerciseId,
+                    RequiredAnswers = Math.Max(1, q.ReadingQuestionOptions.Count(o => o.IsCorrect)),
                 }).ToList() 
             }).ToList()
         };  

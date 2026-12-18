@@ -16,4 +16,7 @@ public class UserListeningAttemptDTO
 
     public List<UserListeningAnswerReviewDTO> UserListeningAnswers
     { get; set; } = new();
+
+    /// <summary>Lời thoại của những phần có trong lượt làm, chỉ trả về khi xem chi tiết.</summary>
+    public List<ListeningTranscriptDTO> Transcripts { get; set; } = new();
 }

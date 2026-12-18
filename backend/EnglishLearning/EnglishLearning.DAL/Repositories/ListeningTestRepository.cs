@@ -33,6 +33,7 @@ public class ListeningTestRepository : IListeningTestRepository
             .AsNoTracking()
             .Include(e => e.ListeningExercises)
             .ThenInclude(a => a.ListeningQuestions)
+            .ThenInclude(q => q.ListeningQuestionOptions)
             .Include(e => e.ListeningExercises)
             .ThenInclude(e => e.Topic)
             .FirstOrDefaultAsync(r => r.Id == id);

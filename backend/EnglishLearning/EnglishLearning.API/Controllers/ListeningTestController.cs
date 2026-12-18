@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using EnglishLearning.API.Services;
 using EnglishLearning.BLL.DTOs;
 using EnglishLearning.BLL.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EnglishLearning.API.Controllers;
 
 [ApiController]
 [Route("api/listening-tests")]
+[Authorize(Policy = PremiumAccessPolicies.Listening)]
 public class ListeningTestController : ControllerBase
 {
     private readonly IListeningTestService _service;
@@ -22,7 +25,7 @@ public class ListeningTestController : ControllerBase
     public async Task<IActionResult> GetAll()
     {
         var result = await _service.GetAllAsync();
-        return Ok(result);
+        return Ok(result.Select(t => t.HideAnswersFor(User)));
     }
 
     [HttpGet("{id:int}")]
@@ -30,10 +33,11 @@ public class ListeningTestController : ControllerBase
     {
         var result = await _service.GetByIdAsync(id);
         if (result == null) return NotFound();
-        return Ok(result);
+        return Ok(result.HideAnswersFor(User));
     }
 
     [HttpPost]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> AddAsync([FromBody] ListeningTestDTO request)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -42,6 +46,7 @@ public class ListeningTestController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> UpdateAsync(int id, [FromBody] ListeningTestDTO request)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -51,6 +56,7 @@ public class ListeningTestController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> DeleteAsync(int id)
     {
         var result = await _service.DeleteAsync(id);

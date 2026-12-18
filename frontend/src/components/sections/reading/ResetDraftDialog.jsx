@@ -2,6 +2,7 @@ import { History, RotateCcw, Play, Info } from "lucide-react";
 
 export default function ResetDraftDialog({
                                              isOpen,
+                                             skillName = "Reading",
                                              onResume,
                                              onReset
                                          }) {
@@ -32,7 +33,7 @@ export default function ResetDraftDialog({
 
                 {/* DESCRIPTION */}
                 <p className="mb-6 text-center text-sm leading-relaxed text-[#1a1a12]/65">
-                    Bạn vẫn còn một bài Reading chưa hoàn thành.
+                    Bạn vẫn còn một bài {skillName} chưa hoàn thành.
                     Bạn muốn tiếp tục hay bắt đầu lại từ đầu?
                 </p>
 

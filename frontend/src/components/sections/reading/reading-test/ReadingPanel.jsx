@@ -1,5 +1,5 @@
 
-const ReadingPanel = ({ exercise, fontFamily, fontSize }) => {
+const ReadingPanel = ({ exercise, fontFamily, fontSize, zoom = 1 }) => {
     if (!exercise) {
         return (
             <div className="flex flex-col overflow-hidden min-w-0 flex-[50_1_0px]">
@@ -39,7 +39,7 @@ const ReadingPanel = ({ exercise, fontFamily, fontSize }) => {
                     className="absolute inset-0 overflow-y-auto min-h-0 px-5 md:px-10 select-text"
                     style={{ scrollbarGutter: "stable" }}
                 >
-                    <article className="pt-10 pb-20">
+                    <article className="pt-10 pb-20" style={{ zoom }}>
 
                         {/* TITLE */}
                         <h2
