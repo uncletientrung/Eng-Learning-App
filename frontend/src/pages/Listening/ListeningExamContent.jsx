@@ -6,10 +6,10 @@ import NoteCompletionPart4 from "../../components/sections/listening/NoteComplet
 import ListeningNotesPanel from "../../components/sections/listening/ListeningNotesPanel.jsx";
 import AudioPlayer from "../../components/sections/listening/AudioPlayer.jsx";
 import ExamAudioPlayer from "../../components/sections/listening/ExamAudioPlayer.jsx";
-import ExamHeader from "../../components/sections/reading/reading-test/ExamHeader.jsx";
-import EmptyAnswerDialog from "../../components/sections/reading/reading-test/EmptyAnswerDialog.jsx";
-import TimeUpDialog from "../../components/sections/reading/reading-test/TimeUpDialog.jsx";
-import ResetDraftDialog from "../../components/sections/reading/ResetDraftDialog.jsx";
+import ExamHeader from "../../components/sections/shared/exam/ExamHeader.jsx";
+import EmptyAnswerDialog from "../../components/sections/shared/exam/EmptyAnswerDialog.jsx";
+import TimeUpDialog from "../../components/sections/shared/exam/TimeUpDialog.jsx";
+import ResetDraftDialog from "../../components/sections/shared/exam/ResetDraftDialog.jsx";
 import {getAnswerSlots, getQuestionNumbers, getSubmittedAnswer, isBlankCorrect, restoreAnswers} from "../../utils/listeningGrader.js";
 import {getListeningQuestionsTest, submitTest} from "../../services/listeningAdminApi.js";
 import {getAccessToken} from "../../services/authApi";

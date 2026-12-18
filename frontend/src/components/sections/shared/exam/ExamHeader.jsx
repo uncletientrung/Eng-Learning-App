@@ -6,7 +6,7 @@ import PartNavigation from './PartNavigation';
 import { Link } from "react-router-dom";
 
 import { isQuestionAnswered } from '../../../../utils/readingGrader.js';
-import { IconMaximize, IconMinimize} from '../../listening/icons.jsx';
+import { IconMaximize, IconMinimize} from '../icons.jsx';
 
 
 const ExamHeader = ({

@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
-import LinkButton from '../../ui/LinkButton';
+import LinkButton from '../../../ui/LinkButton';
 
-function ReadingHeader({ skillName = 'Reading' }) {
+function LibraryHeader({ skillName = 'Reading', description }) {
   return (
     <header className="mb-2">
       <LinkButton
@@ -24,10 +24,10 @@ function ReadingHeader({ skillName = 'Reading' }) {
         className="mt-2 text-lg font-medium text-slate-500"
         style={{ fontFamily: '"Segoe UI Semibold", "Segoe UI", sans-serif' }}
       >
-        Luyện tập kỹ năng {skillName} thông qua các bộ đề bám sát thực tế.
+        {description ?? `Luyện tập kỹ năng ${skillName} thông qua các bộ đề bám sát thực tế.`}
       </p>
     </header>
   );
 }
 
-export default ReadingHeader;
+export default LibraryHeader;

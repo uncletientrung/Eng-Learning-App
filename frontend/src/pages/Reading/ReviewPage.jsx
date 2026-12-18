@@ -1,4 +1,4 @@
-import AttemptReport from '../../components/sections/reading/Result/Review/AttemptReport';
+import AttemptReport from '../../components/sections/shared/review/AttemptReport';
 import { calculateReadingBand } from '../../utils/readingGrader';
 
 const getAnswers = (attempt) => attempt.userReadingAnswers ?? [];

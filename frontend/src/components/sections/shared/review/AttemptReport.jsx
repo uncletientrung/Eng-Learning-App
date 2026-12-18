@@ -7,8 +7,8 @@ import ReviewLayout from './ReviewLayout.jsx';
 import ReviewQuestionList from './ReviewQuestionList';
 import ReviewStatsGrid from './ReviewStatsGrid';
 import ReviewTypeTable from './ReviewTypeTable';
-import API_URL from '../../../../../constant/apiConfig';
-import { getAccessToken, getCurrentUser } from '../../../../../services/authApi';
+import API_URL from '../../../../constant/apiConfig';
+import { getAccessToken, getCurrentUser } from '../../../../services/authApi';
 
 function calculateBreakdown(answers) {
   const groups = new Map();

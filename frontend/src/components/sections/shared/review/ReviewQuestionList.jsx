@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatReviewAnswer } from "../../reading-test/QuestionReview.jsx";
+import { formatReviewAnswer } from "./QuestionReview.jsx";
 import ReviewQuestionCard from "./ReviewQuestionCard";
 
 const FILTERS = [

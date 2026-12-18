@@ -1,5 +1,5 @@
 import { BookOpen } from 'lucide-react';
-import ExamLibrary from '../../components/sections/ExamLibrary';
+import ExamLibrary from '../../components/sections/shared/library/ExamLibrary';
 
 const QUESTION_TYPES = ['True-False', 'Yes-No', 'Multiple-Choice', 'Fill-in-Blank'];
 

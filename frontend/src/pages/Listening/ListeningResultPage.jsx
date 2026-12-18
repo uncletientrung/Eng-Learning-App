@@ -1,4 +1,4 @@
-import AttemptReport from '../../components/sections/reading/Result/Review/AttemptReport';
+import AttemptReport from '../../components/sections/shared/review/AttemptReport';
 import ListeningTranscripts from '../../components/sections/listening/Result/ListeningTranscripts';
 import { calculateListeningBand, getListeningReviewItems } from '../../utils/listeningGrader';
 

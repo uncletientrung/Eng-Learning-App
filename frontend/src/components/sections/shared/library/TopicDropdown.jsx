@@ -1,8 +1,8 @@
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-// topics: [{ name, count }]. selected rỗng nghĩa là "Tất cả chủ đề".
-function TopicDropdown({ topics, selected, onToggle, onClear }) {
+// topics: [{ id, name, count }], selected: danh sách id, rỗng nghĩa là chọn tất cả.
+function TopicDropdown({ topics, noun = 'chủ đề', selected, onToggle, onClear }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
@@ -28,10 +28,10 @@ function TopicDropdown({ topics, selected, onToggle, onClear }) {
 
   const label =
     selected.length === 0
-      ? 'Tất cả chủ đề'
+      ? `Tất cả ${noun}`
       : selected.length === 1
-        ? selected[0]
-        : `${selected.length} chủ đề`;
+        ? topics.find((topic) => topic.id === selected[0])?.name ?? `1 ${noun}`
+        : `${selected.length} ${noun}`;
 
   return (
     <div
@@ -63,19 +63,19 @@ function TopicDropdown({ topics, selected, onToggle, onClear }) {
         <div
           id="exam-topic-menu"
           role="group"
-          aria-label="Chủ đề"
+          aria-label={`Chọn ${noun}`}
           className="absolute right-0 top-full z-30 mt-2 w-full overflow-hidden rounded-lg border-2 border-[#111] bg-white shadow-[4px_4px_0_#111] md:w-80"
         >
           <div className="max-h-72 overflow-y-auto overscroll-contain p-1.5" data-lenis-prevent>
-            {topics.map(({ name, count }) => (
+            {topics.map(({ id, name, count }) => (
               <label
-                key={name}
+                key={id}
                 className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-[#fff8df]"
               >
                 <input
                   type="checkbox"
-                  checked={selected.includes(name)}
-                  onChange={() => onToggle(name)}
+                  checked={selected.includes(id)}
+                  onChange={() => onToggle(id)}
                   className="h-4 w-4 shrink-0 accent-brand-dark"
                 />
                 <span className="min-w-0 flex-1">{name}</span>

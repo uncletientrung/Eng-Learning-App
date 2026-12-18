@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { IconHeadphones, IconPlay, IconPause } from "./icons";
+import { IconHeadphones, IconPlay, IconPause } from "../shared/icons";
 
 const AudioPlayer = ({ src }) => {
     const [isPlaying, setIsPlaying] = useState(false);

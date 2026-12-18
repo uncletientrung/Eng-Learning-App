@@ -19,7 +19,7 @@ function TestCard({ skill, partLabel, icon: CoverIcon = BookOpen, testId, title,
   const examPath = `/${skill}/exam/${testId}`;
 
   return (
-    <article className="flex flex-col gap-5 rounded-xl border-[3px] border-[#111] bg-white p-4 shadow-[5px_5px_0_#111] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#fffdf5] hover:shadow-[7px_7px_0_#111] lg:flex-row lg:items-center lg:gap-6 lg:p-5">
+    <article className="flex flex-col gap-5 rounded-xl border-[3px] border-[#111] bg-white p-4 shadow-[2px_2px_0_#111] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#fffdf5] hover:shadow-[7px_7px_0_#111] lg:flex-row lg:items-center lg:gap-6 lg:p-5">
       {/* Ảnh bìa + thông tin đề */}
       <div className="flex min-w-0 items-center gap-4 sm:gap-5 lg:flex-1">
         <Link

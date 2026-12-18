@@ -2,8 +2,8 @@ import Toast from "../../components/ui/Toast";
 import { useMemo, useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
-import WritingHeader from '../../components/sections/writing/WritingHeader'
-import WritingChartFilters from '../../components/sections/writing/WritingChartFilters'
+import LibraryHeader from '../../components/sections/shared/library/LibraryHeader'
+import QuestionTypeFilter from '../../components/sections/shared/library/QuestionTypeFilter'
 import WritingTestList from '../../components/sections/writing/WritingTestList'
 import WritingPagination from '../../components/sections/writing/WritingPagination'
 import WritingHistoryList from '../../components/sections/writing/WritingHistoryList'
@@ -15,6 +15,7 @@ import { getAccessToken } from '../../services/authApi.js'
 import {
   getWritingTaskType,
   getWritingTaskTypeForTopic,
+  writingTaskOptions,
 } from '../../constant/writingConstant.js'
 import {
   deleteWritingHistoryAttempt,
@@ -27,6 +28,7 @@ import {
 function WritingLibrary() {
   const [activeTaskFilter, setActiveTaskFilter] = useState('ALL')
   const [activeChartFilters, setActiveChartFilters] = useState([])
+  const [search, setSearch] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const [searchParams] = useSearchParams()
   const requestedStatus = searchParams.get('status')
@@ -146,6 +148,21 @@ function WritingLibrary() {
     )
   }, [topics, activeTaskFilter])
 
+  // Chỉ hiện thể loại đang có đề, kèm số đề như Reading và Listening.
+  const topicOptions = useMemo(
+    () =>
+      visibleTopics
+        .map((topic) => ({
+          id: Number(topic.id),
+          name: topic.name,
+          count: tests.filter((test) => Number(test.topicId) === Number(topic.id)).length,
+        }))
+        .filter((topic) => topic.count > 0),
+    [visibleTopics, tests]
+  )
+
+  const keyword = search.trim().toLowerCase()
+
   const filteredTests = useMemo(() => {
     return tests.filter((test) => {
       const topicTaskType = getWritingTaskTypeForTopic(test.topic?.name)
@@ -156,9 +173,10 @@ function WritingLibrary() {
         activeChartFilters.includes(Number(test.topicId))
       const matchesStatus = practiceStatus !== 'NOT_STARTED' ||
         unattemptedExerciseIds.includes(Number(test.id))
-      return matchesTask && matchesTopic && matchesStatus
+      const matchesSearch = (test.title ?? '').toLowerCase().includes(keyword)
+      return matchesTask && matchesTopic && matchesStatus && matchesSearch
     })
-  }, [tests, unattemptedExerciseIds, activeTaskFilter, activeChartFilters, practiceStatus])
+  }, [tests, unattemptedExerciseIds, activeTaskFilter, activeChartFilters, practiceStatus, keyword])
 
   const filteredHistory = useMemo(() => {
     return history.filter((attempt) => {
@@ -168,9 +186,10 @@ function WritingLibrary() {
           topicTaskType === activeTaskFilter)
       const matchesTopic = activeChartFilters.length === 0 ||
         activeChartFilters.includes(Number(attempt.topicId))
-      return matchesTask && matchesTopic
+      const matchesSearch = (attempt.exerciseTitle ?? '').toLowerCase().includes(keyword)
+      return matchesTask && matchesTopic && matchesSearch
     })
-  }, [history, activeTaskFilter, activeChartFilters])
+  }, [history, activeTaskFilter, activeChartFilters, keyword])
 
   const handleTaskFilterChange = (filter) => {
     setActiveTaskFilter(filter)
@@ -179,14 +198,13 @@ function WritingLibrary() {
   }
 
 
-  const handleChartFilterChange = (filter) => {
-    setActiveChartFilters((selected) => {
-      if (filter === 'ALL') return []
-      const topicId = Number(filter)
-      return selected.includes(topicId)
-        ? selected.filter((id) => id !== topicId)
-        : [...selected, topicId]
-    })
+  const handleChartFilterChange = (topicIds) => {
+    setActiveChartFilters(topicIds)
+    setCurrentPage(1)
+  }
+
+  const handleSearchChange = (value) => {
+    setSearch(value)
     setCurrentPage(1)
   }
 
@@ -292,6 +310,14 @@ function WritingLibrary() {
     }
   }
 
+  const isPracticed = practiceStatus === 'PRACTICED'
+  const statusNotReady = isPracticed
+    ? historyLoading || historyError
+    : practiceStatus === 'NOT_STARTED' && (unattemptedLoading || unattemptedError)
+  const resultCount = loading || error || statusNotReady
+    ? null
+    : (isPracticed ? filteredHistory : filteredTests).length
+
   return (
       <MainLayout >
         <section className="relative flex min-h-[101vh] w-full flex-col overflow-hidden bg-brand">
@@ -320,17 +346,29 @@ function WritingLibrary() {
             border-4 border-[#111]
           "
         >
-          <WritingHeader
-            practiceStatus={practiceStatus}
-            onPracticeStatusChange={handlePracticeStatusChange}
+          <LibraryHeader
+            skillName="Writing"
+            description="Phát triển kỹ năng Writing-tests với bộ đề thi được mô phỏng bám sát định dạng thực tế."
           />
 
-          <WritingChartFilters
-            topics={visibleTopics}
-            activeTaskFilter={activeTaskFilter}
-            onTaskFilterChange={handleTaskFilterChange}
-            activeChartFilters={activeChartFilters}
-            onChartFilterChange={handleChartFilterChange}
+          <QuestionTypeFilter
+            skillName="Writing"
+            searchPlaceholder="Tìm đề Writing..."
+            search={search}
+            onSearchChange={handleSearchChange}
+            typeLabel="Loại bài"
+            singleType
+            types={writingTaskOptions}
+            selectedTypes={activeTaskFilter === 'ALL' ? [] : [activeTaskFilter]}
+            onTypesChange={([task = 'ALL']) => handleTaskFilterChange(task)}
+            topics={topicOptions}
+            topicNoun="thể loại"
+            selectedTopics={activeChartFilters}
+            onTopicsChange={handleChartFilterChange}
+            status={practiceStatus}
+            onStatusChange={handlePracticeStatusChange}
+            resultCount={resultCount}
+            resultUnit={isPracticed ? 'lượt làm' : 'đề'}
           />
 
           {openingDraft && !draftChoice && (

@@ -1,4 +1,4 @@
-import { Routes, Route, Outlet } from 'react-router-dom'
+import { Routes, Route, Outlet, useLocation } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
 
 import Home from './pages/Home'
@@ -84,6 +84,16 @@ const AdminReadingExerciseDetailPage = lazy(() => import("./pages/admin/reading/
 const AdminReadingExerciseFormPage = lazy(() => import("./pages/admin/reading/AdminReadingExerciseFormPage.jsx"));
 const AdminReadingQuestionFormPage = lazy(() => import("./pages/admin/reading/AdminReadingQuestionFormPage.jsx"));
 const AdminReadingQuestionEditPage = lazy(() => import("./pages/admin/reading/AdminReadingQuestionEditPage"))
+
+// Mascot chuyển nhanh chỉ hiện ở trang chính của từng kỹ năng, không hiện ở trang con (làm bài, kết quả...).
+const QUICK_NAVIGATION_PATHS = ['/writing', '/speaking', '/grammar', '/reading', '/listening', '/translation'];
+
+function LearningLayout() {
+  const { pathname } = useLocation();
+  const showQuickNavigation = QUICK_NAVIGATION_PATHS.includes(pathname.replace(/\/+$/, ''));
+  return <><Outlet />{showQuickNavigation && <QuickNavigation />}</>;
+}
+
 function App() {
   return (
     <Routes>
@@ -161,7 +171,7 @@ function App() {
           </Route>
         </Route>
       </Route>
-      <Route element={<><Outlet /><QuickNavigation /></>}>
+      <Route element={<LearningLayout />}>
         <Route element={<RequireSubscription skill="WRITING" />}>
           <Route path="/writing" element={<WritingLibrary />} />
           <Route path="/writing/:id" element={<WritingTest />} />

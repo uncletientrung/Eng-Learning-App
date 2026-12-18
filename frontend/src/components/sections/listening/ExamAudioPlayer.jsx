@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { IconHeadphones } from "./icons";
+import { IconHeadphones } from "../shared/icons";
 
 const BUTTON = "shrink-0 rounded-[9px] bg-[#e8b13a] px-3 py-[4px] font-bold text-[12px] whitespace-nowrap border-[2.5px] border-[#1a1a12] transition-transform hover:-translate-y-[1px]";
 

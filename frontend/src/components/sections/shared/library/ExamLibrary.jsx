@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import MainLayout from '../layout/MainLayout';
-import ReadingHeader from './reading/ReadingHeader';
-import QuestionTypeFilter from './reading/QuestionTypeFilter';
-import TestCard from './reading/TestCard';
-import WritingPagination from './writing/WritingPagination';
-import Toast from '../ui/Toast';
-import API_URL from '../../constant/apiConfig';
-import { getAccessToken } from '../../services/authApi';
-import { normalizeTest } from '../../utils/examTests';
+import MainLayout from '../../../layout/MainLayout';
+import LibraryHeader from './LibraryHeader';
+import QuestionTypeFilter from './QuestionTypeFilter';
+import TestCard from './TestCard';
+import WritingPagination from '../../writing/WritingPagination';
+import Toast from '../../../ui/Toast';
+import API_URL from '../../../../constant/apiConfig';
+import { getAccessToken } from '../../../../services/authApi';
+import { normalizeTest } from '../../../../utils/examTests';
 
 const PAGE_SIZE = 6;
 
@@ -57,7 +57,7 @@ function ExamLibrary({ skill, skillName, partLabel, questionTypes, icon }) {
       });
     });
     return [...counts]
-      .map(([name, count]) => ({ name, count }))
+      .map(([name, count]) => ({ id: name, name, count }))
       .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   }, [tests]);
 
@@ -106,12 +106,12 @@ function ExamLibrary({ skill, skillName, partLabel, questionTypes, icon }) {
           }}
         />
         <main className="relative z-10 mx-auto mb-10 mt-32 w-[calc(100%-2rem)] max-w-[1400px] flex-grow rounded-[24px] border-4 border-[#111] bg-white px-6 pb-20 pt-8 shadow-[0_18px_50px_rgba(31,41,55,0.10)] md:w-[calc(100%-3rem)] md:px-10 lg:px-12">
-          <ReadingHeader skillName={skillName} />
+          <LibraryHeader skillName={skillName} />
 
           <QuestionTypeFilter
             skillName={skillName}
-            partLabel={partLabel}
-            questionTypes={questionTypes}
+            searchPlaceholder={`Tìm đề hoặc ${partLabel}...`}
+            types={questionTypes.map((type) => ({ id: type, label: type }))}
             search={search}
             onSearchChange={withPageReset(setSearch)}
             selectedTypes={selectedTypes}

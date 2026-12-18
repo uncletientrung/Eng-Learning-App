@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { formatReviewAnswer } from "../../reading-test/QuestionReview.jsx";
+import { formatReviewAnswer } from "./QuestionReview.jsx";
 
 const STATUS_STYLES = {
     correct: { label: "Đúng", card: "border-emerald-400", header: "bg-emerald-100", number: "bg-emerald-700" },
