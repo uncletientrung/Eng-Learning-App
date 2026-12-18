@@ -82,7 +82,7 @@ const ScoreCard = ({
                                 Band IELTS
                             </span>
                             <span className="text-[24px] font-black tabular-nums leading-none">
-                                {band.toFixed(1)}
+                                {band}
                             </span>
                         </div>
                     </div>
