@@ -8,7 +8,7 @@ import YesNoNGQuestions from "./YesNoNGQuestions.jsx";
 import { useNavigate} from "react-router-dom";
 import EmptyAnswerDialog from "./EmptyAnswerDialog.jsx";
 import ResetDraftDialog from "../ResetDraftDialog.jsx";
-import { gradeReading } from "../../../../utils/readingGrader.js";
+import {calculateReadingBand, gradeReading} from "../../../../utils/readingGrader.js";
 import ExamHeader from "./ExamHeader.jsx";
 import { getAccessToken } from "../../../../services/authApi";
 import { API_BASE_URL } from "../../../../constant/apiConfig";
@@ -113,7 +113,7 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
 
             const payload = {
                 testId: ReadingTest.id,
-                score: result.correctCount,
+                score: calculateReadingBand(result.correctCount,result.totalQuestions),
                 totalQuestions: result.totalQuestions,
                 correctAnswersNum: result.correctCount,
                 startedAt: startedAt.toISOString(),
@@ -136,8 +136,9 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart,r
             );
 
             if (!response.ok) {
-                throw new Error(`Không thể lưu kết quả Reading (HTTP ${response.status})`);
-            }
+                const errData = await response.json().catch(() => null);
+                console.error("Backend 400:", errData);
+                throw new Error(errData?.message || `Không thể lưu kết quả Reading (HTTP ${response.status})`);            }
 
             const savedResult = await response.json();
 

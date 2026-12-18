@@ -18,8 +18,8 @@ namespace EnglishLearning.DAL.Entities
         [Column("listeningtest_id")]
         public int TestId { get; set; }
 
-        [Column(TypeName = "tinyint")]
-        public byte Score { get; set; }
+        [Column(TypeName = "decimal(3,1)")]
+        public decimal Score { get; set; }
 
         [Column("total_questions", TypeName = "tinyint")]
         public byte TotalQuestions { get; set; }

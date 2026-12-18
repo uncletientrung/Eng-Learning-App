@@ -9,7 +9,7 @@ public class UserReadingAttemptDTO
     public int TestId { get; set; }
 
     
-    public byte Score { get; set; }
+    public decimal Score { get; set; }
 
     public byte TotalQuestions { get; set; }
 
