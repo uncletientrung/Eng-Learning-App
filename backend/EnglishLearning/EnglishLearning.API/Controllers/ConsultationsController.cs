@@ -14,12 +14,13 @@ public sealed class ConsultationRequest
     public string FullName { get; set; } = "";
 
     [Required(ErrorMessage = "Vui lòng nhập email.")]
-    [EmailAddress(ErrorMessage = "Email không hợp lệ.")]
+    [RegularExpression(@"^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)*\.[^\s@.]{2,}$", ErrorMessage = "Email không hợp lệ.")]
     [StringLength(254)]
     public string Email { get; set; } = "";
 
     [Required(ErrorMessage = "Vui lòng nhập số điện thoại.")]
-    [RegularExpression(@"^\+?[0-9\s.\-]{9,15}$", ErrorMessage = "Số điện thoại không hợp lệ.")]
+    // Di động (03x, 05x, 07x, 08x, 09x) hoặc máy bàn (02x), đầu 0 / 84 / +84. Giữ khớp với AboutAndConsult.jsx.
+    [RegularExpression(@"^(?:\+?84|0)[ .\-]?(?:(?:3[ .\-]?[2-9]|5[ .\-]?[25689]|7[ .\-]?[06-9]|8[ .\-]?[1-9]|9[ .\-]?[0-9])(?:[ .\-]?[0-9]){7}|2(?:[ .\-]?[0-9]){9})$", ErrorMessage = "Số điện thoại Việt Nam không hợp lệ.")]
     public string Phone { get; set; } = "";
 }
 

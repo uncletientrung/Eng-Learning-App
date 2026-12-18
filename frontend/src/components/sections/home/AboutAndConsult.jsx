@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AtSign, CircleUser, Lock, Phone } from 'lucide-react'
 import { sendConsultation } from '../../../services/consultationApi'
+import ConsultSuccessDialog from './ConsultSuccessDialog'
 
 const features = [
   { no: '01', tag: 'Luyện đủ', value: '4 kỹ năng', label: 'Nghe · Đọc · Viết · Nói', color: '#8b6fd6' },
@@ -15,6 +16,21 @@ const fields = [
   { name: 'email', label: 'Email', type: 'email', icon: AtSign, autoComplete: 'email' },
   { name: 'phone', label: 'Số điện thoại', type: 'tel', icon: Phone, autoComplete: 'tel' },
 ]
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)*\.[^\s@.]{2,}$/
+// Di động (03x, 05x, 07x, 08x, 09x) hoặc máy bàn (02x), đầu 0 / 84 / +84. Giữ khớp với ConsultationsController.
+const VN_PHONE_PATTERN = /^(?:\+?84|0)[ .-]?(?:(?:3[ .-]?[2-9]|5[ .-]?[25689]|7[ .-]?[06-9]|8[ .-]?[1-9]|9[ .-]?[0-9])(?:[ .-]?[0-9]){7}|2(?:[ .-]?[0-9]){9})$/
+
+function validate({ fullName, email, phone }) {
+  const errors = {}
+  if (!fullName) errors.fullName = 'Vui lòng nhập họ và tên.'
+  else if (fullName.length < 2 || fullName.length > 100) errors.fullName = 'Họ và tên phải từ 2 đến 100 ký tự.'
+  if (!email) errors.email = 'Vui lòng nhập email.'
+  else if (email.length > 254 || !EMAIL_PATTERN.test(email)) errors.email = 'Email không hợp lệ. Ví dụ: ten@gmail.com'
+  if (!phone) errors.phone = 'Vui lòng nhập số điện thoại.'
+  else if (!VN_PHONE_PATTERN.test(phone)) errors.phone = 'Số điện thoại Việt Nam không hợp lệ. Ví dụ: 0912 345 678'
+  return errors
+}
 
 function AboutPanel() {
   return (
@@ -60,14 +76,32 @@ function AboutPanel() {
 function ConsultPanel() {
   const [values, setValues] = useState({ fullName: '', email: '', phone: '' })
   const [status, setStatus] = useState({ state: 'idle', message: '' })
+  const [errors, setErrors] = useState({})
+  const [sent, setSent] = useState(null)
 
   const submit = async (event) => {
     event.preventDefault()
+    const form = event.currentTarget
+    const trimmed = {
+      fullName: values.fullName.trim(),
+      email: values.email.trim(),
+      phone: values.phone.trim(),
+    }
+    const nextErrors = validate(trimmed)
+    setErrors(nextErrors)
+    const firstInvalid = fields.find(({ name }) => nextErrors[name])
+    if (firstInvalid) {
+      setStatus({ state: 'idle', message: '' })
+      form.elements[firstInvalid.name].focus()
+      return
+    }
+
     setStatus({ state: 'sending', message: '' })
     try {
-      const result = await sendConsultation(values)
+      await sendConsultation(trimmed)
       setValues({ fullName: '', email: '', phone: '' })
-      setStatus({ state: 'done', message: result?.message || 'Đã gửi! Chúng tôi sẽ liên hệ với bạn sớm.' })
+      setStatus({ state: 'idle', message: '' })
+      setSent(trimmed)
     } catch (error) {
       setStatus({ state: 'error', message: error.message })
     }
@@ -87,24 +121,32 @@ function ConsultPanel() {
         Nhập thông tin để được tư vấn lộ trình học IELTS phù hợp với mục tiêu của bạn.
       </p>
 
-      <form onSubmit={submit} className="mt-8 flex flex-col gap-4">
+      <form noValidate onSubmit={submit} className="mt-8 flex flex-col gap-4">
         {fields.map(({ name, label, type, icon: Icon, autoComplete }) => (
-          <label key={name} className="flex items-center gap-3 border-[3px] border-black bg-white px-4 py-3 shadow-[4px_4px_0_#e8b93a] focus-within:shadow-[4px_4px_0_#c8410f]">
-            <Icon size={17} className="shrink-0 text-[#c8410f]" aria-hidden="true" />
-            <span className="sr-only">{label}</span>
-            <input
-              required
-              name={name}
-              type={type}
-              autoComplete={autoComplete}
-              placeholder={label}
-              value={values[name]}
-              onChange={(event) => setValues((previous) => ({ ...previous, [name]: event.target.value }))}
-              {...(name === 'phone' ? { pattern: '\\+?[0-9\\s.\\-]{9,15}', inputMode: 'tel' } : {})}
-              {...(name === 'fullName' ? { minLength: 2, maxLength: 100 } : {})}
-              className="w-full bg-transparent text-[15px] font-bold outline-none placeholder:text-[#8a7f6c]"
-            />
-          </label>
+          <div key={name}>
+            <label className="flex items-center gap-3 border-[3px] border-black bg-white px-4 py-3 shadow-[4px_4px_0_#e8b93a] focus-within:shadow-[4px_4px_0_#c8410f]">
+              <Icon size={17} className="shrink-0 text-[#c8410f]" aria-hidden="true" />
+              <span className="sr-only">{label}</span>
+              <input
+                required
+                name={name}
+                type={type}
+                autoComplete={autoComplete}
+                placeholder={label}
+                value={values[name]}
+                onChange={(event) => {
+                  setValues((previous) => ({ ...previous, [name]: event.target.value }))
+                  setErrors((previous) => ({ ...previous, [name]: undefined }))
+                }}
+                aria-invalid={Boolean(errors[name])}
+                aria-describedby={errors[name] ? `consult-${name}-error` : undefined}
+                className="w-full bg-transparent text-[15px] font-bold outline-none placeholder:text-[#8a7f6c]"
+              />
+            </label>
+            {errors[name] && (
+              <p id={`consult-${name}-error`} className="mt-2 text-[13.5px] font-bold text-[#c8410f]">{errors[name]}</p>
+            )}
+          </div>
         ))}
 
         <button
@@ -118,7 +160,7 @@ function ConsultPanel() {
           </span>
         </button>
 
-        <p role="status" aria-live="polite" className={`min-h-[20px] text-[14px] font-bold ${status.state === 'error' ? 'text-[#c8410f]' : 'text-[#1f7a52]'}`}>
+        <p role="status" aria-live="polite" className="min-h-[20px] text-[14px] font-bold text-[#c8410f]">
           {status.message}
         </p>
         <p className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b5a3a]">
@@ -126,6 +168,7 @@ function ConsultPanel() {
         </p>
       </form>
       <div className="home-panel__ground home-panel__ground--yellow" aria-hidden="true" />
+      {sent && <ConsultSuccessDialog fullName={sent.fullName} phone={sent.phone} onClose={() => setSent(null)} />}
     </article>
   )
 }

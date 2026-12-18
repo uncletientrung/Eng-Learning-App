@@ -17,14 +17,22 @@ public class EmailSenderService: IEmailSender
     {
         _configuration = configuration;
     }
-    string host = Environment.GetEnvironmentVariable("SMTP_HOST")!;
-    int port = int.Parse(Environment.GetEnvironmentVariable("SMTP_PORT")!);
-    string email = Environment.GetEnvironmentVariable("SMTP_EMAIL")!;
-    string password = Environment.GetEnvironmentVariable("SMTP_PASSWORD")!;
+
     public async Task SendEmailAsync(string to,string token)
     {
+        // Đọc cấu hình tại đây thay vì lúc khởi tạo, để thiếu cấu hình mail không làm hỏng đăng nhập.
+        var host = GetSetting("SMTP_HOST", "Email:SmtpHost") ?? "smtp.gmail.com";
+        var port = int.TryParse(GetSetting("SMTP_PORT", "Email:SmtpPort"), out var parsedPort) ? parsedPort : 587;
+        var email = GetSetting("SMTP_EMAIL", "Email:Username");
+        var password = GetSetting("SMTP_PASSWORD", "Email:Password");
+        if (email is null || password is null)
+        {
+            throw new InvalidOperationException(
+                "Chưa cấu hình email: cần đặt SMTP_EMAIL và SMTP_PASSWORD trong file .env.");
+        }
+
         var mailsend = new MimeMessage();
-        var from = new MailboxAddress("EngLearning", "Hangiahao2004@gmail.com");
+        var from = new MailboxAddress("EngLearning", email);
         mailsend.From.Add(from);
         var toemail = new MailboxAddress("user", to);
         mailsend.To.Add(toemail);
@@ -225,6 +233,12 @@ public class EmailSenderService: IEmailSender
         await smtp.AuthenticateAsync(email, password);
         await smtp.SendAsync(mailsend);
         await smtp.DisconnectAsync(true);
+    }
+    private string? GetSetting(string envName, string configKey)
+    {
+        var value = Environment.GetEnvironmentVariable(envName);
+        if (string.IsNullOrWhiteSpace(value)) value = _configuration[configKey];
+        return string.IsNullOrWhiteSpace(value) ? null : value;
     }
     private static string GenerateOtp()
     {
