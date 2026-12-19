@@ -46,3 +46,20 @@ export const getAdminExamSubmission = async (module, id, signal) => {
   const data = await response.json();
   return data;
 };
+
+// Xóa bài nộp. Đường dẫn cần cả id của học viên sở hữu bài.
+export const deleteAdminExamSubmission = async (module, userId, id) => {
+  const response = await fetch(
+      `${API_URL}/users/${userId}/${module}-attempts/${id}`,
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${getAccessToken()}`
+        }
+      }
+  );
+
+  if (!response.ok) {
+    throw new Error("Không thể xóa bài nộp");
+  }
+};

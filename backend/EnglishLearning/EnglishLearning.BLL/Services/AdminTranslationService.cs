@@ -50,11 +50,8 @@ public sealed class AdminTranslationService(IAdminTranslationRepository reposito
     {
         if (id <= 0)
             throw new ArgumentException("ID nhóm bài dịch không hợp lệ.");
-        var result = await repository.DeleteParentAsync(id, cancellationToken);
-        if (!result.Exists)
+        if (!await repository.DeleteParentAsync(id, cancellationToken))
             throw new KeyNotFoundException("Không tìm thấy nhóm bài dịch.");
-        if (result.HasHistory)
-            throw new InvalidOperationException("Không thể xóa nhóm vì một hoặc nhiều bài tập con đã có bài nộp hoặc tiến độ học tập. Hãy ẩn các bài tập đó để giữ lịch sử.");
     }
 
     public async Task<AdminTranslationExerciseDto> CreateExerciseAsync(
@@ -97,11 +94,8 @@ public sealed class AdminTranslationService(IAdminTranslationRepository reposito
     {
         if (id <= 0)
             throw new ArgumentException("ID bài dịch không hợp lệ.");
-        var result = await repository.DeleteExerciseAsync(id, cancellationToken);
-        if (!result.Exists)
+        if (!await repository.DeleteExerciseAsync(id, cancellationToken))
             throw new KeyNotFoundException("Không tìm thấy bài dịch.");
-        if (result.HasHistory)
-            throw new InvalidOperationException("Không thể xóa bài dịch đã có bài nộp hoặc tiến độ học tập. Hãy chuyển bài sang trạng thái Ẩn để giữ lịch sử.");
     }
 
     private static readonly JsonSerializerOptions GradingJsonOptions = new()

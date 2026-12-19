@@ -16,10 +16,12 @@ namespace EnglishLearning.API.Controllers;
 public class UserListeningAttemptController : ControllerBase
 {
     private readonly IUserListeningAttemptService _service;
+    private readonly IListeningTestService _testService;
 
-    public UserListeningAttemptController(IUserListeningAttemptService service)
+    public UserListeningAttemptController(IUserListeningAttemptService service, IListeningTestService testService)
     {
         _service = service;
+        _testService = testService;
     }
 
     [HttpGet("/api/listening-attempts")]
@@ -44,8 +46,34 @@ public class UserListeningAttemptController : ControllerBase
         var result = await _service.GetByIdAsync(attemptId);
         // Trả 404 cả khi bài thuộc người khác để không lộ id nào đang tồn tại.
         if (result == null || result.UserId != userId || !CanAccess(result.UserId)) return NotFound();
+        // Kết quả có kèm đáp án đúng, bài đang làm dở thì chưa được xem.
+        if (result.Status == "IN_PROGRESS" && !User.IsInRole("ADMIN")) return NotFound();
         return Ok(result);
     }
+
+    [HttpGet("/api/listening-attempts/tests/{testId:int}/in-progress")]
+    public Task<IActionResult> GetInProgress(int testId, [FromQuery] string mode) => ForLearner(async userId =>
+    {
+        var attempt = await _service.GetInProgressAttemptAsync(userId, testId, mode);
+        return attempt == null ? NoContent() : Ok(attempt);
+    });
+
+    [HttpPut("/api/listening-attempts/tests/{testId:int}/in-progress")]
+    public Task<IActionResult> SaveInProgress(
+        int testId, [FromQuery] string mode, [FromBody] SaveListeningAttemptRequestDTO request) => ForLearner(async userId =>
+    {
+        if (!await _testService.CanViewTestAsync(User, testId))
+            return NotFound(new { message = "Không tìm thấy đề Listening." });
+        await _service.SaveInProgressAttemptAsync(userId, testId, mode, request);
+        return NoContent();
+    });
+
+    [HttpPost("/api/listening-attempts/tests/{testId:int}/restart")]
+    public Task<IActionResult> Restart(int testId, [FromQuery] string mode) => ForLearner(async userId =>
+    {
+        await _service.DeleteInProgressAttemptAsync(userId, testId, mode);
+        return NoContent();
+    });
 
     [HttpPost]
     public async Task<IActionResult> AddAsync([FromBody] UserListeningAttemptDTO request,CancellationToken cancellationToken)
@@ -88,6 +116,24 @@ public class UserListeningAttemptController : ControllerBase
         var result = await _service.GetByIdAsync(attemptid);
         if (result == null) return NotFound();
         return Ok(result);
+    }
+
+    private async Task<IActionResult> ForLearner(Func<int, Task<IActionResult>> action)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) || userId <= 0)
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+        try
+        {
+            return await action(userId);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 
     private bool CanAccess(int ownerId) =>

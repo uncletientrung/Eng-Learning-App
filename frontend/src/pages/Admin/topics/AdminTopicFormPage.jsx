@@ -126,9 +126,6 @@ export default function AdminTopicFormPage() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <AdminPageTitle title={isEdit ? "Chỉnh sửa Topic" : "Thêm Topic"} />
-          <p className="mb-0 mt-1.25 text-[13px] text-[#6b7080]">
-            {isEdit ? (topic ? `Cập nhật topic #${topic.id}.` : "Không tìm thấy topic.") : "Tạo topic mới cho một module học."}
-          </p>
         </div>
         <Link className={topicButtonClass.outline} to={isEdit && topic ? `/admin/topics/${topic.id}` : "/admin/topics"}>
           <ArrowLeft size={15} />

@@ -81,13 +81,16 @@ public static class TranslationExerciseSeeder
     public static async Task SeedAsync(AppDbContext context, CancellationToken cancellationToken = default)
     {
         var parents = await context.TranslationExercises
+            .IgnoreQueryFilters()
             .Where(exercise => exercise.ParentId == null)
+            .OrderBy(exercise => exercise.DeletedAt != null)
+            .ThenBy(exercise => exercise.Id)
             .ToListAsync(cancellationToken);
         var parentByTitle = new Dictionary<string, TranslationExercise>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var seedParent in Parents)
         {
-            var parent = parents.SingleOrDefault(exercise =>
+            var parent = parents.FirstOrDefault(exercise =>
                 string.Equals(exercise.Title, seedParent.Title, StringComparison.OrdinalIgnoreCase));
             if (parent is null)
             {
@@ -105,6 +108,7 @@ public static class TranslationExerciseSeeder
 
         var parentIds = parentByTitle.Values.Select(parent => parent.Id).ToHashSet();
         var children = (await context.TranslationExercises
+                .IgnoreQueryFilters()
                 .Where(exercise => exercise.ParentId.HasValue)
                 .ToListAsync(cancellationToken))
             .Where(exercise => parentIds.Contains(exercise.ParentId!.Value))
@@ -122,7 +126,8 @@ public static class TranslationExerciseSeeder
             var child = children
                 .Where(exercise => !claimedChildren.Contains(exercise) &&
                     string.Equals(exercise.Title, seedExercise.Title, StringComparison.Ordinal))
-                .OrderBy(exercise => exercise.ParentId == parent.Id ? 0 : 1)
+                .OrderBy(exercise => exercise.DeletedAt != null)
+                .ThenBy(exercise => exercise.ParentId == parent.Id ? 0 : 1)
                 .ThenBy(exercise => Math.Abs(exercise.DisplayOrder - seedExercise.DisplayOrder))
                 .FirstOrDefault();
 
@@ -168,7 +173,7 @@ public static class TranslationExerciseSeeder
                 continue;
             }
 
-            var exercise = exercises.SingleOrDefault(item =>
+            var exercise = exercises.OrderBy(item => item.DeletedAt != null).FirstOrDefault(item =>
                  item.ParentId == parent.Id &&
                  string.Equals(item.Title, sourceExercise.Title, StringComparison.Ordinal));
             if (exercise is null)

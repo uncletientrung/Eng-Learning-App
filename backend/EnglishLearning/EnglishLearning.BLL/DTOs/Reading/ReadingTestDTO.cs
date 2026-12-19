@@ -9,6 +9,7 @@ public class ReadingTestDTO
     
     public string? ImageUrl { get; set; }
     public DateTime CreatedAt { get; set; }
+    public bool IsActive { get; set; } = true;
 
     public string level { get; set; }
 

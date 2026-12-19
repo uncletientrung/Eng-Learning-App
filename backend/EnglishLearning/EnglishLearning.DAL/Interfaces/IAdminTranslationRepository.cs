@@ -9,7 +9,7 @@ public interface IAdminTranslationRepository
     Task<AdminTranslationExerciseDto?> GetExerciseAsync(int id, CancellationToken cancellationToken);
     Task AddParentAsync(TranslationExercise parent, CancellationToken cancellationToken);
     Task<bool> UpdateParentAsync(int id, TranslationExercise updatedParent, CancellationToken cancellationToken);
-    Task<TranslationParentDeleteResult> DeleteParentAsync(int id, CancellationToken cancellationToken);
+    Task<bool> DeleteParentAsync(int id, CancellationToken cancellationToken);
     Task AddExerciseAsync(
         TranslationExercise exercise,
         List<AdminTranslationContentRequestDto> contents,
@@ -20,7 +20,7 @@ public interface IAdminTranslationRepository
         List<AdminTranslationContentRequestDto> contents,
         CancellationToken cancellationToken);
     Task<bool> SetExerciseStatusAsync(int id, string status, CancellationToken cancellationToken);
-    Task<TranslationExerciseDeleteResult> DeleteExerciseAsync(int id, CancellationToken cancellationToken);
+    Task<bool> DeleteExerciseAsync(int id, CancellationToken cancellationToken);
     Task<AdminPageDto<AdminTranslationSubmissionDto>> GetSubmissionsAsync(
         AdminTranslationSubmissionQueryDto query,
         CancellationToken cancellationToken);
@@ -31,6 +31,4 @@ public interface IAdminTranslationRepository
         CancellationToken cancellationToken);
 }
 
-public sealed record TranslationParentDeleteResult(bool Exists, bool HasHistory);
 public sealed record TranslationContentUpdateResult(bool Exists, bool HasUnknownContent, bool HasHistoryConflict);
-public sealed record TranslationExerciseDeleteResult(bool Exists, bool HasHistory);

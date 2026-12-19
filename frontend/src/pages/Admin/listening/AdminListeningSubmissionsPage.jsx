@@ -1,5 +1,5 @@
-import AdminExamSubmissionsPage from "../../../components/admin/reading/AdminExamSubmissionsPage.jsx";
+import ExamSubmissionsPage from "../../../components/admin/exam/ExamSubmissionsPage.jsx";
 
 export default function AdminListeningSubmissionsPage() {
-    return <AdminExamSubmissionsPage module="listening" />;
+  return <ExamSubmissionsPage module="listening" />;
 }

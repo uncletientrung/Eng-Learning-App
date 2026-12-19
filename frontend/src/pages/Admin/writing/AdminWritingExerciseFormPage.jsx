@@ -181,7 +181,7 @@ export default function AdminWritingExerciseFormPage() {
         [&_p]:text-[#6b7080] max-[760px]:mb-4 max-[760px]:items-stretch
         max-[760px]:flex-col
       ">
-        <div><AdminPageTitle title={editing ? "Chỉnh sửa đề Writing" : "Tạo đề Writing"} /><p>Thông tin được kiểm tra trước khi lưu vào hệ thống.</p></div>
+        <div><AdminPageTitle title={editing ? "Chỉnh sửa đề Writing" : "Tạo đề Writing"} /></div>
         <Link className="admin-button" to="/admin/writing"><ArrowLeft size={15} /> Danh sách đề</Link>
       </div>
       {error && (

@@ -168,7 +168,7 @@ public class ListeningQuestionRepository : IListeningQuestionRepository
             return null;
         }
 
-        _context.ListeningQuestions.Remove(result);
+        _context.SoftDelete(result);
         await _context.SaveChangesAsync();
 
         return result;

@@ -129,17 +129,21 @@ public class ReadingExerciseService: IReadingExerciseService
             TopicId = readingExerciseDTO.TopicId,
         };
         var result = await _readingExerciseRepository.UpdateAsync(id, test);
+        if (result == null)
+        {
+            return null;
+        }
         
         return new ReadingExerciseDTO
         {
-            Id = readingExerciseDTO.Id,
-            title = readingExerciseDTO.title,
-            Content = readingExerciseDTO.Content,
-            Imageurl = readingExerciseDTO.Imageurl,
-            Passage = readingExerciseDTO.Passage,
-            ReadingTestId = readingExerciseDTO.ReadingTestId,
-            TopicId = readingExerciseDTO.TopicId,
-            CreatedAt = readingExerciseDTO.CreatedAt,
+            Id = result.Id,
+            title = result.Title,
+            Content = result.Content,
+            Imageurl = result.ImageUrl,
+            Passage = result.Passage,
+            ReadingTestId = result.ReadingTestId,
+            TopicId = result.TopicId,
+            CreatedAt = result.CreatedAt,
 
         };
     }
@@ -147,6 +151,10 @@ public class ReadingExerciseService: IReadingExerciseService
     public async Task<ReadingExerciseDTO> DeleteAsync(int id)
     {
         var result = await _readingExerciseRepository.DeleteAsync(id);
+        if (result == null)
+        {
+            return null;
+        }
         return new ReadingExerciseDTO
         {
             Id = result.Id,

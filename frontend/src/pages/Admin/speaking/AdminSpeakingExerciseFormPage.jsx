@@ -139,7 +139,7 @@ export default function AdminSpeakingExerciseFormPage() {
 
   return (
     <div>
-      <header className="mb-5 flex flex-wrap items-start justify-between gap-3"><div><AdminPageTitle title={editing ? "Chỉnh sửa đề Speaking" : "Tạo đề Speaking"} /><p className="mb-0 mt-1 text-base text-slate-500">Thiết lập đề và từng câu hỏi theo cấu trúc Speaking.</p></div><Link className="admin-button" to="/admin/speaking"><ArrowLeft size={15} />Danh sách đề</Link></header>
+      <header className="mb-5 flex flex-wrap items-start justify-between gap-3"><div><AdminPageTitle title={editing ? "Chỉnh sửa đề Speaking" : "Tạo đề Speaking"} /></div><Link className="admin-button" to="/admin/speaking"><ArrowLeft size={15} />Danh sách đề</Link></header>
       {locked && <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-base text-amber-900" role="status">Đề này đã có {exercise.submissionCount} lượt làm. Nội dung bị khóa để bảo toàn lịch sử học viên; chỉ có thể đổi trạng thái hoạt động ở danh sách đề.</div>}
       {error && <p className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-base text-rose-700" role="alert"><Toast message={error} type="error" />{error}</p>}
       <form className="grid gap-4" onSubmit={submit}>

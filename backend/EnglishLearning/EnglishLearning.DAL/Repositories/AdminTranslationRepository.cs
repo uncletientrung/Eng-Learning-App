@@ -141,43 +141,24 @@ public sealed class AdminTranslationRepository(AppDbContext context) : IAdminTra
         return true;
     }
 
-    public async Task<TranslationParentDeleteResult> DeleteParentAsync(
+    public async Task<bool> DeleteParentAsync(
         int id,
         CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var parent = await context.TranslationExercises
+            .Include(item => item.Children)
             .SingleOrDefaultAsync(item => item.Id == id && item.ParentId == null, cancellationToken);
         if (parent is null)
-            return new TranslationParentDeleteResult(false, false);
+            return false;
 
-        var children = await context.TranslationExercises
-            .Where(item => item.ParentId == id)
-            .ToListAsync(cancellationToken);
-        var childIds = children.Select(child => child.Id).ToList();
-        var hasAttempts = await context.UserTranslationAttempts.AnyAsync(
-            attempt => attempt.ContentId.HasValue && context.TranslationExerciseContents.Any(content =>
-                content.Id == attempt.ContentId.Value && content.ParentId.HasValue &&
-                context.TranslationExercises.Any(child => child.Id == content.ParentId.Value && child.ParentId == id)),
-            cancellationToken);
-        var hasProgress = await context.UserTranslationContentProgresses.AnyAsync(
-            progress => context.TranslationExercises.Any(child => child.Id == progress.ExerciseId && child.ParentId == id),
-            cancellationToken);
-
-        if (hasAttempts || hasProgress)
-            return new TranslationParentDeleteResult(true, true);
-
-        var contents = await context.TranslationExerciseContents
-            .Where(content => content.ParentId.HasValue && childIds.Contains(content.ParentId.Value))
-            .ToListAsync(cancellationToken);
-        context.TranslationExerciseContents.RemoveRange(contents);
-        context.TranslationExercises.RemoveRange(children);
-        context.TranslationExercises.Remove(parent);
+        context.SoftDelete(parent.Children);
+        context.SoftDelete(parent);
         await context.SaveChangesAsync(cancellationToken);
         await RenumberAsync(null, null, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new TranslationParentDeleteResult(true, false);
+        return true;
     }
 
     public async Task AddExerciseAsync(
@@ -224,8 +205,8 @@ public sealed class AdminTranslationRepository(AppDbContext context) : IAdminTra
         if (requestedIds.Any(contentId => !existingById.ContainsKey(contentId)))
             return new TranslationContentUpdateResult(true, true, false);
 
-        var removedContentIds = existingById.Keys.Where(contentId => !requestedIds.Contains(contentId)).ToArray();
-        if (removedContentIds.Length > 0)
+        var removedContentIds = existingById.Keys.Where(contentId => !requestedIds.Contains(contentId)).ToList();
+        if (removedContentIds.Count > 0)
         {
             var hasAttempts = await context.UserTranslationAttempts.AnyAsync(
                 attempt => attempt.ContentId.HasValue && removedContentIds.Contains(attempt.ContentId.Value),
@@ -322,41 +303,30 @@ public sealed class AdminTranslationRepository(AppDbContext context) : IAdminTra
         return true;
     }
 
-    public async Task<TranslationExerciseDeleteResult> DeleteExerciseAsync(
+    public async Task<bool> DeleteExerciseAsync(
         int id,
         CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var exercise = await context.TranslationExercises
-            .Include(item => item.Contents)
             .SingleOrDefaultAsync(item => item.Id == id && item.ParentId != null, cancellationToken);
         if (exercise is null)
-            return new TranslationExerciseDeleteResult(false, false);
+            return false;
 
-        var contentIds = exercise.Contents.Select(content => content.Id).ToArray();
-        var hasAttempts = contentIds.Length > 0 && await context.UserTranslationAttempts.AnyAsync(
-            attempt => attempt.ContentId.HasValue && contentIds.Contains(attempt.ContentId.Value),
-            cancellationToken);
-        var hasProgress = contentIds.Length > 0 && await context.UserTranslationContentProgresses.AnyAsync(
-            progress => contentIds.Contains(progress.ContentId),
-            cancellationToken);
-        if (hasAttempts || hasProgress)
-            return new TranslationExerciseDeleteResult(true, true);
-
-        var parentId = exercise.ParentId;
-        context.TranslationExercises.Remove(exercise);
+        context.SoftDelete(exercise);
         await context.SaveChangesAsync(cancellationToken);
-        await RenumberAsync(parentId, null, cancellationToken);
+        await RenumberAsync(exercise.ParentId, null, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new TranslationExerciseDeleteResult(true, false);
+        return true;
     }
 
     public async Task<AdminPageDto<AdminTranslationSubmissionDto>> GetSubmissionsAsync(
         AdminTranslationSubmissionQueryDto query,
         CancellationToken cancellationToken)
     {
-        var submissions = context.UserTranslationAttempts.AsNoTracking();
+        // Bài nộp của bài dịch đã xóa vẫn hiện với tên bài cũ.
+        var submissions = context.UserTranslationAttempts.IgnoreQueryFilters().AsNoTracking();
         if (query.ExerciseId.HasValue)
             submissions = submissions.Where(attempt => attempt.Content != null &&
                 attempt.Content.ParentId == query.ExerciseId.Value);
@@ -476,6 +446,7 @@ public sealed class AdminTranslationRepository(AppDbContext context) : IAdminTra
         await context.SaveChangesAsync(cancellationToken);
 
         return await context.UserTranslationAttempts
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(item => item.Id == attemptId)
             .Select(item => new AdminTranslationSubmissionDto

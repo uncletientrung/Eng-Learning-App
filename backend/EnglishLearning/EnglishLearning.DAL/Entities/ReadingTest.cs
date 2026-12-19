@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace EnglishLearning.DAL.Entities;
 [Table("Reading_Test")]
-public class ReadingTest
+public class ReadingTest : ISoftDeletable
 {
     [Key,DatabaseGenerated(DatabaseGeneratedOption.Identity)] 
     public int Id { get; set; }
@@ -19,9 +19,12 @@ public class ReadingTest
     
     [Required, Column("created_at", TypeName = "timestamp")]
     public DateTime CreatedAt { get; set; }
+
+    [Column("is_active")]
+    public bool IsActive { get; set; } = true;
     
     public ICollection<ReadingExercise> ReadingExercises { get; set; } = new List<ReadingExercise>();
-    
 
-    
+    [Column("deleted_at")]
+    public DateTime? DeletedAt { get; set; }
 }

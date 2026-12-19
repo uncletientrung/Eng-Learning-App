@@ -17,15 +17,15 @@ const ListeningExam = ({ ListeningTest, mode, part, attemptId  }) => {
         return <div className="min-h-screen flex items-center justify-center">Không tìm thấy Part.</div>;
     }
     const isExam = mode === "full_test";
-    const draftScope = isExam ? "full" : `practice-${part ?? "full"}`;
-    const storageKey = `listening-draft-${userId}-${ListeningTest.id}-${draftScope}`;
+    // Mỗi cách làm của một đề giữ một bài đang làm dở riêng.
+    const attemptMode = isExam ? "FULL_TEST" : part == null ? "FULL_PRACTICE" : `PART_${part}`;
     return (
         <ListeningExamContent
-            key={reviewMode ? `review-${attemptId}` : storageKey}
+            key={reviewMode ? `review-${attemptId}` : `${ListeningTest.id}-${attemptMode}`}
             ListeningTest={ListeningTest}
             part={part}
             userId={userId}
-            storageKey={storageKey}
+            attemptMode={attemptMode}
             firstPart={firstPart}
             reviewMode={reviewMode}
             isExam={isExam}

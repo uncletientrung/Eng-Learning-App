@@ -24,6 +24,7 @@ public class ListeningTestService : IListeningTestService
             level = e.Level,
             image_url = e.ImageUrl,
             CreatedAt = e.CreatedAt,
+            IsActive = e.IsActive,
             listeningExercises = e.ListeningExercises.Select(a => new ListeningExerciseDTO
             {
                 Id = a.Id,
@@ -66,6 +67,7 @@ public class ListeningTestService : IListeningTestService
             level = test.Level,
             image_url = test.ImageUrl,
             CreatedAt = test.CreatedAt,
+            IsActive = test.IsActive,
             listeningExercises = test.ListeningExercises.Select( a => new ListeningExerciseDTO
             {
                 Id=a.Id,
@@ -113,6 +115,7 @@ public class ListeningTestService : IListeningTestService
             level = test.Level,
             image_url = test.ImageUrl,
             CreatedAt = test.CreatedAt,
+            IsActive = test.IsActive,
         };
 
     }
@@ -137,12 +140,25 @@ public class ListeningTestService : IListeningTestService
             level = result.Level,
             image_url = result.ImageUrl,
             CreatedAt = result.CreatedAt,
+            IsActive = result.IsActive,
         };
     }
+
+    public Task<bool> SetStatusAsync(int id, bool isActive) => _repository.SetStatusAsync(id, isActive);
+
+    public Task<bool> CanLearnerViewAsync(int testId, int userId) =>
+        _repository.CanLearnerViewAsync(testId, userId);
+
+    public Task<bool> CanLearnerViewExerciseAsync(int exerciseId, int userId) =>
+        _repository.CanLearnerViewExerciseAsync(exerciseId, userId);
 
     public async Task<ListeningTestDTO> DeleteAsync(int id)
     {
        var test= await _repository.DeleteAsync(id);
+       if (test == null)
+       {
+           return null;
+       }
        return new ListeningTestDTO
        {
            Id = test.Id,

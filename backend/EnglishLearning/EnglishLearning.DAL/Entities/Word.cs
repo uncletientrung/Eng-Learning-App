@@ -7,7 +7,7 @@ using System.Text;
 namespace EnglishLearning.DAL.Entities
 {
     [Table("words")]
-    public class Word
+    public class Word : ISoftDeletable
     {
         [Key, DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int Id { get; set; }
@@ -37,5 +37,8 @@ namespace EnglishLearning.DAL.Entities
 
         [ForeignKey(nameof(TopicId))]
         public Topic Topic { get; set; } = null!;
+
+        [Column("deleted_at")]
+        public DateTime? DeletedAt { get; set; }
     }
 }

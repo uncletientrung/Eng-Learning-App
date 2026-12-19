@@ -10,6 +10,7 @@ namespace EnglishLearning.API.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/me/attempt-history")]
+// Mọi truy vấn ở đây bỏ bộ lọc "đã xóa" để học viên vẫn xem được bài đã nộp của đề đã xóa.
 public sealed class AttemptHistoryController(AppDbContext db) : ControllerBase
 {
     [HttpGet]
@@ -32,7 +33,7 @@ public sealed class AttemptHistoryController(AppDbContext db) : ControllerBase
         if (skill == "reading")
         {
             var ids = item.Questions.Select(q => q.QuestionId).ToList();
-            var questions = await db.ReadingQuestions.AsNoTracking().Where(q => ids.Contains(q.Id))
+            var questions = await db.ReadingQuestions.IgnoreQueryFilters().AsNoTracking().Where(q => ids.Contains(q.Id))
                 .Select(q => new
                 {
                     q.Id, q.QuestionText, q.Explanation,
@@ -50,7 +51,7 @@ public sealed class AttemptHistoryController(AppDbContext db) : ControllerBase
         else if (skill == "listening")
         {
             var ids = item.Questions.Select(q => q.QuestionId).ToList();
-            var questions = await db.ListeningQuestions.AsNoTracking().Where(q => ids.Contains(q.Id))
+            var questions = await db.ListeningQuestions.IgnoreQueryFilters().AsNoTracking().Where(q => ids.Contains(q.Id))
                 .Select(q => new
                 {
                     q.Id, q.QuestionText, q.Explanation, q.CorrectAnswer,
@@ -66,7 +67,7 @@ public sealed class AttemptHistoryController(AppDbContext db) : ControllerBase
         }
         else if (skill == "writing")
         {
-            var detail = await db.UserWritingAttempts.AsNoTracking()
+            var detail = await db.UserWritingAttempts.IgnoreQueryFilters().AsNoTracking()
                 .Where(a => a.UserId == userId && a.Id == attemptId)
                 .Select(a => new { a.UserResponse, a.LlmRawResponse, a.Exercise.QuestionText })
                 .SingleAsync(cancellationToken);
@@ -76,10 +77,10 @@ public sealed class AttemptHistoryController(AppDbContext db) : ControllerBase
         }
         else
         {
-            item.Feedback = await db.UserSpeakingAttempts.AsNoTracking()
+            item.Feedback = await db.UserSpeakingAttempts.IgnoreQueryFilters().AsNoTracking()
                 .Where(a => a.UserId == userId && a.Id == attemptId)
                 .Select(a => a.GradingResult).SingleAsync(cancellationToken);
-            item.Questions = await db.UserSpeakingAnswers.AsNoTracking()
+            item.Questions = await db.UserSpeakingAnswers.IgnoreQueryFilters().AsNoTracking()
                 .Where(a => a.Attempt.UserId == userId && a.AttemptId == attemptId)
                 .OrderBy(a => a.Question.QuestionNumber)
                 .Select(a => new HistoryQuestion
@@ -96,7 +97,7 @@ public sealed class AttemptHistoryController(AppDbContext db) : ControllerBase
     {
         var items = new List<HistoryAttempt>();
         if (skill is null or "reading")
-            items.AddRange(await db.UserReadingAttempts.AsNoTracking()
+            items.AddRange(await db.UserReadingAttempts.IgnoreQueryFilters().AsNoTracking()
                 .Where(a => a.UserId == userId && a.CompletedAt != null && (attemptId == null || a.Id == attemptId))
                 .Select(a => new HistoryAttempt
                 {
@@ -114,7 +115,7 @@ public sealed class AttemptHistoryController(AppDbContext db) : ControllerBase
                 }).ToListAsync(cancellationToken));
 
         if (skill is null or "listening")
-            items.AddRange(await db.UserListeningAttempts.AsNoTracking()
+            items.AddRange(await db.UserListeningAttempts.IgnoreQueryFilters().AsNoTracking()
                 .Where(a => a.UserId == userId && a.CompletedAt != null && (attemptId == null || a.Id == attemptId))
                 .Select(a => new HistoryAttempt
                 {
@@ -133,7 +134,7 @@ public sealed class AttemptHistoryController(AppDbContext db) : ControllerBase
 
         // Projections keep history compatible with old Writing rows that have no Status column.
         if (skill is null or "writing")
-            items.AddRange(await db.UserWritingAttempts.AsNoTracking()
+            items.AddRange(await db.UserWritingAttempts.IgnoreQueryFilters().AsNoTracking()
                 .Where(a => a.UserId == userId && a.CompletedAt != null && (attemptId == null || a.Id == attemptId))
                 .Select(a => new HistoryAttempt
                 {
@@ -142,7 +143,7 @@ public sealed class AttemptHistoryController(AppDbContext db) : ControllerBase
                 }).ToListAsync(cancellationToken));
 
         if (skill is null or "speaking")
-            items.AddRange(await db.UserSpeakingAttempts.AsNoTracking()
+            items.AddRange(await db.UserSpeakingAttempts.IgnoreQueryFilters().AsNoTracking()
                 .Where(a => a.UserId == userId && a.CompletedAt != null && (attemptId == null || a.Id == attemptId))
                 .Select(a => new HistoryAttempt
                 {
@@ -169,11 +170,11 @@ public sealed class AttemptHistoryController(AppDbContext db) : ControllerBase
 
         var readingIds = QuestionIds("reading");
         var listeningIds = QuestionIds("listening");
-        var reading = readingIds.Count == 0 ? [] : await db.ReadingQuestions.AsNoTracking()
+        var reading = readingIds.Count == 0 ? [] : await db.ReadingQuestions.IgnoreQueryFilters().AsNoTracking()
             .Where(q => readingIds.Contains(q.Id))
             .Include(q => q.ReadingQuestionOptions).Include(q => q.FillinBlanksAnswers)
             .ToDictionaryAsync(q => q.Id, cancellationToken);
-        var listening = listeningIds.Count == 0 ? [] : await db.ListeningQuestions.AsNoTracking()
+        var listening = listeningIds.Count == 0 ? [] : await db.ListeningQuestions.IgnoreQueryFilters().AsNoTracking()
             .Where(q => listeningIds.Contains(q.Id))
             .Include(q => q.ListeningQuestionOptions).Include(q => q.FillinBlanksAnswers)
             .ToDictionaryAsync(q => q.Id, cancellationToken);

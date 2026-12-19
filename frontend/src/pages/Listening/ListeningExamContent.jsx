@@ -1,6 +1,6 @@
 import Toast from "../../components/ui/Toast";
 import {useLocation, useNavigate, useSearchParams} from "react-router-dom";
-import {useEffect, useMemo, useRef, useState} from "react";
+import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import MultipleChoiceGroup from "../../components/sections/listening/MultipleChoiceGroup.jsx";
 import NoteCompletionPart4 from "../../components/sections/listening/NoteCompletionPart4.jsx";
 import ListeningNotesPanel from "../../components/sections/listening/ListeningNotesPanel.jsx";
@@ -12,6 +12,13 @@ import TimeUpDialog from "../../components/sections/shared/exam/TimeUpDialog.jsx
 import ResetDraftDialog from "../../components/sections/shared/exam/ResetDraftDialog.jsx";
 import {getAnswerSlots, getQuestionNumbers, getSubmittedAnswer, isBlankCorrect, restoreAnswers} from "../../utils/listeningGrader.js";
 import {getListeningQuestionsTest, submitTest} from "../../services/listeningAdminApi.js";
+import {
+    getListeningDraft,
+    restartListeningDraft,
+    saveListeningDraft,
+    saveListeningDraftOnExit,
+    waitForListeningDraft
+} from "../../services/listeningDraftApi.js";
 import {getAccessToken} from "../../services/authApi";
 import {EXAM_SPACING, EXAM_ZOOM} from "../../utils/examTests.js";
 import API_URL from "../../constant/apiConfig";
@@ -25,11 +32,17 @@ const EXAM_DURATION = 45 * 60;
 const hasAnswer = value => Array.isArray(value) ? value.some(hasAnswer) : value != null && String(value).trim() !== "";
 const hasAnswers = answersByExercise => Object.values(answersByExercise).some(answers => Object.values(answers ?? {}).some(hasAnswer));
 const hasNotes = notes => Object.values(notes ?? {}).some(hasAnswer);
-// Bản nháp cũ chỉ lưu timeLeft.
-const getDraftElapsed = draft => draft.elapsed ?? EXAM_DURATION - draft.timeLeft;
+const AUTO_SAVE_DELAY = 800;
+// Thời gian làm bài và vị trí audio chạy liên tục nên lưu định kỳ.
+const PROGRESS_SAVE_INTERVAL = 15000;
+const parseJson = (value, fallback) => {
+    try { return JSON.parse(value) ?? fallback; } catch { return fallback; }
+};
+// Câu nhiều ô trống hoặc nhiều đáp án được lưu thành mảng, còn lại giữ nguyên chữ đã nhập.
+const parseDraftAnswer = value => value.startsWith("[") ? parseJson(value, value) : value;
 
 
-const ListeningExamContent = ({ListeningTest, part, userId, storageKey, firstPart, reviewMode = false, isExam = false, attemptId = null}) => {
+const ListeningExamContent = ({ListeningTest, part, userId, attemptMode, firstPart, reviewMode = false, isExam = false, attemptId = null}) => {
     const [answersByExercise, setAnswersByExercise] = useState({});
     const [notesByExercise, setNotesByExercise] = useState({});
     const [fontSize, setFontSize] = useState(reviewMode ? 19 : 16);
@@ -58,6 +71,9 @@ const ListeningExamContent = ({ListeningTest, part, userId, storageKey, firstPar
     const submissionLock = useRef(false);
     const autoSubmitted = useRef(false);
     const focusedRef = useRef(false);
+    // Bản nháp mới nhất để lưu khi thoát trang; null khi không được phép lưu.
+    const latestDraft = useRef(null);
+    const hasSavedDraft = useRef(false);
 
     const navigate = useNavigate();
     const returnTo = useLocation().state?.returnTo;
@@ -194,78 +210,108 @@ const ListeningExamContent = ({ListeningTest, part, userId, storageKey, firstPar
         goToQuestion(slot, "auto");
     });
 
-    // Kiểm tra bản nháp sau khi tải câu hỏi, trước khi cho phép auto-save.
+    // Tìm bài đang làm dở sau khi tải câu hỏi, trước khi cho phép tự lưu.
     useEffect(() => {
         if (reviewMode || loading || error) return;
-        try {
-            const draft = JSON.parse(localStorage.getItem(storageKey) || "null");
-            const validDraft =
-                draft &&
-                draft.answersByExercise &&
-                typeof draft.answersByExercise === "object" &&
-                !Array.isArray(draft.answersByExercise) &&
-                Number.isInteger(getDraftElapsed(draft)) &&
-                getDraftElapsed(draft) >= 0;
-            if (validDraft && (hasAnswers(draft.answersByExercise) || hasNotes(draft.notesByExercise))) {
-                setPendingDraft(draft);
-                return;
-            }
-        } catch (error) {
-            console.error(error);
-            setDraftError("Không thể đọc bản nháp cũ.");
-        }
-        setRestored(true);
-    }, [loading, error, storageKey, reviewMode]);
+        let active = true;
+        getListeningDraft(ListeningTest.id, attemptMode)
+            .then(draft => {
+                if (!active) return;
+                hasSavedDraft.current = draft != null;
+                if (draft) setPendingDraft(draft);
+                else setRestored(true);
+            })
+            // Không cho làm tiếp khi chưa biết có bài dở hay không, tránh lưu đè lên bài cũ.
+            .catch(err => { if (active) setError(err.message); });
+        return () => { active = false; };
+    }, [loading, error, ListeningTest.id, attemptMode, reviewMode]);
 
-    // Tự lưu tiến độ khi đáp án, thời gian hoặc Part thay đổi.
+    const isDraftEmpty = !hasAnswers(answersByExercise) && !hasNotes(notesByExercise);
     useEffect(() => {
-        if (reviewMode || loading || error || !isRestored || submitted) return;
+        const canSave = !reviewMode && isRestored && !submitting && !submitted;
+        latestDraft.current = !canSave ? null : {
+            isEmpty: isDraftEmpty,
+            build: () => ({
+                answers: questions
+                    .map(question => ({ questionId: question.id, userAnswer: getSubmittedAnswer(question, answersByExercise) }))
+                    .filter(({ userAnswer }) => hasAnswer(parseDraftAnswer(userAnswer))),
+                progress: JSON.stringify({ elapsed, activePart, notes: notesByExercise, audio: audioProgress.current })
+            })
+        };
+    });
+
+    const saveDraft = useCallback(async () => {
+        const draft = latestDraft.current;
+        if (!draft || (draft.isEmpty && !hasSavedDraft.current)) return;
         try {
-            if (!hasAnswers(answersByExercise) && !hasNotes(notesByExercise)) {
-                localStorage.removeItem(storageKey);
-                return;
-            }
-            localStorage.setItem(storageKey, JSON.stringify({
-                answersByExercise,
-                notesByExercise,
-                elapsed,
-                activePart,
-                audio: audioProgress.current,
-                updatedAt: new Date().toISOString()
-            }));
-        } catch (error) {
-            console.error(error);
-            setDraftError("Không thể tự lưu tiến độ.");
+            // Xóa hết câu trả lời và ghi chú thì không còn là bài làm dở.
+            if (draft.isEmpty) await restartListeningDraft(ListeningTest.id, attemptMode);
+            else await saveListeningDraft(ListeningTest.id, attemptMode, draft.build());
+            hasSavedDraft.current = !draft.isEmpty;
+            setDraftError("");
+        } catch (err) {
+            console.error("Lỗi lưu bài Listening đang làm dở:", err);
+            setDraftError(err.message);
         }
-    }, [answersByExercise, notesByExercise, elapsed, activePart, isRestored, storageKey, loading, error, reviewMode, submitted]);
+    }, [ListeningTest.id, attemptMode]);
+
+    // Tự lưu sau khi đổi đáp án, ghi chú hoặc Part.
+    useEffect(() => {
+        if (reviewMode || !isRestored || submitting || submitted) return;
+        const timer = setTimeout(saveDraft, AUTO_SAVE_DELAY);
+        return () => clearTimeout(timer);
+    }, [answersByExercise, notesByExercise, activePart, reviewMode, isRestored, submitting, submitted, saveDraft]);
+
+    useEffect(() => {
+        if (!timerRunning) return;
+        const timer = setInterval(saveDraft, PROGRESS_SAVE_INTERVAL);
+        return () => clearInterval(timer);
+    }, [timerRunning, saveDraft]);
+
+    // Lưu lần cuối khi đóng tab hoặc chuyển sang trang khác trong web.
+    useEffect(() => {
+        const handlePageHide = () => {
+            const draft = latestDraft.current;
+            if (draft && !draft.isEmpty) saveListeningDraftOnExit(ListeningTest.id, attemptMode, draft.build());
+        };
+        window.addEventListener("pagehide", handlePageHide);
+        return () => {
+            window.removeEventListener("pagehide", handlePageHide);
+            saveDraft();
+        };
+    }, [ListeningTest.id, attemptMode, saveDraft]);
 
     const handleAnswerChange = (qid, value) => {
         if (reviewMode || !activeExercise || !isRestored || timeUp || submissionLock.current || submitted) return;
         setAnswersByExercise(prev => ({ ...prev, [activeExercise.id]: { ...prev[activeExercise.id], [qid]: value } }));
     };
 
-    const clearDraft = () => {
-        try {
-            localStorage.removeItem(storageKey);
-        } catch (error) {
-            setDraftError("Không thể xóa bản nháp.");
-            console.error(error);
-        }
-    };
     const handleResume = () => {
         if (!pendingDraft) return;
-        setAnswersByExercise(pendingDraft.answersByExercise);
-        setNotesByExercise(pendingDraft.notesByExercise ?? {});
-        setElapsed(getDraftElapsed(pendingDraft));
-        audioProgress.current = pendingDraft.audio ?? null;
-        setAudioStart(prev => ({ ...pendingDraft.audio, session: prev.session + 1 }));
-        const validPart = exercises.some(e => String(e.part) === String(pendingDraft.activePart));
-        setCurrentPart(part ?? (validPart ? pendingDraft.activePart : firstPart));
+        const progress = parseJson(pendingDraft.progress, {});
+        const savedByQuestion = Object.fromEntries(
+            pendingDraft.answers.map(({ questionId, userAnswer }) => [questionId, parseDraftAnswer(userAnswer)])
+        );
+        setAnswersByExercise(restoreAnswers(questions, savedByQuestion));
+        setNotesByExercise(progress.notes ?? {});
+        setElapsed(progress.elapsed ?? 0);
+        audioProgress.current = progress.audio ?? null;
+        setAudioStart(prev => ({ ...progress.audio, session: prev.session + 1 }));
+        const validPart = exercises.some(e => String(e.part) === String(progress.activePart));
+        setCurrentPart(part ?? (validPart ? progress.activePart : firstPart));
         setPendingDraft(null);
         setRestored(true);
     };
-    const handleReset = () => {
-        clearDraft();
+    const handleReset = async () => {
+        try {
+            await restartListeningDraft(ListeningTest.id, attemptMode);
+            hasSavedDraft.current = false;
+            setDraftError("");
+        } catch (err) {
+            console.error("Lỗi xóa bài Listening đang làm dở:", err);
+            setDraftError(err.message);
+            return;
+        }
         setAnswersByExercise({});
         setNotesByExercise({});
         setElapsed(0);
@@ -293,6 +339,8 @@ const ListeningExamContent = ({ListeningTest, part, userId, storageKey, firstPar
             const durationSeconds = isExam ? Math.min(elapsed, EXAM_DURATION) : elapsed;
             const payload = {
                 testId: ListeningTest.id,
+                // Server chuyển bài đang làm dở cùng cách làm này thành đã nộp.
+                mode: attemptMode,
                 startedAt: new Date(completedAt.getTime() - durationSeconds * 1000).toISOString(),
                 completedAt: completedAt.toISOString(),
                 // Server chấm điểm, trình duyệt chỉ gửi câu trả lời.
@@ -301,11 +349,11 @@ const ListeningExamContent = ({ListeningTest, part, userId, storageKey, firstPar
                     userAnswer: getSubmittedAnswer(question, answersByExercise)
                 }))
             };
+            await waitForListeningDraft();
             const savedResult = await submitTest(userId, payload);
             if (savedResult?.id == null) throw new Error("API chưa trả về ID kết quả.");
-            // Ngăn auto-save tạo lại bản nháp sau khi nộp thành công.
+            // Ngăn tự lưu tạo lại bài đang làm dở sau khi nộp thành công.
             setSubmitted(true);
-            clearDraft();
             navigate(`/listening/result/${savedResult.id}${partQuery}`, { state: { timeUp } });
         } catch (error) {
             console.error("Lỗi submit Listening:", error);

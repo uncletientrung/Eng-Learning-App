@@ -15,6 +15,7 @@ public static class WordSeeder
             .Distinct()
             .ToArray();
         var existingWords = await context.Words
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(word => Enumerable.Contains(actualTopicIds, word.TopicId))
             .Select(word => new

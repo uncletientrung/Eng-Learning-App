@@ -4,6 +4,8 @@ using System.Data;
 namespace EnglishLearning.DAL.Data;
 using EnglishLearning.DAL.Entities;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using System.Linq.Expressions;
 using System.Text.Json;
 
 public class AppDbContext : DbContext
@@ -52,6 +54,23 @@ public class AppDbContext : DbContext
     public DbSet<WritingExercise> WritingExercises => Set<WritingExercise>();
 
 
+
+    // Truy vấn lịch sử bài nộp chủ động dùng IgnoreQueryFilters() nên không cần cảnh báo này.
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
+        optionsBuilder.ConfigureWarnings(warnings => warnings.Ignore(
+            CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
+
+    public void SoftDelete(ISoftDeletable entity)
+    {
+        entity.DeletedAt = DateTime.UtcNow;
+        // created_at trong MySQL có ON UPDATE CURRENT_TIMESTAMP: ghi lại mọi cột để ngày tạo không bị đổi.
+        Entry(entity).State = EntityState.Modified;
+    }
+
+    public void SoftDelete(IEnumerable<ISoftDeletable> entities)
+    {
+        foreach (var entity in entities) SoftDelete(entity);
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -179,6 +198,42 @@ public class AppDbContext : DbContext
             .IsUnique()
             .HasDatabaseName("IX_writing_one_active_attempt");
 
+        modelBuilder.Entity<UserListeningAttempt>()
+            .Property(attempt => attempt.Status)
+            .HasDefaultValue("SUBMITTED");
+
+        modelBuilder.Entity<UserListeningAttempt>()
+            .Property<int?>("ActiveTestId")
+            .HasColumnName("active_test_id")
+            .HasComputedColumnSql(
+                "(CASE WHEN `Status` = 'IN_PROGRESS' THEN `listeningtest_id` ELSE NULL END)",
+                stored: true);
+
+        // Mỗi người chỉ có một bài đang làm dở cho mỗi cách làm của một đề.
+        modelBuilder.Entity<UserListeningAttempt>()
+            .HasIndex("UserId", "ActiveTestId", "Mode")
+            .IsUnique()
+            .HasDatabaseName("IX_listening_one_active_attempt");
+        modelBuilder.Entity<UserListeningAttempt>().HasIndex(attempt => attempt.UserId);
+
+        modelBuilder.Entity<UserReadingAttempt>()
+            .Property(attempt => attempt.Status)
+            .HasDefaultValue("SUBMITTED");
+
+        modelBuilder.Entity<UserReadingAttempt>()
+            .Property<int?>("ActiveTestId")
+            .HasColumnName("active_test_id")
+            .HasComputedColumnSql(
+                "(CASE WHEN `Status` = 'IN_PROGRESS' THEN `readingtest_id` ELSE NULL END)",
+                stored: true);
+
+        // Mỗi người chỉ có một bài đang làm dở cho mỗi cách làm của một đề.
+        modelBuilder.Entity<UserReadingAttempt>()
+            .HasIndex("UserId", "ActiveTestId", "Mode")
+            .IsUnique()
+            .HasDatabaseName("IX_reading_one_active_attempt");
+        modelBuilder.Entity<UserReadingAttempt>().HasIndex(attempt => attempt.UserId);
+
         modelBuilder.Entity<UserTranslationAttempt>()
             .HasOne(attempt => attempt.Content)
             .WithMany()
@@ -260,6 +315,14 @@ public class AppDbContext : DbContext
             .Property(e => e.IsActive)
             .HasDefaultValue(true);
 
+        modelBuilder.Entity<ListeningTest>()
+            .Property(t => t.IsActive)
+            .HasDefaultValue(true);
+
+        modelBuilder.Entity<ReadingTest>()
+            .Property(t => t.IsActive)
+            .HasDefaultValue(true);
+
         // UserSpeakingAnswer -> UserSpeakingAttempt
         modelBuilder.Entity<UserSpeakingAnswer>()
             .HasOne(a => a.Attempt)
@@ -323,5 +386,16 @@ public class AppDbContext : DbContext
             
             
         );
+
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes()
+                     .Where(type => typeof(ISoftDeletable).IsAssignableFrom(type.ClrType)))
+        {
+            var entity = Expression.Parameter(entityType.ClrType, "entity");
+            entityType.SetQueryFilter(Expression.Lambda(
+                Expression.Equal(
+                    Expression.Property(entity, nameof(ISoftDeletable.DeletedAt)),
+                    Expression.Constant(null, typeof(DateTime?))),
+                entity));
+        }
     }
 }

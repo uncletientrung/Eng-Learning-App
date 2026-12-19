@@ -33,7 +33,10 @@ function ExamLibrary({ skill, skillName, partLabel, questionTypes, icon }) {
         });
         if (!response.ok) throw new Error(`Lỗi HTTP: ${response.status}`);
         const data = await response.json();
-        if (!controller.signal.aborted) setTests((Array.isArray(data) ? data : []).map((test) => normalizeTest(test, skill)));
+        if (!controller.signal.aborted) {
+          // API trả cả đề đã ẩn cho admin, trang học viên thì không hiện.
+          setTests((Array.isArray(data) ? data : []).filter((test) => test.isActive !== false).map((test) => normalizeTest(test, skill)));
+        }
       } catch (err) {
         if (controller.signal.aborted) return;
         console.error('Lỗi tải dữ liệu:', err);

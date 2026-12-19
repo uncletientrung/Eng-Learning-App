@@ -92,32 +92,20 @@ public sealed class AdminTranslationServiceTests
     }
 
     [Fact]
-    public async Task DeleteExerciseAsync_RejectsDeletingExerciseWithHistory()
+    public async Task DeleteExerciseAsync_ThrowsWhenExerciseDoesNotExist()
     {
         _repository.Setup(repository => repository.DeleteExerciseAsync(12, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new TranslationExerciseDeleteResult(true, true));
+            .ReturnsAsync(false);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
             _service.DeleteExerciseAsync(12, CancellationToken.None));
     }
 
     [Fact]
-    public async Task DeleteParentAsync_RejectsDeletingGroupWithChildHistory()
+    public async Task DeleteParentAsync_DeletesGroup()
     {
         _repository.Setup(repository => repository.DeleteParentAsync(4, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new TranslationParentDeleteResult(true, true));
-
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            _service.DeleteParentAsync(4, CancellationToken.None));
-
-        Assert.Contains("bài nộp hoặc tiến độ", exception.Message);
-    }
-
-    [Fact]
-    public async Task DeleteParentAsync_DeletesGroupAndChildrenWhenNoHistoryExists()
-    {
-        _repository.Setup(repository => repository.DeleteParentAsync(4, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new TranslationParentDeleteResult(true, false));
+            .ReturnsAsync(true);
 
         await _service.DeleteParentAsync(4, CancellationToken.None);
 

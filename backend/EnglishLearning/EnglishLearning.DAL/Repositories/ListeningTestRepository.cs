@@ -65,16 +65,42 @@ public class ListeningTestRepository : IListeningTestRepository
         return test;
     }
 
-    public async Task<ListeningTest> DeleteAsync(int id)
+    public async Task<bool> SetStatusAsync(int id, bool isActive)
     {
         var test = await _context.ListeningTests.FindAsync(id);
+        if (test == null) return false;
+
+        test.IsActive = isActive;
+        // created_at trong MySQL có ON UPDATE CURRENT_TIMESTAMP: ghi lại mọi cột để ngày tạo không bị đổi.
+        _context.ListeningTests.Update(test);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    // Người học đã nộp bài vẫn mở được đề đã ẩn để xem lại kết quả.
+    public Task<bool> CanLearnerViewAsync(int testId, int userId) =>
+        _context.ListeningTests.AnyAsync(t => t.Id == testId &&
+            (t.IsActive || _context.UserListeningAttempts.Any(a => a.TestId == t.Id && a.UserId == userId)));
+
+    public Task<bool> CanLearnerViewExerciseAsync(int exerciseId, int userId) =>
+        _context.ListeningTests.AnyAsync(t => t.ListeningExercises.Any(e => e.Id == exerciseId) &&
+            (t.IsActive || _context.UserListeningAttempts.Any(a => a.TestId == t.Id && a.UserId == userId)));
+
+    public async Task<ListeningTest> DeleteAsync(int id)
+    {
+        var test = await _context.ListeningTests
+            .Include(t => t.ListeningExercises)
+            .ThenInclude(e => e.ListeningQuestions)
+            .FirstOrDefaultAsync(t => t.Id == id);
 
         if (test == null)
         {
             return null;
         }
 
-        _context.ListeningTests.Remove(test);
+        _context.SoftDelete(test.ListeningExercises.SelectMany(e => e.ListeningQuestions));
+        _context.SoftDelete(test.ListeningExercises);
+        _context.SoftDelete(test);
         await _context.SaveChangesAsync();
 
         return test;

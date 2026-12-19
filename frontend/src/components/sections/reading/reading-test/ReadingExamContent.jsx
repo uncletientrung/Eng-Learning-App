@@ -1,6 +1,6 @@
 import { EXAM_SPACING, EXAM_ZOOM } from '../../../../utils/examTests.js';
 import Toast from "../../../ui/Toast";
-import { useEffect, useRef, useState} from 'react';
+import { useCallback, useEffect, useRef, useState} from 'react';
 import ReadingPanel from "./ReadingPanel.jsx";
 import TrueFalseNGQuestions from "./TrueFalseNGQuestions.jsx";
 import FillBlankNotes from "./FillBlankNotes.jsx";
@@ -12,11 +12,27 @@ import TimeUpDialog from "../../shared/exam/TimeUpDialog.jsx";
 import ResetDraftDialog from "../../shared/exam/ResetDraftDialog.jsx";
 import ExamHeader from "../../shared/exam/ExamHeader.jsx";
 import { getAccessToken } from "../../../../services/authApi";
+import {
+    getReadingDraft,
+    restartReadingDraft,
+    saveReadingDraft,
+    saveReadingDraftOnExit,
+    waitForReadingDraft
+} from "../../../../services/readingDraftApi.js";
 import { API_BASE_URL } from "../../../../constant/apiConfig";
 const EXAM_DURATION = 60 * 60;
 const BASE = API_BASE_URL;
+const AUTO_SAVE_DELAY = 800;
+// Thời gian làm bài chạy liên tục nên lưu định kỳ.
+const PROGRESS_SAVE_INTERVAL = 15000;
+const parseJson = (value, fallback) => {
+    try { return JSON.parse(value) ?? fallback; } catch { return fallback; }
+};
+// Câu chọn nhiều đáp án được lưu thành mảng, còn lại giữ nguyên chữ đã nhập.
+const toSavedAnswer = answer => Array.isArray(answer) ? JSON.stringify(answer) : String(answer ?? "");
+const parseDraftAnswer = value => value.startsWith("[") ? parseJson(value, value) : value;
 
-const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart, reviewMode, isExam, attemptId }) => {
+const ReadingExamContent = ({ ReadingTest, part, userId, attemptMode, firstPart, reviewMode, isExam, attemptId }) => {
     const [dialogbox, setDialogbox] = useState(false);
     const [dataquestion,SetDataquestion] = useState(null);
     const [isRestored, setRestored] = useState(false);
@@ -26,6 +42,9 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart, 
     const [draftError, setDraftError] = useState("");
     const submissionLock = useRef(false);
     const submittedRef = useRef(false);
+    // Bản nháp mới nhất để lưu khi thoát trang; null khi không được phép lưu.
+    const latestDraft = useRef(null);
+    const hasSavedDraft = useRef(false);
     const [answers, setAnswers] = useState({});
     // Chỉ đi thi mới giới hạn giờ. Luyện tập không hiện đồng hồ, chỉ đếm ngầm để ghi thời gian làm bài.
     const [elapsed, setElapsed] = useState(0);
@@ -61,31 +80,30 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart, 
         setAnswers(prev => ({ ...prev, [questionId]: value }));
     };
 
-    // Bản nháp cũ chỉ lưu timeLeft.
-    const getDraftElapsed = (draft) => draft.elapsed ?? EXAM_DURATION - draft.timeLeft;
-
-    const clearDraft = () => {
-        try {
-            localStorage.removeItem(storageKey);
-        } catch (error) {
-            setDraftError("Không thể xóa bản nháp trên trình duyệt.");
-            console.error(error);
-        }
-    };
-
     const handleResume = () => {
         if (!pendingDraft) return;
-        setAnswers(pendingDraft.answers);
-        setElapsed(getDraftElapsed(pendingDraft));
+        const progress = parseJson(pendingDraft.progress, {});
+        setAnswers(Object.fromEntries(
+            pendingDraft.answers.map(({ questionId, userAnswer }) => [questionId, parseDraftAnswer(userAnswer)])
+        ));
+        setElapsed(progress.elapsed ?? 0);
         const validPart = ReadingTest.readingExercises.some(e =>
-            String(e.passage) === String(pendingDraft.activePart));
-        setActivePart(part ?? (validPart ? pendingDraft.activePart : firstPart));
+            String(e.passage) === String(progress.activePart));
+        setActivePart(part ?? (validPart ? progress.activePart : firstPart));
         setPendingDraft(null);
         setRestored(true);
     };
 
-    const handleReset = () => {
-        clearDraft();
+    const handleReset = async () => {
+        try {
+            await restartReadingDraft(ReadingTest.id, attemptMode);
+            hasSavedDraft.current = false;
+            setDraftError("");
+        } catch (error) {
+            console.error("Lỗi xóa bài Reading đang làm dở:", error);
+            setDraftError(error.message);
+            return;
+        }
         setAnswers({});
         setElapsed(0);
         autoSubmitted.current = false;
@@ -127,9 +145,7 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart, 
             // Server chấm điểm, trình duyệt chỉ gửi câu trả lời.
             const readingAnswers = questionsToSubmit.map(q => ({
                 questionId: q.id,
-                userAnswer: Array.isArray(answers[q.id])
-                    ? JSON.stringify(answers[q.id])
-                    : String(answers[q.id] ?? "")
+                userAnswer: toSavedAnswer(answers[q.id])
             }));
             const completedAt = new Date();
             const durationSeconds = isExam ? Math.min(elapsed, EXAM_DURATION) : elapsed;
@@ -140,12 +156,15 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart, 
 
             const payload = {
                 testId: ReadingTest.id,
+                // Server chuyển bài đang làm dở cùng cách làm này thành đã nộp.
+                mode: attemptMode,
                 startedAt: startedAt.toISOString(),
                 completedAt: completedAt.toISOString(),
                 userid: userId,
                 userReadingAnswers: readingAnswers
             };
 
+            await waitForReadingDraft();
             const token = getAccessToken();
             const response = await fetch(
                 `${BASE}/api/users/${userId}/reading-attempts`,
@@ -168,9 +187,8 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart, 
 
             if (savedResult?.id == null) throw new Error("API chưa trả về ID kết quả.");
 
-            // Ngăn auto-save tạo lại bản nháp sau khi nộp thành công.
+            // Ngăn tự lưu tạo lại bài đang làm dở sau khi nộp thành công.
             submittedRef.current = true;
-            clearDraft();
             setRestored(false);
             setDialogbox(false);
             navigate(`/reading/result/${savedResult.id}/review${part != null ? `?part=${part}` : ""}`, { state: { timeUp } });
@@ -215,7 +233,7 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart, 
         };
         fetchData();
         return () => { active = false; controller.abort(); };
-    }, [storageKey]);
+    }, [ReadingTest.id, attemptMode]);
 
     useEffect(() => {
         if (!reviewMode || !attemptId) return;
@@ -279,50 +297,78 @@ const ReadingExamContent = ({ ReadingTest, part, userId, storageKey, firstPart, 
         return () => cancelAnimationFrame(frame);
     }, [reviewMode, isRestored, dataquestion, focusQuestionId, ReadingTest]);
 
-    // Kiểm tra bản nháp sau khi tải câu hỏi, trước khi cho phép auto-save.
+    // Tìm bài đang làm dở sau khi tải câu hỏi, trước khi cho phép tự lưu.
     useEffect(() => {
-        if (reviewMode) return;
-        if (dataquestion == null) return;
-        try {
-            const draft = JSON.parse(localStorage.getItem(storageKey) || "null");
-            const validDraft = draft && draft.answers && typeof draft.answers === "object" &&
-                !Array.isArray(draft.answers) && Number.isInteger(getDraftElapsed(draft)) &&
-                getDraftElapsed(draft) >= 0;
-            if (validDraft && hasAnswers(draft.answers)) {
-                setPendingDraft(draft);
-                return;
-            }
-        } catch (error) {
-            console.error("Không thể đọc bản nháp Reading:", error);
-            setDraftError("Không thể đọc bản nháp cũ. Có thể tiếp tục làm bài mới.");
-        }
-        setRestored(true);
-    }, [dataquestion, storageKey]);
+        if (reviewMode || dataquestion == null) return;
+        let active = true;
+        getReadingDraft(ReadingTest.id, attemptMode)
+            .then(draft => {
+                if (!active) return;
+                hasSavedDraft.current = draft != null;
+                if (draft) setPendingDraft(draft);
+                else setRestored(true);
+            })
+            // Không cho làm tiếp khi chưa biết có bài dở hay không, tránh lưu đè lên bài cũ.
+            .catch(error => { if (active) setLoadError(error.message); });
+        return () => { active = false; };
+    }, [dataquestion, ReadingTest.id, attemptMode, reviewMode]);
 
-    // Tự lưu tiến độ khi đáp án, thời gian hoặc Passage thay đổi.
     useEffect(() => {
-        if (reviewMode) return;
-        if (!isRestored || submittedRef.current) return;
-        try {
-            if (!hasAnswers(answers)) {
-                localStorage.removeItem(storageKey);
-                return;
-            }
-            localStorage.setItem(storageKey, JSON.stringify({
-                answers,
-                elapsed,
-                activePart,
-                updatedAt: new Date().toISOString()
-            }));
-
-        } catch (error) {
-            console.error("Không thể lưu bản nháp Reading:", error);
-            setDraftError("Không thể tự lưu tiến độ trên trình duyệt.");
-        }
-    }, [answers, elapsed, activePart, isRestored, storageKey, reviewMode]);
+        const canSave = !reviewMode && isRestored && !submitting && !submittedRef.current;
+        latestDraft.current = !canSave ? null : {
+            isEmpty: !hasAnswers(answers),
+            build: () => ({
+                answers: dataquestion
+                    .filter(q => hasAnswers([answers[q.id]]))
+                    .map(q => ({ questionId: q.id, userAnswer: toSavedAnswer(answers[q.id]) })),
+                progress: JSON.stringify({ elapsed, activePart })
+            })
+        };
+    });
 
     // Tạm dừng khi chưa chọn tiếp tục/làm lại, hoặc đang gửi kết quả.
     const timerRunning = !reviewMode && isRestored && !submitting && !timeUp && !submittedRef.current;
+    const saveDraft = useCallback(async () => {
+        const draft = latestDraft.current;
+        if (!draft || (draft.isEmpty && !hasSavedDraft.current)) return;
+        try {
+            // Xóa hết câu trả lời thì không còn là bài làm dở.
+            if (draft.isEmpty) await restartReadingDraft(ReadingTest.id, attemptMode);
+            else await saveReadingDraft(ReadingTest.id, attemptMode, draft.build());
+            hasSavedDraft.current = !draft.isEmpty;
+            setDraftError("");
+        } catch (err) {
+            console.error("Lỗi lưu bài Reading đang làm dở:", err);
+            setDraftError(err.message);
+        }
+    }, [ReadingTest.id, attemptMode]);
+
+    // Tự lưu sau khi đổi đáp án hoặc Passage.
+    useEffect(() => {
+        if (reviewMode || !isRestored || submitting || submittedRef.current) return;
+        const timer = setTimeout(saveDraft, AUTO_SAVE_DELAY);
+        return () => clearTimeout(timer);
+    }, [answers, activePart, reviewMode, isRestored, submitting, saveDraft]);
+
+    useEffect(() => {
+        if (!timerRunning) return;
+        const timer = setInterval(saveDraft, PROGRESS_SAVE_INTERVAL);
+        return () => clearInterval(timer);
+    }, [timerRunning, saveDraft]);
+
+    // Lưu lần cuối khi đóng tab hoặc chuyển sang trang khác trong web.
+    useEffect(() => {
+        const handlePageHide = () => {
+            const draft = latestDraft.current;
+            if (draft && !draft.isEmpty) saveReadingDraftOnExit(ReadingTest.id, attemptMode, draft.build());
+        };
+        window.addEventListener("pagehide", handlePageHide);
+        return () => {
+            window.removeEventListener("pagehide", handlePageHide);
+            saveDraft();
+        };
+    }, [ReadingTest.id, attemptMode, saveDraft]);
+
     useEffect(() => {
         if (!timerRunning) return;
         // Tính theo giờ thật: trình duyệt làm chậm setInterval khi tab bị ẩn.

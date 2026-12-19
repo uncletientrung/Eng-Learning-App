@@ -15,15 +15,18 @@ namespace EnglishLearning.API.Controllers;
 public class ListeningExerciseController : ControllerBase
 {
     private readonly IListeningExerciseService _service;
+    private readonly IListeningTestService _tests;
 
-    public ListeningExerciseController(IListeningExerciseService service)
+    public ListeningExerciseController(IListeningExerciseService service, IListeningTestService tests)
     {
         _service = service;
+        _tests = tests;
     }
 
     [HttpGet]
     public async Task<IActionResult> GetAll(int testId)
     {
+        if (!await _tests.CanViewTestAsync(User, testId)) return NotFound();
         var result = await _service.GetAllAsync(testId);
         return Ok(result.Select(e => e.HideAnswersFor(User)));
     }
@@ -31,6 +34,7 @@ public class ListeningExerciseController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int testId, int id)
     {
+        if (!await _tests.CanViewTestAsync(User, testId)) return NotFound();
         var result = await _service.GetByIdAsync(id);
         if (result == null || result.ListeningTestId != testId) return NotFound();
         return Ok(result.HideAnswersFor(User));

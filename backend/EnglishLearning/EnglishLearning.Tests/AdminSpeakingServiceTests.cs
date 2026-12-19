@@ -119,18 +119,19 @@ public sealed class AdminSpeakingServiceTests
     }
 
     [Fact]
-    public async Task DeleteExerciseAsync_RejectsExerciseWithAttempts()
+    public async Task DeleteExerciseAsync_DeletesExerciseEvenWithAttempts()
     {
         _repository
             .Setup(repository => repository.DeleteExerciseAsync(
                 7,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new SpeakingExerciseDeleteResult(true, true));
+            .ReturnsAsync(true);
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            _service.DeleteExerciseAsync(7, CancellationToken.None));
+        await _service.DeleteExerciseAsync(7, CancellationToken.None);
 
-        Assert.Contains("đã có bài làm", exception.Message);
+        _repository.Verify(repository => repository.HasAttemptsAsync(
+            It.IsAny<int>(),
+            It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -140,7 +141,7 @@ public sealed class AdminSpeakingServiceTests
             .Setup(repository => repository.DeleteExerciseAsync(
                 7,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new SpeakingExerciseDeleteResult(false, false));
+            .ReturnsAsync(false);
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
             _service.DeleteExerciseAsync(7, CancellationToken.None));

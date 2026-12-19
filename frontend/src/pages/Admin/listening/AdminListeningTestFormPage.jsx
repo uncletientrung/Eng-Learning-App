@@ -5,6 +5,7 @@ import { ArrowLeft, Save } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { createListeningTest } from "../../../services/listeningAdminApi.js";
 import { uploadTestImage } from "../../../services/testImageUpload.js";
+import ListeningBreadcrumb from "./ListeningBreadcrumb.jsx";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
 
 export default function AdminListeningTestFormPage() {
@@ -66,12 +67,10 @@ export default function AdminListeningTestFormPage() {
       <div>
 
         {/* HEADER */}
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <ListeningBreadcrumb current="Tạo đề" />
+        <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
           <div>
             <AdminPageTitle title="Tạo đề Listening" />
-            <p>
-              Thông tin được kiểm tra trước khi lưu vào hệ thống.
-            </p>
           </div>
 
           <Link
@@ -93,7 +92,7 @@ export default function AdminListeningTestFormPage() {
                   htmlFor="listening-title"
                   className="mb-2 block text-[14px] font-extrabold text-[#1b1d22]"
               >
-                Tiêu đề đề Listening
+                Tiêu đề
                 <span className="ml-1 text-red-500">*</span>
               </label>
 
@@ -112,7 +111,7 @@ export default function AdminListeningTestFormPage() {
                     htmlFor="listening-level"
                     className="mb-2 block text-[14px] font-extrabold text-[#1b1d22]"
                 >
-                  Level
+                  Độ khó
                   <span className="ml-1 text-red-500">*</span>
                 </label>
 
@@ -123,7 +122,7 @@ export default function AdminListeningTestFormPage() {
                     onChange={(e) => setLevel(e.target.value)}
                     className="admin-field"
                 >
-                  <option value="">Chọn Level</option>
+                  <option value="">Chọn độ khó</option>
                   <option value="EASY">Easy</option>
                   <option value="MEDIUM">Medium</option>
                   <option value="HARD">Hard</option>

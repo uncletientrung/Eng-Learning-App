@@ -1,23 +1,30 @@
 import Toast from "../../../components/ui/Toast";
 import {useEffect, useMemo, useState} from "react";
-import {ArrowLeft, ArrowUpRight, Pencil, Plus, RefreshCw, Search, Trash2} from "lucide-react";
+import {ArrowLeft, ArrowUpRight, Pencil, Plus, Search, Trash2} from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { getReadingTests } from "../../../services/readingAdminApi";
+import { getReadingTests, deleteReadingExercise } from "../../../services/readingAdminApi";
 import { getTopics } from "../../../services/topicAPI.js";
-import * as readingAdminApi from "../../../services/readingAdminApi";
+import AdminSortHeader from "../../../components/admin/AdminSortHeader";
+import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminPagination from "../../../components/admin/AdminPagination";
 import AdminRowActions from "../../../components/admin/AdminRowActions";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
-
+import ReadingBreadcrumb from "./ReadingBreadcrumb.jsx";
+import { findTest, getReadingState, rememberTests, rememberTopics } from "./readingStore.js";
 
 export default function AdminReadingTestDetailPage() {
   const { testId } = useParams();
+  return <AdminReadingTestDetailPageContent key={testId} />;
+}
+
+function AdminReadingTestDetailPageContent() {
+  const { testId } = useParams();
   const location = useLocation();
-  const [test, setTest] = useState(null);
+  const [test, setTest] = useState(() => findTest(testId));
   const [search, setSearch] = useState("");
   const [topicFilter, setTopicFilter] = useState("");
-  const [topics, setTopics] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [topics, setTopics] = useState(() => getReadingState().topics);
+  const [loading, setLoading] = useState(() => !findTest(testId));
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice || "");
   const [refreshVersion, setRefreshVersion] = useState(0);
@@ -25,6 +32,7 @@ export default function AdminReadingTestDetailPage() {
   // State cho Phân trang
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const sorting = useAdminTableSort(() => { setPage(1); });
 
   // State cho Xóa
   const [deletingExercise, setDeletingExercise] = useState(null);
@@ -33,22 +41,20 @@ export default function AdminReadingTestDetailPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    getReadingTests(controller.signal)
-        .then((data) => {
-          const tests = Array.isArray(data) ? data : data?.items ?? [];
+    Promise.all([getReadingTests(controller.signal), getTopics(controller.signal)])
+        .then(([testData, topicData]) => {
+          if (controller.signal.aborted) return;
+          const tests = Array.isArray(testData) ? testData : testData?.items ?? [];
+          const loadedTopics = Array.isArray(topicData) ? topicData : topicData?.items ?? [];
           setTest(tests.find((item) => String(item.id) === String(testId)) ?? null);
+          setTopics(loadedTopics);
+          rememberTests(tests);
+          rememberTopics(loadedTopics);
         })
-        .catch((err) => { if (err.name !== "AbortError") setError(err.message); })
+        .catch((err) => { if (!controller.signal.aborted && err.name !== "AbortError") setError(err.message); })
         .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [testId, refreshVersion]);
-
-  useEffect(() => {
-    getTopics()
-        .then((data) => setTopics(Array.isArray(data) ? data : data?.items ?? []))
-        .catch((err) => setError(err.message));
-  }, []);
 
   const exercises = [...(test?.readingExercises ?? [])].sort((a, b) => Number(a.passage) - Number(b.passage));
   const filtered = useMemo(() => {
@@ -67,7 +73,7 @@ export default function AdminReadingTestDetailPage() {
   // --- LOGIC PHÂN TRANG ---
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
-  const paginatedExercises = filtered.slice(
+  const paginatedExercises = sorting.sortRows(filtered, { questionCount: row => row.readingQuestions?.length ?? 0 }).slice(
       (currentPage - 1) * pageSize,
       currentPage * pageSize
   );
@@ -81,11 +87,9 @@ export default function AdminReadingTestDetailPage() {
     setNotice("");
 
     try {
-      if (typeof readingAdminApi.deleteReadingExercise !== "function") {
-        throw new Error("Chưa có hàm deleteReadingExercise trong readingAdminApi.");
-      }
-      await readingAdminApi.deleteReadingExercise(deletingExercise.id);
+      await deleteReadingExercise(testId, deletingExercise.id);
       setNotice(`Đã xóa Passage ${deletingExercise.passage} thành công.`);
+      setTest((prev) => prev && { ...prev, readingExercises: prev.readingExercises.filter((item) => item.id !== deletingExercise.id) });
       setDeletingExercise(null);
       setRefreshVersion((v) => v + 1);
     } catch (err) {
@@ -97,21 +101,15 @@ export default function AdminReadingTestDetailPage() {
 
   return (
       <div>
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <Link to="/admin/reading" className="admin-button is-icon" aria-label="Quay lại danh sách Test">
-              <ArrowLeft size={18} />
-            </Link>
-            <div>
-              <AdminPageTitle title={test?.title || `Reading Test #${testId}`} />
-              <p className="mt-1 text-[15px] text-slate-500">Bước 2/4 · Quản lý Passage và nội dung bài đọc</p>
-            </div>
+        <ReadingBreadcrumb testId={testId} />
+        <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <AdminPageTitle title={test?.title || `Đề Reading #${testId}`} />
           </div>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => setRefreshVersion((v) => v + 1)}
-                    className="admin-button">
-              <RefreshCw size={14} /> Làm mới
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/admin/reading" className="admin-button">
+              <ArrowLeft size={15} /> Danh sách
+            </Link>
             {test && exercises.length < 3 && <Link
                 to={`/admin/reading/${testId}/exercises/create`}
                 className="admin-list-create"
@@ -125,15 +123,15 @@ export default function AdminReadingTestDetailPage() {
         <Toast message={notice} onClose={() => setNotice("")} />
         {error && <Toast message={error} type="error" onClose={() => setError("")} />}
 
-        <h2 className="admin-section-title">Danh sách Reading Exercise</h2>
-        <p>Sau khi tạo Passage, chọn “Quản lý câu hỏi” để thêm câu hỏi và đáp án.</p>
+        <h2 className="admin-section-title">Danh sách Passage</h2>
         <div className="admin-list-filters">
             <label>
               <Search size={16} />
               <input
                   value={search}
                   onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-                  placeholder="Tìm kiếm tên passage Reading..."
+                  placeholder="Tìm tên Passage..."
+                  aria-label="Tìm kiếm Passage"
               />
             </label>
             <select
@@ -158,42 +156,49 @@ export default function AdminReadingTestDetailPage() {
         <section className="admin-list-table-wrap">
           
           {loading ? <div className="admin-list-empty">Đang tải Passage...</div>
-              : !test ? <div className="admin-list-empty">Không tìm thấy Reading Test #{testId}.</div>
-                  : !filtered.length ? <div className="admin-list-empty">Chưa có Passage. Bấm “Thêm Passage” để bắt đầu.</div>
+              : !test ? <div className="admin-list-empty">Không tìm thấy đề Reading #{testId}.</div>
+                  : !filtered.length ? <div className="admin-list-empty">{exercises.length ? "Không tìm thấy Passage phù hợp." : "Chưa có Passage. Bấm “Thêm Passage” để bắt đầu."}</div>
                       : (
                           <>
                             <div className="overflow-x-auto">
                               <table className="admin-data-table">
                                 <colgroup>
-                                  <col style={{ width: "9%" }} />
-                                  <col style={{ width: "23%" }} />
-                                  <col style={{ width: "15%" }} />
-                                  <col style={{ width: "18%" }} />
-                                  <col style={{ width: "8%" }} />
+                                  <col style={{ width: "12%" }} />
                                   <col style={{ width: "27%" }} />
+                                  <col style={{ width: "21%" }} />
+                                  <col style={{ width: "10%" }} />
+                                  <col style={{ width: "30%" }} />
                                 </colgroup>
                                 <thead>
                                 <tr>
-                                  {["Passage", "Tiêu đề","Topic","Nội dung", "Số câu", "Thao tác"].map((h) => (
-                                      <th scope="col" key={h}>{h}</th>
-                                  ))}
+                                  <AdminSortHeader column="passage" {...sorting}>Passage</AdminSortHeader>
+                                  <AdminSortHeader column="title" {...sorting}>Tiêu đề</AdminSortHeader>
+                                  <th scope="col">Chủ đề</th>
+                                  <AdminSortHeader column="questionCount" {...sorting}>Số câu</AdminSortHeader>
+                                  <th scope="col">Thao tác</th>
                                 </tr>
                                 </thead>
                                 <tbody>
                                 {/* Render mảng đã chia trang: paginatedExercises */}
                                 {paginatedExercises.map((exercise) => (
                                     <tr key={exercise.id}>
-                                      <td className="font-extrabold">Part {exercise.passage}</td>
-                                      <td className="admin-list-title">{exercise.title || "—"}</td>
-                                      <td><span className="admin-badge">{exercise.topicName || "Chưa phân loại"}</span></td>
-                                      <td className="truncate text-slate-500">{exercise.content || "—"}</td>
+                                      <td><span className="admin-badge">Passage {exercise.passage}</span></td>
+                                      <td>
+                                        <Link
+                                            className="admin-list-name"
+                                            to={`/admin/reading/${testId}/exercises/${exercise.id}`}
+                                        >
+                                          {exercise.title || "(Chưa đặt tên)"}
+                                        </Link>
+                                      </td>
+                                      <td>{exercise.topicName || "Chưa phân loại"}</td>
                                       <td>{exercise.readingQuestions?.length ?? "—"}</td>
                                       <td>
                                         <AdminRowActions>
                                           <Link
                                               to={`/admin/reading/${testId}/exercises/${exercise.id}`}
                                           >
-                                            Câu hỏi <ArrowUpRight size={13} />
+                                            Xem câu hỏi <ArrowUpRight size={14} />
                                           </Link>
                                           <Link
                                               to={`/admin/reading/${testId}/exercises/${exercise.id}/edit`}
@@ -231,8 +236,8 @@ export default function AdminReadingTestDetailPage() {
                   <h3 className="text-lg font-black text-slate-900">Xóa Passage?</h3>
                 </div>
                 <p className="text-base text-slate-500 mb-6 leading-relaxed">
-                  Bạn có chắc muốn xóa <strong>Part {deletingExercise.passage}: {deletingExercise.title}</strong> không?
-                  Toàn bộ câu hỏi và đáp án bên trong cũng sẽ bị xóa và <strong className="text-slate-700">không thể hoàn tác</strong>.
+                  Bạn có chắc muốn xóa <strong>Passage {deletingExercise.passage}: {deletingExercise.title}</strong> không?
+                  Passage cùng các câu hỏi bên trong sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.
                 </p>
 
                 {deleteError && (

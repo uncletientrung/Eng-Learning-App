@@ -11,7 +11,7 @@ public static class SpeakingExerciseSeeder
         IReadOnlyDictionary<int, int> topicIds,
         CancellationToken cancellationToken = default)
     {
-        if (await context.SpeakingExercises.AnyAsync(cancellationToken))
+        if (await context.SpeakingExercises.IgnoreQueryFilters().AnyAsync(cancellationToken))
             return;
 
         var now = DateTime.UtcNow;

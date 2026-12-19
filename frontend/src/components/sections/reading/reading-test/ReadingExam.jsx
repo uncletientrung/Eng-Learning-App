@@ -26,15 +26,15 @@ const ReadingExam = ({ ReadingTest, part, mode, attemptId}) => {
     }
 
     const isExam = mode === "full_test";
-    const draftScope = isExam ? "full" : `practice-${part ?? "full"}`;
-    const storageKey = `reading-draft-${userId}-${ReadingTest.id}-${draftScope}`;
+    // Mỗi cách làm của một đề giữ một bài đang làm dở riêng.
+    const attemptMode = isExam ? "FULL_TEST" : part == null ? "FULL_PRACTICE" : `PART_${part}`;
     return <ReadingExamContent
-        key={reviewMode ? `review-${attemptId}` : storageKey}
+        key={reviewMode ? `review-${attemptId}` : `${ReadingTest.id}-${attemptMode}`}
         {...{
             ReadingTest,
             part,
             userId,
-            storageKey,
+            attemptMode,
             firstPart,
             reviewMode,
             isExam,

@@ -13,9 +13,26 @@ const actionClass = `
   focus-visible:ring-[#ffc926] focus-visible:ring-offset-2
 `;
 
+// Band gợi ý theo độ khó của app, không phải phân loại chính thức của IELTS.
+const SUGGESTED_BANDS = {
+  EASY: 'Band gợi ý 3.0 - 4.5',
+  MEDIUM: 'Band gợi ý 5.0 - 6.5',
+  HARD: 'Band gợi ý 7.0 - 9.0',
+};
+
+const FULL_TEST_PARTS = { reading: 3, listening: 4 };
+
+// Đề Cambridge đủ phần đo được toàn thang điểm nên không gắn band gợi ý.
+// Listening dùng chung cho Academic và General Training nên chỉ ghi "Full test".
+function getTestLabel(skill, title, partCount) {
+  const isFullCambridge = /^cambridge\b/i.test(title?.trim() ?? '') && partCount === FULL_TEST_PARTS[skill];
+  if (!isFullCambridge) return undefined;
+  return skill === 'reading' ? 'Academic · Full test' : 'Full test';
+}
+
 function TestCard({ skill, partLabel, icon: CoverIcon = BookOpen, testId, title, level, imageUrl, exercises = [] }) {
   const [coverFailed, setCoverFailed] = useState(false);
-  const band = level?.toUpperCase() === 'HARD' ? 'Band 6.0 - 9.0' : 'Band 3.0 - 5.0';
+  const label = getTestLabel(skill, title, exercises.length) ?? SUGGESTED_BANDS[level?.trim().toUpperCase()];
   const examPath = `/${skill}/exam/${testId}`;
 
   return (
@@ -42,9 +59,11 @@ function TestCard({ skill, partLabel, icon: CoverIcon = BookOpen, testId, title,
         </Link>
 
         <div className="min-w-0">
-          <span className="inline-block whitespace-nowrap rounded-md border-2 border-[#111] bg-[#ffd6e0] px-2.5 py-0.5 text-[11px] font-extrabold text-[#111]">
-            {band}
-          </span>
+          {label && (
+            <span className="inline-block whitespace-nowrap rounded-md border-2 border-[#111] bg-[#ffd6e0] px-2.5 py-0.5 text-[11px] font-extrabold text-[#111]">
+              {label}
+            </span>
+          )}
           <h3 className="mt-2.5 text-lg font-black leading-snug text-[#111] sm:text-xl">
             <Link to={examPath} className="transition-colors hover:text-brand-dark">
               {title}

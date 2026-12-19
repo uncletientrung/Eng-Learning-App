@@ -7,7 +7,7 @@ using System.Text;
 namespace EnglishLearning.DAL.Entities
 {
     [Table("grammar_categories")]
-    public class GrammarCategory
+    public class GrammarCategory : ISoftDeletable
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -37,6 +37,9 @@ namespace EnglishLearning.DAL.Entities
 
         public ICollection<GrammarCategory> Children { get; set; }
             = new List<GrammarCategory>();
+
+        [Column("deleted_at")]
+        public DateTime? DeletedAt { get; set; }
     }
 }
 

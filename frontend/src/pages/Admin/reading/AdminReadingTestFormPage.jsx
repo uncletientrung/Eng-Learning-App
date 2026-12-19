@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Save } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { createReadingTest } from "../../../services/readingAdminApi";
+import ReadingBreadcrumb from "./ReadingBreadcrumb.jsx";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
 import { uploadTestImage } from "../../../services/testImageUpload.js";
 export default function AdminReadingTestFormPage() {
@@ -94,12 +95,10 @@ export default function AdminReadingTestFormPage() {
       <div>
 
         {/* HEADER */}
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <ReadingBreadcrumb current="Tạo đề" />
+        <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
           <div>
             <AdminPageTitle title="Tạo đề Reading" />
-            <p>
-              Thông tin được kiểm tra trước khi lưu vào hệ thống.
-            </p>
           </div>
 
           <Link
@@ -121,7 +120,7 @@ export default function AdminReadingTestFormPage() {
                   htmlFor="reading-title"
                   className="mb-2 block text-[14px] font-extrabold text-[#1b1d22]"
               >
-                Tiêu đề đề Reading
+                Tiêu đề
                 <span className="ml-1 text-red-500">*</span>
               </label>
 
@@ -141,7 +140,7 @@ export default function AdminReadingTestFormPage() {
                     htmlFor="reading-level"
                     className="mb-2 block text-[14px] font-extrabold text-[#1b1d22]"
                 >
-                  Level
+                  Độ khó
                   <span className="ml-1 text-red-500">*</span>
                 </label>
 
@@ -153,7 +152,7 @@ export default function AdminReadingTestFormPage() {
                     onChange={(e) => setLevel(e.target.value)}
                     className="admin-field"
                 >
-                  <option value="">Chọn Level</option>
+                  <option value="">Chọn độ khó</option>
                   <option value="EASY">Easy</option>
                   <option value="MEDIUM">Medium</option>
                   <option value="HARD">Hard</option>
@@ -173,7 +172,7 @@ export default function AdminReadingTestFormPage() {
                 {previewUrl ? (
                     <img
                         src={previewUrl}
-                        alt="Hình ảnh Reading Test"
+                        alt="Hình ảnh đề Reading"
                         className="h-[160px] max-w-full rounded-lg object-contain"
                     />
                 ) : (

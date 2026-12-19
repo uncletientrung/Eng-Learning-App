@@ -10,6 +10,8 @@ import {
     updateListeningQuestion
 } from "../../../services/listeningAdminApi.js";
 
+import ListeningBreadcrumb from "./ListeningBreadcrumb.jsx";
+import { useEnsureListeningTest } from "./listeningStore.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
 
 const field =
@@ -102,13 +104,13 @@ function AdminListeningQuestionFormPageContent() {
 
     const { testId, exerciseId, questionId } = useParams();
 
+    useEnsureListeningTest(testId);
+
     const edit = Boolean(questionId);
     const navigate = useNavigate();
 
     const backUrl =
         `/admin/listening/${testId}/exercises/${exerciseId}`;
-
-    const [part, setPart] = useState(null);
 
     const [question, setQuestion] = useState({
         questionNumber: "",
@@ -126,16 +128,13 @@ function AdminListeningQuestionFormPageContent() {
     });
 
 
+    const [existingNumber, setExistingNumber] = useState("");
     const [loading, setLoading] = useState(true);
     const [ready, setReady] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
     const isNote = isNoteType(question.questionType);
-
-    const questionTypeLabel = QUESTION_TYPES.find(
-        t => t.value === question.questionType
-    )?.label;
 
     // ================= LOAD DATA =================
 
@@ -181,7 +180,6 @@ function AdminListeningQuestionFormPageContent() {
                     .filter(q => String(q.id) !== String(questionId))
                     .map(q => Number(q.questionNumber));
 
-                setPart(p);
 
                 // Không tự động gán Question Number theo Part
                 setQuestion({
@@ -235,6 +233,7 @@ function AdminListeningQuestionFormPageContent() {
                     correctAnswer: oldBlanks[0]?.correctAnswer ?? ""
                 });
 
+                setExistingNumber(existing?.questionNumber ?? "");
                 setReady(true);
 
             } catch (err) {
@@ -463,25 +462,23 @@ function AdminListeningQuestionFormPageContent() {
 
             {/* HEADER */}
 
-            <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+            <ListeningBreadcrumb
+                testId={testId}
+                exerciseId={exerciseId}
+                current={edit ? (ready ? `Câu ${existingNumber}` : "…") : "Thêm câu hỏi"}
+            />
+
+            <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
 
                 <div>
 
                     <AdminPageTitle
                         title={
                             edit
-                                ? "Chỉnh sửa Listening Question"
-                                : "Tạo Listening Question"
+                                ? "Chỉnh sửa câu hỏi"
+                                : "Thêm câu hỏi"
                         }
                     />
-
-                    <p className="mt-1 text-[15px] text-[#6b7080]">
-
-                        {part
-                            ? `Part ${part}`
-                            : `Listening Exercise #${exerciseId}`}
-
-                    </p>
 
                 </div>
 
@@ -491,7 +488,7 @@ function AdminListeningQuestionFormPageContent() {
                 >
 
                     <ArrowLeft size={16} />
-                    Danh sách Question
+                    Danh sách câu hỏi
 
                 </Link>
 
@@ -532,7 +529,7 @@ function AdminListeningQuestionFormPageContent() {
                                 {/* QUESTION NUMBER */}
 
                                 <label className={label}>
-                                    Question Number *
+                                    Số thứ tự câu *
                                     <input
                                         name="questionNumber"
                                         type="number"
@@ -547,7 +544,7 @@ function AdminListeningQuestionFormPageContent() {
                                 </label>
                                 {/* QUESTION TYPE */}
                                 <label className={label}>
-                                    Question Type *
+                                    Dạng câu hỏi *
                                     <select
                                         name="questionType"
                                         value={question.questionType}
@@ -566,8 +563,8 @@ function AdminListeningQuestionFormPageContent() {
                             {/* QUESTION TEXT */}
                             <label className={label}>
                                 {isNote
-                                    ? `Nội dung ${questionTypeLabel} *`
-                                    : "Question Text *"}
+                                    ? "Nội dung câu hỏi có ô trống *"
+                                    : "Nội dung câu hỏi *"}
 
                                 <textarea
                                     name="questionText"
@@ -575,7 +572,7 @@ function AdminListeningQuestionFormPageContent() {
                                     required
                                     value={question.questionText}
                                     onChange={change}
-                                    placeholder={isNote ? "Example: The lecture begins at [1]." : "Nhập nội dung câu hỏi..."}
+                                    placeholder={isNote ? "Ví dụ: The lecture begins at [1]." : "Nhập nội dung câu hỏi..."}
                                     className={`${field} p-3 leading-6`}
                                 />
                                 <p className="text-gray-400">Thêm ## đằng trước để hệ thống nhận diện đây là tiêu đề cần được in đậm </p>
@@ -590,7 +587,7 @@ function AdminListeningQuestionFormPageContent() {
                             {/* SCRIPT */}
 
                             <label className={`${label} mt-5`}>
-                                Script
+                                Đoạn lời thoại
 
                                 <textarea
                                     name="script"
@@ -598,14 +595,14 @@ function AdminListeningQuestionFormPageContent() {
                                     value={question.script}
                                     onChange={change}
                                     className={`${field} p-3 leading-6`}
-                                    placeholder="Nhập đoạn script tương ứng với câu hỏi..."
+                                    placeholder="Nhập đoạn lời thoại tương ứng với câu hỏi..."
                                 />
                             </label>
                             {/* EXPLANATION */}
 
                             <label className={`${label} mt-5`}>
 
-                                Explanation
+                                Giải thích
 
                                 <textarea
                                     name="explanation"
@@ -613,7 +610,7 @@ function AdminListeningQuestionFormPageContent() {
                                     value={question.explanation}
                                     onChange={change}
                                     className={`${field} p-3 leading-6`}
-                                    placeholder="Giải thích đáp án (tùy chọn)..."
+                                    placeholder="Giải thích đáp án (không bắt buộc)..."
                                 />
 
                             </label>
@@ -633,8 +630,8 @@ function AdminListeningQuestionFormPageContent() {
                                         <h3 className="text-base font-black">
 
                                             {isNote
-                                                ? `${questionTypeLabel} Answers`
-                                                : "Question Options"}
+                                                ? "Đáp án ô trống"
+                                                : "Các lựa chọn"}
 
                                         </h3>
 
@@ -657,7 +654,7 @@ function AdminListeningQuestionFormPageContent() {
                                             className={addClass}
                                         >
                                             <Plus size={15} />
-                                            Thêm Option
+                                            Thêm lựa chọn
                                         </button>
                                     )}
 
@@ -668,7 +665,7 @@ function AdminListeningQuestionFormPageContent() {
                                     {isNote ? (
                                         <div className="flex items-end gap-3 rounded-xl border border-[#e4e7ed] p-3">
                                             <label className={`${label} flex-1`}>
-                                                Blank *
+                                                Đáp án đúng *
 
                                                 <input
                                                     required
@@ -725,7 +722,7 @@ function AdminListeningQuestionFormPageContent() {
 
                                                 <button
                                                     type="button"
-                                                    aria-label={`Xóa option ${o.optionKey}`}
+                                                    aria-label={`Xóa lựa chọn ${o.optionKey}`}
                                                     disabled={options.length <= 2}
                                                     onClick={() => removeOption(i)}
                                                     className="rounded-lg p-2 text-red-500 disabled:opacity-40"
@@ -793,7 +790,7 @@ function AdminListeningQuestionFormPageContent() {
                                 ? "Đang lưu..."
                                 : edit
                                     ? "Lưu thay đổi"
-                                    : "Lưu Question và đáp án"}
+                                    : "Lưu câu hỏi và đáp án"}
 
                         </button>
 

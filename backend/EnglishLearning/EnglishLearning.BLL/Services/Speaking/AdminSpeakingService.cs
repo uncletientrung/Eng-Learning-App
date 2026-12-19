@@ -141,12 +141,8 @@ public sealed class AdminSpeakingService : IAdminSpeakingService
         if (id <= 0)
             throw new ArgumentException("ID đề Speaking không hợp lệ.");
 
-        var result = await _repository.DeleteExerciseAsync(id, cancellationToken);
-        if (!result.Exists)
+        if (!await _repository.DeleteExerciseAsync(id, cancellationToken))
             throw new KeyNotFoundException("Không tìm thấy đề Speaking.");
-        if (result.HasAttempts)
-            throw new InvalidOperationException(
-                "Không thể xóa đề đã có bài làm. Hãy ẩn đề để giữ lịch sử học viên.");
     }
 
     public Task<AdminPageDto<AdminSpeakingSubmissionDto>> GetSubmissionsAsync(

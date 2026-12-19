@@ -77,6 +77,7 @@ public sealed class SpeakingAssessmentRepository : ISpeakingAssessmentRepository
         CancellationToken cancellationToken = default)
     {
         var query = _db.UserSpeakingAttempts
+            .IgnoreQueryFilters()
             .Where(attempt =>
                 attempt.Id == attemptId &&
                 attempt.UserId == userId);
@@ -97,6 +98,7 @@ public sealed class SpeakingAssessmentRepository : ISpeakingAssessmentRepository
         CancellationToken cancellationToken = default)
     {
         return _db.UserSpeakingAttempts
+            .IgnoreQueryFilters()
             .Include(attempt => attempt.Exercise)
                 .ThenInclude(exercise => exercise.Questions)
             .Include(attempt => attempt.UserSpeakingAnswers)
@@ -233,6 +235,7 @@ public sealed class SpeakingAssessmentRepository : ISpeakingAssessmentRepository
         CancellationToken cancellationToken = default)
     {
         return _db.UserSpeakingAttempts
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Include(attempt => attempt.Exercise)
                 .ThenInclude(exercise => exercise.Topic)

@@ -40,7 +40,9 @@ import AdminListeningQuestionFormPage from "./pages/admin/listening/AdminListeni
 import AdminListeningExerciseDetailPage from "./pages/admin/listening/AdminListeningExerciseDetailPage.jsx";
 import AdminListeningQuestionEditPage from "./pages/admin/listening/AdminListeningQuestionEditPage.jsx";
 import AdminReadingSubmissionsPage from "./pages/admin/reading/AdminReadingSubmissionsPage.jsx";
+import AdminReadingSubmissionDetailPage from "./pages/admin/reading/AdminReadingSubmissionDetailPage.jsx";
 import AdminListeningSubmissionsPage from "./pages/admin/listening/AdminListeningSubmissionsPage.jsx";
+import AdminListeningSubmissionDetailPage from "./pages/admin/listening/AdminListeningSubmissionDetailPage.jsx";
 import ForgotPasswordPage from "./pages/Login/ForgotPasswordPage.jsx";
 import ResetPasswordPage from "./pages/Login/ResetPasswordPage.jsx";
 import AdminLoginPage from "./pages/Login/AdminLoginPage.jsx";
@@ -149,6 +151,7 @@ function App() {
             <Route path="topics/:id" element={<AdminTopicDetailPage />} />
             <Route path="reading" element={<AdminReadingPage />} />
             <Route path="reading/submissions" element={<AdminReadingSubmissionsPage/>}/>
+            <Route path="reading/submissions/:id" element={<AdminReadingSubmissionDetailPage/>}/>
             <Route path="grammar" element={<AdminGrammarPage />} />
             <Route path="grammar/lessons/new" element={<AdminGrammarLessonPage />} />
             <Route path="grammar/lessons/:id" element={<AdminGrammarLessonPage />} />
@@ -161,6 +164,7 @@ function App() {
             <Route path="reading/:testId/exercises/:exerciseId/questions/:questionId/edit" element={<AdminReadingQuestionEditPage/>} />
             <Route path="listening" element={<AdminListeningExercisePage />} />
             <Route path="listening/submissions" element={<AdminListeningSubmissionsPage/>}/>
+            <Route path="listening/submissions/:id" element={<AdminListeningSubmissionDetailPage/>}/>
             <Route path="listening/create" element={<AdminListeningTestFormPage/>}/>
             <Route path="listening/:testId" element={<AdminListeningTestDetailPage/>}/>
             <Route path="listening/:testId/exercises/create" element={<AdminListeningExerciseFormPage/>}/>

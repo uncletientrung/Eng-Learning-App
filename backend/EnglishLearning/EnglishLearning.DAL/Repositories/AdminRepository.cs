@@ -77,12 +77,12 @@ public sealed class AdminRepository : IAdminRepository
             .ToListAsync(cancellationToken);
         var reading = await _context.UserReadingAttempts
             .AsNoTracking()
-            .Where(attempt => attempt.StartedAt >= since)
+            .Where(attempt => attempt.StartedAt >= since && attempt.Status == "SUBMITTED")
             .Select(attempt => new { attempt.CorrectAnswersNum, attempt.TotalQuestions })
             .ToListAsync(cancellationToken);
         var listening = await _context.UserListeningAttempts
             .AsNoTracking()
-            .Where(attempt => attempt.StartedAt >= since)
+            .Where(attempt => attempt.StartedAt >= since && attempt.Status == "SUBMITTED")
             .Select(attempt => new { attempt.CorrectAnswersNum, attempt.TotalQuestions })
             .ToListAsync(cancellationToken);
 
@@ -264,31 +264,27 @@ public sealed class AdminRepository : IAdminRepository
         return true;
     }
 
-    public async Task<ExerciseDeleteResult> DeleteWritingExerciseAsync(
+    public async Task<bool> DeleteWritingExerciseAsync(
         int id,
         CancellationToken cancellationToken)
     {
         var exercise = await _context.WritingExercises
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (exercise is null)
-            return new ExerciseDeleteResult(false, false);
+            return false;
 
-        var hasSubmissions = await _context.UserWritingAttempts.AnyAsync(
-            attempt => attempt.ExerciseId == id,
-            cancellationToken);
-        if (hasSubmissions)
-            return new ExerciseDeleteResult(true, true);
-
-        _context.WritingExercises.Remove(exercise);
+        _context.SoftDelete(exercise);
         await _context.SaveChangesAsync(cancellationToken);
-        return new ExerciseDeleteResult(true, false);
+        return true;
     }
 
     public async Task<AdminPageDto<AdminWritingSubmissionDto>> GetWritingSubmissionsAsync(
         AdminWritingSubmissionQueryDto query,
         CancellationToken cancellationToken)
     {
+        // Bài nộp của đề đã xóa vẫn hiện với tên đề cũ.
         var submissions = _context.UserWritingAttempts
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(attempt =>
                 attempt.Status == "IN_PROGRESS" ||
@@ -320,23 +316,25 @@ public sealed class AdminRepository : IAdminRepository
         if (!string.IsNullOrWhiteSpace(query.WritingTask))
         {
             var writingTypes = await _context.WritingExercises
+                .IgnoreQueryFilters()
                 .Select(exercise => exercise.WritingType)
                 .Distinct()
                 .ToListAsync(cancellationToken);
             var matchingTypes = writingTypes
                 .Where(type => WritingTaskClassifier.HasType(type) &&
                     WritingTaskClassifier.GetTask(type, null) == query.WritingTask)
-                .ToArray();
+                .ToList();
             var fallbackTypes = writingTypes
                 .Where(type => type != null && !WritingTaskClassifier.HasType(type))
-                .ToArray();
+                .ToList();
             var topics = await _context.Topics
+                .IgnoreQueryFilters()
                 .Select(topic => new { topic.Id, topic.Name })
                 .ToListAsync(cancellationToken);
             var matchingTopicIds = topics
                 .Where(topic => WritingTaskClassifier.GetTask(null, topic.Name) == query.WritingTask)
                 .Select(topic => topic.Id)
-                .ToArray();
+                .ToList();
             submissions = submissions.Where(attempt =>
                 matchingTypes.Contains(attempt.Exercise.WritingType) ||
                 ((attempt.Exercise.WritingType == null || fallbackTypes.Contains(attempt.Exercise.WritingType)) &&
@@ -398,6 +396,7 @@ public sealed class AdminRepository : IAdminRepository
         CancellationToken cancellationToken)
     {
         var attempt = await _context.UserWritingAttempts
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Include(item => item.User)
             .Include(item => item.Exercise)

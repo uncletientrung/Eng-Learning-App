@@ -24,6 +24,7 @@ public class ReadingTestService : IReadingTestService
             level = e.Level,
             ImageUrl = e.ImageUrl,
             CreatedAt = e.CreatedAt,
+            IsActive = e.IsActive,
             readingExercises = e.ReadingExercises.Select(a => new ReadingExerciseDTO
             {
                 Id = a.Id,
@@ -49,15 +50,17 @@ public class ReadingTestService : IReadingTestService
         }).ToList();
     }
 
-    public async Task<ReadingTestDTO> GetByIdAsync(int id)
+    public async Task<ReadingTestDTO?> GetByIdAsync(int id)
     {
         var test = await _repository.GetByIdAsync(id);
+        if (test == null) return null;
         return new ReadingTestDTO
         {
             Id = test.Id,
             Title = test.Title,
             level = test.Level,
             CreatedAt = test.CreatedAt,
+            IsActive = test.IsActive,
             ImageUrl = test.ImageUrl,
             readingExercises = test.ReadingExercises.Select( a => new ReadingExerciseDTO
             {
@@ -97,6 +100,7 @@ public class ReadingTestService : IReadingTestService
 
         return new ReadingTestDTO
         {
+            IsActive = test.IsActive,
             Id = test.Id,
             Title = test.Title,
             level = test.Level,
@@ -125,12 +129,25 @@ public class ReadingTestService : IReadingTestService
             ImageUrl = result.ImageUrl,
             level = result.Level,
             CreatedAt = result.CreatedAt,
+            IsActive = result.IsActive,
         };
     }
+
+    public Task<bool> SetStatusAsync(int id, bool isActive) => _repository.SetStatusAsync(id, isActive);
+
+    public Task<bool> CanLearnerViewAsync(int testId, int userId) =>
+        _repository.CanLearnerViewAsync(testId, userId);
+
+    public Task<bool> CanLearnerViewExerciseAsync(int exerciseId, int userId) =>
+        _repository.CanLearnerViewExerciseAsync(exerciseId, userId);
 
     public async Task<ReadingTestDTO> DeleteAsync(int id)
     {
        var test= await _repository.DeleteAsync(id);
+       if (test == null)
+       {
+           return null;
+       }
        return new ReadingTestDTO
        {
            Id = test.Id,

@@ -157,30 +157,27 @@ public sealed class AdminSpeakingRepository : IAdminSpeakingRepository
                 cancellationToken) > 0;
     }
 
-    public async Task<SpeakingExerciseDeleteResult> DeleteExerciseAsync(
+    public async Task<bool> DeleteExerciseAsync(
         int id,
         CancellationToken cancellationToken)
     {
         var exercise = await _db.SpeakingExercises
-            .Include(item => item.Questions)
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (exercise is null)
-            return new SpeakingExerciseDeleteResult(false, false);
+            return false;
 
-        var hasAttempts = await HasAttemptsAsync(id, cancellationToken);
-        if (hasAttempts)
-            return new SpeakingExerciseDeleteResult(true, true);
-
-        _db.SpeakingExercises.Remove(exercise);
+        _db.SoftDelete(exercise);
         await _db.SaveChangesAsync(cancellationToken);
-        return new SpeakingExerciseDeleteResult(true, false);
+        return true;
     }
 
     public async Task<AdminPageDto<AdminSpeakingSubmissionDto>> GetSubmissionsAsync(
         AdminSpeakingSubmissionQueryDto query,
         CancellationToken cancellationToken)
     {
+        // Bài nộp của đề đã xóa vẫn hiện với tên đề cũ.
         var attempts = _db.UserSpeakingAttempts
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Include(attempt => attempt.User)
             .Include(attempt => attempt.Exercise)
@@ -266,6 +263,7 @@ public sealed class AdminSpeakingRepository : IAdminSpeakingRepository
         CancellationToken cancellationToken)
     {
         return _db.UserSpeakingAttempts
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Include(attempt => attempt.User)
             .Include(attempt => attempt.Exercise)

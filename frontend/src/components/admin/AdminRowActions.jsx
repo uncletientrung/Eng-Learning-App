@@ -107,7 +107,7 @@ export default function AdminRowActions({ children }) {
     if (typeof child.props.isActive === "boolean") return child;
     const parts = flatten(child.props.children);
     const text = textContent(child.props.children) || child.props.title || child.props["aria-label"] || "Thao tác";
-    const kind = /xóa/i.test(text) ? "delete" : /sửa/i.test(text) ? "edit" : /ẩn|hiện|khóa|công khai|kích hoạt/i.test(text) ? "visibility" : /chi tiết|quản lý/i.test(text) ? "view" : "other";
+    const kind = /xóa/i.test(text) ? "delete" : /sửa/i.test(text) ? "edit" : /ẩn|hiện|khóa|công khai|kích hoạt/i.test(text) ? "visibility" : /^xem |chi tiết|quản lý/i.test(text) ? "view" : "other";
     const label = parts.some((part) => typeof part === "string" && part.trim()) ? text : kind === "delete" ? "Xóa" : kind === "edit" ? "Sửa" : text;
     const icons = parts.filter(isValidElement);
     const isVisibilityToggle = kind === "visibility" && !/khóa/i.test(text);

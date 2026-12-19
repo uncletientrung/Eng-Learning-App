@@ -22,7 +22,7 @@ public interface IAdminRepository
         int id,
         string status,
         CancellationToken cancellationToken);
-    Task<ExerciseDeleteResult> DeleteWritingExerciseAsync(
+    Task<bool> DeleteWritingExerciseAsync(
         int id,
         CancellationToken cancellationToken);
     Task<AdminPageDto<AdminWritingSubmissionDto>> GetWritingSubmissionsAsync(
@@ -40,5 +40,3 @@ public interface IAdminRepository
         int attemptId,
         CancellationToken cancellationToken);
 }
-
-public sealed record ExerciseDeleteResult(bool Exists, bool HasSubmissions);

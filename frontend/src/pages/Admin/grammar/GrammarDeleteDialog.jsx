@@ -65,7 +65,7 @@ export default function GrammarDeleteDialog({ target, details, busy, error, onCl
       </div>
       <footer className="flex justify-end gap-2 border-t border-[#e9ecf1] bg-[#f7f8fa] px-5 py-4 [.is-dark_&]:border-[#343944] [.is-dark_&]:bg-[#171a20]">
         <button type="button" className="admin-button" disabled={busy} onClick={requestClose}>Hủy</button>
-        <button type="button" className="admin-button is-delete" disabled={busy} onClick={confirm}><Trash2 size={14}/>{busy ? "Đang xóa…" : "Xóa vĩnh viễn"}</button>
+        <button type="button" className="admin-button is-delete" disabled={busy} onClick={confirm}><Trash2 size={14}/>{busy ? "Đang xóa…" : "Xóa"}</button>
       </footer>
     </section>
   </div>;

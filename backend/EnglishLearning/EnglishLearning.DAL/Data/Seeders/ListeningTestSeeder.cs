@@ -1691,56 +1691,10 @@ public static class ListeningTestSeeder
     {
         foreach (var testSeed in Tests)
         {
-            await DeleteTestIfExistsAsync(context, testSeed.Title, cancellationToken);
+            // Không tạo lại đề đã có: id đề sẽ đổi, bài làm của học viên và chỉnh sửa của admin bị mất.
+            if (await context.ListeningTests.IgnoreQueryFilters().AnyAsync(t => t.Title == testSeed.Title, cancellationToken)) continue;
             await SeedTestAsync(context, testSeed, cancellationToken);
         }
-    }
-
-    private static async Task DeleteTestIfExistsAsync(
-        AppDbContext context,
-        string title,
-        CancellationToken cancellationToken)
-    {
-        var existing = await context.ListeningTests
-            .FirstOrDefaultAsync(t => t.Title == title, cancellationToken);
-
-        if (existing == null) return;
-
-        var exerciseIds = await context.ListeningExercises
-            .Where(e => e.ListeningTestId == existing.Id)
-            .Select(e => e.Id)
-            .ToListAsync(cancellationToken);
-
-        var questionIds = await context.ListeningQuestions
-            .Where(q => exerciseIds.Contains(q.ExerciseId))
-            .Select(q => q.Id)
-            .ToListAsync(cancellationToken);
-
-        if (questionIds.Count > 0)
-        {
-            var fillBlanks = await context.ListeningFillBlankAnswers
-                .Where(a => questionIds.Contains(a.QuestionId))
-                .ToListAsync(cancellationToken);
-            context.ListeningFillBlankAnswers.RemoveRange(fillBlanks);
-
-            var options = await context.ListeningQuestionOptions
-                .Where(o => questionIds.Contains(o.QuestionId))
-                .ToListAsync(cancellationToken);
-            context.ListeningQuestionOptions.RemoveRange(options);
-        }
-
-        var questions = await context.ListeningQuestions
-            .Where(q => exerciseIds.Contains(q.ExerciseId))
-            .ToListAsync(cancellationToken);
-        context.ListeningQuestions.RemoveRange(questions);
-
-        var exercises = await context.ListeningExercises
-            .Where(e => e.ListeningTestId == existing.Id)
-            .ToListAsync(cancellationToken);
-        context.ListeningExercises.RemoveRange(exercises);
-
-        context.ListeningTests.Remove(existing);
-        await context.SaveChangesAsync(cancellationToken);
     }
 
     private static async Task SeedTestAsync(

@@ -72,26 +72,8 @@ export default function SpeakingInlineAssessment({
 
   return (
     <div className="my-3 flex w-full justify-center">
-      <div className="w-full max-w-4xl space-y-3 rounded-2xl border-2 border-[#111] bg-[#fffdf5] p-4 text-left shadow-[3px_3px_0_rgba(0,0,0,0.12)]">
-        <div className="flex items-center gap-2 border-b border-[#e5e0d5] pb-2">
-          <Bot size={20} className="text-[#6f8f4b]" />
-          <p className="text-[10px] font-black uppercase tracking-wide text-[#6f8f4b]">
-            Nhận xét từ giám khảo AI
-          </p>
-        </div>
+      <div className="w-full max-w-4xl rounded-2xl border-2 border-[#111] bg-[#fffdf5] p-4 text-left shadow-[3px_3px_0_rgba(0,0,0,0.12)]">
         <SpeakingScoreSummary result={result} />
-        {!readOnly && (
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={handleRetry}
-              disabled={isRetrying}
-              className="rounded-lg border border-[#111] bg-white px-3 py-1.5 text-[10px] font-extrabold disabled:opacity-60"
-            >
-              {isRetrying ? 'ĐANG GỬI...' : 'CHẤM LẠI BÀI NÀY'}
-            </button>
-          </div>
-        )}
       </div>
     </div>
   )

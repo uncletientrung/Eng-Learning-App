@@ -7,7 +7,7 @@ using System.Text;
 namespace EnglishLearning.DAL.Entities
 {
     [Table("grammar_sections")]
-    public class GrammarSection
+    public class GrammarSection : ISoftDeletable
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -30,5 +30,8 @@ namespace EnglishLearning.DAL.Entities
 
         [ForeignKey(nameof(CategoryId))]
         public GrammarCategory Category { get; set; } = null!;
+
+        [Column("deleted_at")]
+        public DateTime? DeletedAt { get; set; }
     }
 }

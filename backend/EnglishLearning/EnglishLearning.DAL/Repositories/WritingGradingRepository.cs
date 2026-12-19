@@ -84,6 +84,7 @@ public class WritingGradingRepository : IWritingGradingRepository
         CancellationToken cancellationToken = default)
     {
         return _context.UserWritingAttempts
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(attempt =>
                 attempt.UserId == userId &&
@@ -118,6 +119,7 @@ public class WritingGradingRepository : IWritingGradingRepository
         CancellationToken cancellationToken = default)
     {
         return _context.UserWritingAttempts
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Include(attempt => attempt.Exercise)
                 .ThenInclude(exercise => exercise.Topic)

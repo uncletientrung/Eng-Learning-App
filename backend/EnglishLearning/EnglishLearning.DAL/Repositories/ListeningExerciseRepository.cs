@@ -53,11 +53,15 @@ public class ListeningExerciseRepository : IListeningExerciseRepository
         }
 
         result.Title = listeningExercise.Title;
-        result.Level = listeningExercise.Level;
         result.TopicId = listeningExercise.TopicId;
         result.Passage = listeningExercise.Passage;
-        result.ImageUrl = listeningExercise.ImageUrl;
-        result.AudioType = listeningExercise.AudioType;
+        // Form sửa Part không có các ô này: không gửi thì giữ giá trị cũ.
+        if (!string.IsNullOrWhiteSpace(listeningExercise.Level))
+            result.Level = listeningExercise.Level;
+        if (!string.IsNullOrWhiteSpace(listeningExercise.ImageUrl))
+            result.ImageUrl = listeningExercise.ImageUrl;
+        if (!string.IsNullOrWhiteSpace(listeningExercise.AudioType))
+            result.AudioType = listeningExercise.AudioType;
         result.AudioUrl = listeningExercise.AudioUrl;
         result.Transcript = listeningExercise.Transcript;
 
@@ -69,14 +73,17 @@ public class ListeningExerciseRepository : IListeningExerciseRepository
 
     public async Task<ListeningExercise> DeleteAsync(int id)
     {
-        var result = await _context.ListeningExercises.FindAsync(id);
+        var result = await _context.ListeningExercises
+            .Include(e => e.ListeningQuestions)
+            .FirstOrDefaultAsync(e => e.Id == id);
 
         if (result == null)
         {
             return null;
         }
 
-        _context.ListeningExercises.Remove(result);
+        _context.SoftDelete(result.ListeningQuestions);
+        _context.SoftDelete(result);
         await _context.SaveChangesAsync();
 
         return result;

@@ -75,7 +75,7 @@ export default function AdminSpeakingExercisesPage() {
   }
 
   async function removeExercise(exercise) {
-    if (!window.confirm(`Xóa đề "${exercise.title}"? Đề đã có bài làm sẽ không thể xóa.`)) return;
+    if (!window.confirm(`Xóa đề "${exercise.title}"? Đề sẽ không còn hiển thị với quản trị viên và học viên, bài nộp cũ vẫn được giữ lại.`)) return;
     setBusyId(exercise.id);
     setLoading(true);
     setError("");
@@ -156,7 +156,7 @@ export default function AdminSpeakingExercisesPage() {
                       <Link to={`/admin/speaking/${exercise.id}`}>Xem chi tiết <ArrowUpRight size={14} /></Link>
                       <Link className={exercise.submissionCount ? "pointer-events-none" : undefined} aria-disabled={exercise.submissionCount > 0} title={exercise.submissionCount ? "Đề có bài làm nên không thể sửa để bảo toàn lịch sử." : "Chỉnh sửa đề"} to={`/admin/speaking/edit/${exercise.id}`}><Mic size={13} />Sửa</Link>
                       <button type="button" disabled={busyId === exercise.id} onClick={() => toggleActive(exercise)}>{exercise.isActive ? <ToggleRight size={13} /> : <ToggleLeft size={13} />}{exercise.isActive ? "Ẩn" : "Hiện"}</button>
-                      <button type="button" disabled={busyId === exercise.id || exercise.submissionCount > 0} title={exercise.submissionCount ? "Không thể xóa đề đã có bài làm" : undefined} onClick={() => removeExercise(exercise)}><Trash2 size={13} /> Xóa</button>
+                      <button type="button" disabled={busyId === exercise.id} onClick={() => removeExercise(exercise)}><Trash2 size={13} /> Xóa</button>
                     </AdminRowActions></td>
                   </tr>
                   ))}

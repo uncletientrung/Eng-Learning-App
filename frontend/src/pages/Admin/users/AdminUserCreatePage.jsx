@@ -45,7 +45,6 @@ export default function AdminUserCreatePage() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <AdminPageTitle title="Thêm người dùng" />
-          <p className="mb-0 mt-[5px] text-[13px] text-[#6b7080]">Tạo tài khoản học viên mới trong hệ thống.</p>
         </div>
         <Link className="admin-button" to="/admin/users"><ArrowLeft size={15} /> Danh sách</Link>
       </div>

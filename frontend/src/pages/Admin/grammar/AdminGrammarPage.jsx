@@ -149,8 +149,8 @@ export default function AdminGrammarPage() {
   };
   return <section>
     <Toast message={location.state?.notice} />
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div><AdminPageTitle title="Quản lý Grammar" /><p>Quản lý nhóm, chủ đề và bài học ngữ pháp.</p></div>
+    <header className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
+      <div><AdminPageTitle title="Quản lý Grammar" /></div>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="admin-list-create" onClick={() => startCategoryCreate(null)}><Plus size={20}/>Thêm nhóm</button>
         <button type="button" className={button} onClick={load}><RefreshCw size={15} />Tải lại</button>

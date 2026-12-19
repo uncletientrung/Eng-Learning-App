@@ -766,12 +766,31 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(_attempt);
 
+        _attempt.Status = "GRADING_FAILED";
         await _service.RetryGradingAsync(3, _attempt.Id);
         await _service.ProcessGradingAsync(_attempt.Id);
 
         Assert.Equal(2, _gradingSaveCount);
         Assert.Equal(4, _savedScores.Count);
         Assert.All(_savedScores, score => Assert.Equal(_attempt.Id, score.AttemptId));
+        Assert.Equal("GRADED", _attempt.Status);
+    }
+
+    [Fact]
+    public async Task RetryGradingAsync_RejectsGradedAttempt()
+    {
+        _attempt.Status = "GRADED";
+        _repository
+            .Setup(repository => repository.GetOwnedAttemptAsync(
+                3,
+                _attempt.Id,
+                false,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_attempt);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _service.RetryGradingAsync(3, _attempt.Id));
+
         Assert.Equal("GRADED", _attempt.Status);
     }
 

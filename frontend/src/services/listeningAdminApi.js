@@ -104,6 +104,25 @@ export const updateListeningTest = async (testId, payload) => {
   return await readJson(response);
 };
 
+// Ẩn hoặc công khai Listening Test
+export const setListeningTestStatus = async (testId, isActive) => {
+  const response = await fetch(
+      `${BASE}/api/listening-tests/${testId}/status`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          authorization: `Bearer ${getAccessToken()}`
+        },
+        body: JSON.stringify({ isActive })
+      }
+  );
+
+  if (!response.ok) {
+    throw await responseError(response, "Không thể đổi trạng thái Listening Test");
+  }
+};
+
 // Xóa Listening Test
 export const deleteListeningTest = async (testId) => {
   const response = await fetch(

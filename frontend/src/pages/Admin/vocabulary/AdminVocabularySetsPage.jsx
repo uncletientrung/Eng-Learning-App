@@ -87,6 +87,6 @@ export default function AdminVocabularySetsPage() {
         <VocabularyPagination {...data} disabled={refreshing} onChange={(nextPage, nextSize) => update({ page: nextPage, pageSize: nextSize })} />
       </>}
     </div>
-    {deleting && <VocabularyDeleteDialog item={{ type: "bộ từ", name: deleting.name, description: `Toàn bộ ${deleting.wordCount} từ trong bộ cũng sẽ bị xóa. Bộ từ đã có tiến độ học sẽ không thể xóa.` }} onCancel={() => setDeleting(null)} onDelete={remove} />}
+    {deleting && <VocabularyDeleteDialog item={{ type: "bộ từ", name: deleting.name, description: `Toàn bộ ${deleting.wordCount} từ trong bộ cũng sẽ bị xóa. Bộ từ sẽ không còn hiển thị với quản trị viên và học viên.` }} onCancel={() => setDeleting(null)} onDelete={remove} />}
   </section>;
 }

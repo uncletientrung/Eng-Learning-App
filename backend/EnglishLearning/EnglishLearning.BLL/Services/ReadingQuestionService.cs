@@ -169,6 +169,16 @@ public class ReadingQuestionService : iReadingQuestionService
                     CorrectAnswer = answer.CorrectAnswer,
                 });
             }
+        }
+        else
+        {
+            if (readingQuestionDTO.ReadingQuestionOptions == null ||
+                readingQuestionDTO.ReadingQuestionOptions.Count == 0)
+            {
+                throw new ArgumentException(
+                    "Question requires at least one answer.");
+            }
+
             foreach (var option in readingQuestionDTO.ReadingQuestionOptions)
             {
                 test.ReadingQuestionOptions.Add(new ReadingQuestionOption
@@ -184,6 +194,10 @@ public class ReadingQuestionService : iReadingQuestionService
         }
 
         var question = await _readingQuestionRepository.UpdateAsync(exerciseId, test);
+        if (question == null)
+        {
+            return null;
+        }
 
         return new ReadingQuestionDTO
         {

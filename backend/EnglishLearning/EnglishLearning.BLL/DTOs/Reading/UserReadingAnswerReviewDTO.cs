@@ -6,6 +6,9 @@ public class UserReadingAnswerReviewDTO
     public int AttemptId { get; set; }
     public int QuestionId { get; set; }
     public int QuestionNumber { get; set; }
+    /// <summary>Số và tiêu đề Passage, chỉ có khi xem từng bài hoặc danh sách của admin.</summary>
+    public string Part { get; set; } = "";
+    public string PartTitle { get; set; } = "";
 
     public string QuestionText { get; set; } = "";
     public string QuestionType { get; set; } = "";

@@ -172,7 +172,7 @@ public class ReadingQuestionRepository : IReadingQuestionRepository
         {
             return null;
         }
-        _context.ReadingQuestions.Remove(result);
+        _context.SoftDelete(result);
         await _context.SaveChangesAsync();
         return result;
     }

@@ -56,7 +56,8 @@ public sealed class VocabularyRepository(AppDbContext db) : IVocabularyRepositor
 
         // Lock the word while updating its progress to avoid duplicate rows or lost level increments.
         var words = await db.Words.FromSqlInterpolated(
-            $"SELECT * FROM words WHERE Id = {wordId} AND topic_id = {setId} FOR UPDATE").ToListAsync(ct);
+            $"SELECT * FROM words WHERE Id = {wordId} AND topic_id = {setId} AND deleted_at IS NULL FOR UPDATE")
+            .IgnoreQueryFilters().ToListAsync(ct); // Bộ lọc chung sẽ bọc câu SQL này thành subquery.
         var word = words.SingleOrDefault();
         if (word is null || !word.IsActive ||
             !await db.Topics.AnyAsync(t => t.Id == setId && t.IsActive && t.ModuleType == "VOCABULARY" &&
@@ -101,6 +102,7 @@ public sealed class VocabularyRepository(AppDbContext db) : IVocabularyRepositor
 
     public async Task DeleteSetAsync(Topic topic, CancellationToken ct)
     {
+        // Bộ từ riêng của học viên xóa hẳn: khóa ngoại tự xóa theo các từ và tiến độ ôn tập.
         db.Topics.Remove(topic);
         await db.SaveChangesAsync(ct);
     }

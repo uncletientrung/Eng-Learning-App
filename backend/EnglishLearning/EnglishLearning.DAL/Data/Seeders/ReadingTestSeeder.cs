@@ -622,6 +622,7 @@ public static class ReadingTestSeeder
         foreach (var seed in Tests)
         {
             var exists = await context.ReadingTests
+                .IgnoreQueryFilters()
                 .AnyAsync(t => t.Title == seed.Title, cancellationToken);
             if (exists) continue;
 

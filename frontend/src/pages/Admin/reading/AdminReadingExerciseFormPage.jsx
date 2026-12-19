@@ -8,6 +8,8 @@ import {
 import {
     getTopics
 } from "../../../services/topicAPI.js"
+import ReadingBreadcrumb from "./ReadingBreadcrumb.jsx";
+import { useEnsureReadingTest } from "./readingStore.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
 
 const field =
@@ -19,17 +21,16 @@ const label =
 export default function AdminReadingExerciseFormPage() {
     const navigate = useNavigate();
     const { testId } = useParams();
+    useEnsureReadingTest(testId);
 
     const [form, setForm] = useState({
         passage: "",
         title: "",
-        level: "",
         topicId: "",
         content: ""
     });
 
     const [topics, setTopics] = useState([]);
-    const [loadingTopics, setLoadingTopics] = useState(true);
     const [topicsLoaded, setTopicsLoaded] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
@@ -55,8 +56,6 @@ export default function AdminReadingExerciseFormPage() {
 
             } catch (err) {
                 if (active) setError(err.message);
-            } finally {
-                if (active) setLoadingTopics(false);
             }
         };
 
@@ -86,7 +85,6 @@ export default function AdminReadingExerciseFormPage() {
         if (
             !form.passage ||
             !form.title.trim() ||
-            !form.level ||
             !form.content.trim() ||
             !topicsLoaded ||
             saving
@@ -101,7 +99,6 @@ export default function AdminReadingExerciseFormPage() {
             const createdExercise = await createReadingExercise(testId, {
                 passage: form.passage,
                 title: form.title.trim(),
-                level: form.level,
 
                 topicId: form.topicId === ""
                     ? null
@@ -121,7 +118,7 @@ export default function AdminReadingExerciseFormPage() {
                 navigate(`/admin/reading/${testId}`, {
                     replace: true,
                     state: {
-                        notice: "Đã tạo Reading Exercise thành công."
+                        notice: "Đã tạo Passage thành công."
                     }
                 });
             }
@@ -137,13 +134,10 @@ export default function AdminReadingExerciseFormPage() {
         <div>
 
             {/* HEADER */}
-            <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+            <ReadingBreadcrumb testId={testId} current="Tạo Passage" />
+            <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <AdminPageTitle title="Tạo Reading Exercise" />
-
-                    <p className="mt-1 text-[15px] text-[#6b7080]">
-                        Thêm Passage mới cho Reading Test #{testId}.
-                    </p>
+                    <AdminPageTitle title="Tạo Passage" />
                 </div>
 
                 <Link
@@ -203,7 +197,7 @@ export default function AdminReadingExerciseFormPage() {
                         {/* TOPIC */}
                         <div>
                             <label className={label}>
-                                Topic
+                                Chủ đề
                             </label>
 
                             <select
@@ -213,7 +207,7 @@ export default function AdminReadingExerciseFormPage() {
                                 disabled={saving}
                                 className={field}
                             >
-                                <option value="">Chọn Topic</option>
+                                <option value="">Chọn chủ đề</option>
 
                                 {topics.map(topic => (
                                     <option
@@ -240,7 +234,7 @@ export default function AdminReadingExerciseFormPage() {
                             rows={7}
                             value={form.content}
                             onChange={handleChange}
-                            placeholder="Nhập nội dung Reading Passage..."
+                            placeholder="Nhập nội dung bài đọc..."
                             className="admin-field leading-6"
                         />
                     </div>
@@ -266,7 +260,6 @@ export default function AdminReadingExerciseFormPage() {
                                 !topicsLoaded ||
                                 !form.passage ||
                                 !form.title.trim() ||
-                                !form.level ||
                                 !form.content.trim()
                             }
                             className="admin-button is-primary"

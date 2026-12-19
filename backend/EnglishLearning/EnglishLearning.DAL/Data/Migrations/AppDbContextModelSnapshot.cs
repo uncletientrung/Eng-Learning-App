@@ -34,6 +34,10 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .HasColumnType("timestamp")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("Description")
                         .HasColumnType("text")
                         .HasColumnName("description");
@@ -80,6 +84,10 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("deleted_at");
+
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int")
                         .HasColumnName("display_order");
@@ -113,6 +121,10 @@ namespace EnglishLearning.DAL.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp")
                         .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("deleted_at");
 
                     b.Property<string>("FirstLetter")
                         .IsRequired()
@@ -259,6 +271,10 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .HasColumnType("timestamp")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("ImageUrl")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -343,6 +359,10 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .HasColumnType("varchar(255)")
                         .HasColumnName("correct_answer");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("deleted_at");
+
                     b.Property<int>("ExerciseId")
                         .HasColumnType("int")
                         .HasColumnName("exercise_id");
@@ -425,10 +445,20 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .HasColumnType("timestamp")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("ImageUrl")
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)")
                         .HasColumnName("image_url");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
 
                     b.Property<string>("Level")
                         .IsRequired()
@@ -550,6 +580,10 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .HasColumnType("timestamp")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("ImageUrl")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -651,6 +685,10 @@ namespace EnglishLearning.DAL.Data.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("deleted_at");
+
                     b.Property<int>("ExerciseId")
                         .HasColumnType("int")
                         .HasColumnName("exercise_id");
@@ -727,10 +765,20 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .HasColumnType("timestamp")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("ImageUrl")
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)")
                         .HasColumnName("image_url");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
 
                     b.Property<string>("Level")
                         .IsRequired()
@@ -813,6 +861,10 @@ namespace EnglishLearning.DAL.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp")
                         .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("deleted_at");
 
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
@@ -903,6 +955,10 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .HasColumnType("int")
                         .HasColumnName("create_by_user_id");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
@@ -942,6 +998,10 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .HasColumnType("int");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("deleted_at");
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int")
@@ -1130,6 +1190,12 @@ namespace EnglishLearning.DAL.Data.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("ActiveTestId")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("int")
+                        .HasColumnName("active_test_id")
+                        .HasComputedColumnSql("(CASE WHEN `Status` = 'IN_PROGRESS' THEN `listeningtest_id` ELSE NULL END)", true);
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp")
                         .HasColumnName("completed_at");
@@ -1138,12 +1204,28 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .HasColumnType("tinyint")
                         .HasColumnName("correct_answers_num");
 
+                    b.Property<string>("Mode")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("mode");
+
+                    b.Property<string>("Progress")
+                        .HasColumnType("text")
+                        .HasColumnName("progress");
+
                     b.Property<decimal>("Score")
                         .HasColumnType("decimal(3,1)");
 
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("timestamp")
                         .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasDefaultValue("SUBMITTED");
 
                     b.Property<int>("TestId")
                         .HasColumnType("int")
@@ -1160,6 +1242,10 @@ namespace EnglishLearning.DAL.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "ActiveTestId", "Mode")
+                        .IsUnique()
+                        .HasDatabaseName("IX_listening_one_active_attempt");
 
                     b.ToTable("user_listening_attempts");
                 });
@@ -1206,6 +1292,12 @@ namespace EnglishLearning.DAL.Data.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("ActiveTestId")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("int")
+                        .HasColumnName("active_test_id")
+                        .HasComputedColumnSql("(CASE WHEN `Status` = 'IN_PROGRESS' THEN `readingtest_id` ELSE NULL END)", true);
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp")
                         .HasColumnName("completed_at");
@@ -1214,12 +1306,28 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .HasColumnType("tinyint")
                         .HasColumnName("correct_answers_num");
 
+                    b.Property<string>("Mode")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("mode");
+
+                    b.Property<string>("Progress")
+                        .HasColumnType("text")
+                        .HasColumnName("progress");
+
                     b.Property<decimal>("Score")
                         .HasColumnType("decimal(3,1)");
 
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("timestamp")
                         .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasDefaultValue("SUBMITTED");
 
                     b.Property<int>("TestId")
                         .HasColumnType("int")
@@ -1236,6 +1344,10 @@ namespace EnglishLearning.DAL.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "ActiveTestId", "Mode")
+                        .IsUnique()
+                        .HasDatabaseName("IX_reading_one_active_attempt");
 
                     b.ToTable("user_reading_attempts");
                 });
@@ -1566,6 +1678,10 @@ namespace EnglishLearning.DAL.Data.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("Example")
                         .IsRequired()
                         .HasColumnType("text");
@@ -1619,6 +1735,10 @@ namespace EnglishLearning.DAL.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp")
                         .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("deleted_at");
 
                     b.Property<string>("ImageUrl")
                         .HasMaxLength(255)

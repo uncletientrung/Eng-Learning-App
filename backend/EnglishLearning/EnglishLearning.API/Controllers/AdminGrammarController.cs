@@ -177,8 +177,8 @@ public sealed class AdminGrammarController(AppDbContext db) : ControllerBase
         var lessons = await db.GrammarSections
             .Where(lesson => categoryIds.Contains(lesson.CategoryId))
             .ToListAsync(ct);
-        db.GrammarSections.RemoveRange(lessons);
-        db.GrammarCategories.RemoveRange(categories.Where(category => categoryIds.Contains(category.Id)));
+        db.SoftDelete(lessons);
+        db.SoftDelete(categories.Where(category => categoryIds.Contains(category.Id)));
         foreach (var sibling in categories.Where(category =>
                      !categoryIds.Contains(category.Id) &&
                      category.ParentId == parentId &&
@@ -197,7 +197,7 @@ public sealed class AdminGrammarController(AppDbContext db) : ControllerBase
         if (lesson is null) return NotFound();
         var categoryId = lesson.CategoryId;
         var oldOrder = lesson.DisplayOrder;
-        db.GrammarSections.Remove(lesson);
+        db.SoftDelete(lesson);
         var laterLessons = await db.GrammarSections
             .Where(sibling => sibling.CategoryId == categoryId && sibling.DisplayOrder > oldOrder)
             .ToListAsync(ct);
