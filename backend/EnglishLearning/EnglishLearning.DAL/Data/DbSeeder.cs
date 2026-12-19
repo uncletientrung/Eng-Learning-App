@@ -34,10 +34,11 @@ public static class DbSeeder
         await TranslationExerciseSeeder.SeedAsync(context, cancellationToken);
         await ListeningTestSeeder.SeedAsync(context);
         await ReadingTestSeeder.SeedAsync(context, cancellationToken);
+        await ReadingTaskSeeder.SeedAsync(context, cancellationToken);
         if (initializeVocabulary)
             await WordSeeder.SeedAsync(context, topicIds, cancellationToken);
         await SpeakingExerciseSeeder.SeedAsync(context, topicIds, cancellationToken);
-        await WritingExerciseSeeder.SeedAsync(context, topicIds, cancellationToken);
+        await WritingTaskSeeder.SeedAsync(context, topicIds, cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
     }

@@ -500,6 +500,22 @@ CREATE TABLE `user_word_progress` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `user_idiom_progress`
+--
+
+CREATE TABLE `user_idiom_progress` (
+  `Id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `idiom_id` int(11) NOT NULL,
+  `Status` tinyint(4) NOT NULL,
+  `next_review_at` date NOT NULL,
+  `last_reviewed_at` date NOT NULL,
+  `Level` tinyint(4) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `user_writing_attempts`
 --
 
@@ -1824,6 +1840,14 @@ ALTER TABLE `user_word_progress`
   ADD KEY `IX_user_word_progress_word_id` (`word_id`);
 
 --
+-- Indexes for table `user_idiom_progress`
+--
+ALTER TABLE `user_idiom_progress`
+  ADD PRIMARY KEY (`Id`),
+  ADD UNIQUE KEY `IX_user_idiom_progress_user_id_idiom_id` (`user_id`,`idiom_id`),
+  ADD KEY `IX_user_idiom_progress_idiom_id` (`idiom_id`);
+
+--
 -- Indexes for table `user_writing_attempts`
 --
 ALTER TABLE `user_writing_attempts`
@@ -2019,6 +2043,12 @@ ALTER TABLE `user_word_progress`
   MODIFY `Id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `user_idiom_progress`
+--
+ALTER TABLE `user_idiom_progress`
+  MODIFY `Id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `user_writing_attempts`
 --
 ALTER TABLE `user_writing_attempts`
@@ -2183,6 +2213,13 @@ ALTER TABLE `user_translation_attempts`
 ALTER TABLE `user_word_progress`
   ADD CONSTRAINT `FK_user_word_progress_user_user_id` FOREIGN KEY (`user_id`) REFERENCES `user` (`Id`) ON DELETE CASCADE,
   ADD CONSTRAINT `FK_user_word_progress_words_word_id` FOREIGN KEY (`word_id`) REFERENCES `words` (`Id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `user_idiom_progress`
+--
+ALTER TABLE `user_idiom_progress`
+  ADD CONSTRAINT `FK_user_idiom_progress_user_user_id` FOREIGN KEY (`user_id`) REFERENCES `user` (`Id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `FK_user_idiom_progress_idioms_idiom_id` FOREIGN KEY (`idiom_id`) REFERENCES `idioms` (`Id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `user_writing_attempts`

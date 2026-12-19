@@ -25,5 +25,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Data\Seeders\TranslationExerciseContentSeed.json" />
+    <EmbeddedResource Include="Data\Seeders\WritingTaskSeed.json" />
+    <EmbeddedResource Include="Data\Seeders\ReadingTaskSeed.json" />
   </ItemGroup>
 </Project>
