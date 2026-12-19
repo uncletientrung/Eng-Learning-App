@@ -57,7 +57,7 @@ export default function VocabularyDashboard({ flashcardPage = false }) {
   }, [preferences]);
   useEffect(() => {
     contentRef.current?.scrollTo({ top: 0 });
-  }, [view, folderId, setId]);
+  }, [view, folderId, idiomTopicId, setId]);
   useEffect(() => {
     const timer = window.setInterval(() => setToday(bangkokDate()), 60_000);
     const shortcut = (event) => {
@@ -127,7 +127,7 @@ export default function VocabularyDashboard({ flashcardPage = false }) {
         <DashboardSidebar expanded={expanded} onToggleExpanded={toggleSidebar} mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} dark={preferences.dark} onToggleTheme={toggleTheme} view={view === "notebook" ? "sets" : view} onNavigate={navigateView} onLogout={() => { logout(); navigate("/login", { replace: true }); }} />
         <header className="vd-mobile-header">
           <button type="button" aria-label="Mở menu" aria-expanded={mobileOpen} className="vd-icon-button" onClick={() => setMobileOpen(true)}><Menu size={20} /></button>
-          <div className="min-w-0 flex-1"><p className="truncate text-[10px] font-extrabold tracking-widest text-d-mute">{view === "history" ? "LỊCH SỬ LÀM BÀI · IELTS" : view === "overview" ? "TỔNG QUAN · TIẾN ĐỘ LUYỆN ĐỀ" : view === "flashcard" ? "FLASHCARD · IELTS" : view === "notebook" ? "BỘ TỪ CỦA BẢN THÂN" : "BỘ TỪ VỰNG · IELTS"}</p><p className="truncate text-sm font-bold">{view === "history" ? "Xem lại kết quả luyện tập của bạn" : view === "overview" ? "Chào bạn, hôm nay luyện đề nhé!" : view === "flashcard" ? (folderId ? "Lật thẻ, nhớ từ lâu hơn" : "Chọn bộ từ để bắt đầu ôn tập") : view === "notebook" ? "Thư mục của bạn." : "Chọn bộ từ để bắt đầu học"}</p></div>
+          <div className="min-w-0 flex-1"><p className="truncate text-[10px] font-extrabold tracking-widest text-d-mute">{view === "history" ? "LỊCH SỬ LÀM BÀI · IELTS" : view === "overview" ? "TỔNG QUAN · TIẾN ĐỘ LUYỆN ĐỀ" : view === "flashcard" ? "FLASHCARD · IELTS" : view === "notebook" ? "BỘ TỪ CỦA BẢN THÂN" : "BỘ TỪ VỰNG · IELTS"}</p><p className="truncate text-sm font-bold">{view === "history" ? "Xem lại kết quả luyện tập của bạn" : view === "overview" ? "Chào bạn, hôm nay luyện đề nhé!" : view === "flashcard" ? (folderId || idiomTopicId ? "Lật thẻ, nhớ từ lâu hơn" : "Chọn bộ từ để bắt đầu ôn tập") : view === "notebook" ? "Thư mục của bạn." : "Chọn bộ từ để bắt đầu học"}</p></div>
           <ReviewNotifications />
           <DashboardThemeButton dark={preferences.dark} onToggle={toggleTheme} />
         </header>
@@ -135,7 +135,7 @@ export default function VocabularyDashboard({ flashcardPage = false }) {
           {view === "history" ? <HistoryTab dark={preferences.dark} /> : view === "overview"
             ? <OverviewTab preferences={preferences} onBandChange={changeBand} onExamDateChange={(examDate) => setPreferences((previous) => ({ ...previous, examDate }))} today={today} />
             : view === "flashcard"
-              ? idiomTopicId ? <IdiomFlashcards key={idiomTopicId} topicId={idiomTopicId} /> : folderId ? <NotebookFlashcards key={`${folderId}:${searchParams.get("review") || ""}`} folderId={folderId} /> : <FlashcardTab onChooseSet={() => navigateView("sets")} />
+              ? idiomTopicId ? <IdiomFlashcards key={`${idiomTopicId}:${searchParams.get("review") || ""}`} topicId={idiomTopicId} /> : folderId ? <NotebookFlashcards key={`${folderId}:${searchParams.get("review") || ""}`} folderId={folderId} /> : <FlashcardTab onChooseSet={() => navigateView("sets")} />
               : view === "notebook"
                 ? <NotebookTab onBack={() => navigateView("sets")} />
                 : <WordSetsTab key={view} />}

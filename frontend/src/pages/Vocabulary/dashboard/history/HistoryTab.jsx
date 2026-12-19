@@ -279,10 +279,10 @@ export default function HistoryTab({ dark }) {
   return <div className="history-page">
     <header className="h-hero"><div className="h-decoration" aria-hidden="true" /><h1>Lịch sử làm đề.</h1><p>Toàn bộ bài làm của bạn theo từng kỹ năng</p>
       <div className="h-filters" aria-label="Lọc theo kỹ năng">{[['all', { label: 'Tất cả', color: '#191c22' }], ...Object.entries(skills)].map(([key, item]) => <button type="button" key={key} style={{ '--skill': item.color }} className={skill === key ? 'is-active' : ''} aria-pressed={skill === key} onClick={() => setParams((previous) => { const next = new URLSearchParams(previous); next.delete('page'); if (key === 'all') next.delete('skill'); else next.set('skill', key); return next; })}>{key !== 'all' && <SkillIcon skill={key} />}<span>{item.label}</span>{key !== 'all' && <b>{request.loading || request.error ? '—' : attempts.filter((a) => a.skill === key).length}</b>}</button>)}</div>
-      {skill === 'all' && <p className="h-hero-hint">Chọn Reading hoặc Listening để xem tỉ lệ đúng theo từng dạng câu hỏi.</p>}
+      {skill === 'all' && <p className="h-hero-hint">Chọn Reading để xem tỉ lệ đúng theo từng dạng câu hỏi.</p>}
     </header>
     {request.loading || request.error ? <div className="h-empty h-surface"><RequestStatus request={request} /></div> : <>
-      {isObjective(skill) && <StatsPanel key={skill} attempts={attempts} skill={skill} onOpen={onOpen} />}
+      {skill === 'reading' && <StatsPanel key={skill} attempts={attempts} skill={skill} onOpen={onOpen} />}
       {filtered.length ? <>
         <div ref={listRef} className="h-list">{visibleAttempts.map((attempt) => <AttemptCard key={`${attempt.skill}:${attempt.attemptId}`} attempt={attempt} showTypes={isObjective(skill)} onOpen={onOpen} />)}</div>
         <nav className="h-pagination h-surface" aria-label="Phân trang lịch sử làm bài">

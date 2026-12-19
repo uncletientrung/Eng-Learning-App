@@ -1,5 +1,7 @@
 import {useState} from "react";
 import GapInput from "./GapInput";
+import { Instruction, QuestionImage, QuestionTable } from "./QuestionBlocks.jsx";
+import { toBlocks } from "../../../utils/questionBlocks.js";
 import { isBlankCorrect } from "../../../utils/listeningGrader.js";
 
 function renderText(text, question, renderGap) {
@@ -54,10 +56,12 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
         return <GapInput key={index} qid={number} answers={answers} onChange={onChange} />;
     };
     // Nhiều đề đã ghi sẵn tên bài ở dòng đầu ghi chú, khỏi hiện hai lần.
-    const firstLine = String(questions[0].questionText ?? "").trim().split(/\r?\n/)[0].replace(/^[#*\s]+|[*\s]+$/g, "");
+    const firstLine = (String(questions[0].questionText ?? "").trim().split(/\r?\n/).find(line => !line.startsWith(">")) ?? "").replace(/^[#*\s]+|[*\s]+$/g, "");
     const showTitle = title && (reviewMode || firstLine.toLowerCase() !== title.trim().toLowerCase());
     const lineSpacing = reviewMode ? "py-1" : "";
-    const intro = instructions ?? "Complete the notes below.";
+    // Đề đã có dòng hướng dẫn riêng thì không chèn câu mặc định.
+    const hasOwnInstructions = questions.some(q => /^\s*>/m.test(q.questionText ?? ""));
+    const intro = instructions ?? (hasOwnInstructions ? "" : "Complete the notes below.");
     return (
         <section className="space-y-3">
             {rangequestion && (
@@ -66,7 +70,7 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
                 </h4>
             )}
 
-            {reviewMode && (
+            {reviewMode && intro && (
                 <p className="text-[rgba(26,26,18,0.7)]  mb-4 whitespace-pre-wrap">
                     {intro}
                 </p>
@@ -75,7 +79,7 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
                 {!reviewMode && (
                     <div className="px-6 pt-[22px]">
                         {heading}
-                        <p className="mt-2 leading-[1.55] text-[#1a1a12]/70 whitespace-pre-wrap">{intro}</p>
+                        {intro && <p className="mt-2 leading-[1.55] text-[#1a1a12]/70 whitespace-pre-wrap">{intro}</p>}
                     </div>
                 )}
                 {showTitle && (
@@ -86,22 +90,8 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
                 <div className={`px-6 ${reviewMode ? "py-3 text-slate-800 leading-[2]" : "pt-3 pb-[22px] text-[#1a1a12] leading-8"}`}>
                     {questions.map(q => {
                         const qid = q.id ?? q.questionNumber;
-                        const lines = String(q.questionText ?? "").split(/\r?\n/);
+                        const lines = toBlocks(q.questionText);
                         const renderGap = makeGapRenderer(q);
-                        // Tìm dòng chứa ô trống [1], [2]... để gắn nút Explanation cùng hàng
-                        let targetLineIdx = -1;
-                        lines.forEach((l, idx) => {
-                            if (/\[\d+\]/.test(l)) targetLineIdx = idx;
-                        });
-                        if (targetLineIdx === -1) {
-                            for (let idx = lines.length - 1; idx >= 0; idx--) {
-                                if (lines[idx].trim()) {
-                                    targetLineIdx = idx;
-                                    break;
-                                }
-                            }
-                        }
-
                         const explanationButton = reviewMode && q.explanation && (
                             <button
                                 type="button"
@@ -114,7 +104,17 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
 
                         return (
                             <div key={qid} className={reviewMode ? "mb-4 last:mb-0" : "my-1"}>
-                                {lines.map((line, i) => {
+                                {toBlocks(q.questionText).map((block, i, blocks) => {
+                                    if (block.type === "instruction") return <Instruction key={i}>{renderText(block.text, q, renderGap)}</Instruction>;
+                                    if (block.type === "image") return <QuestionImage key={i} src={block.src} />;
+                                    const isLastBlank = !blocks.slice(i + 1).some(next => /\[\d+\]/.test(next.text ?? next.rows?.flat().join(" ") ?? ""));
+                                    if (block.type === "table") return (
+                                        <div key={i}>
+                                            <QuestionTable rows={block.rows} renderCell={cell => renderText(cell, q, renderGap)} />
+                                            {isLastBlank && explanationButton}
+                                        </div>
+                                    );
+                                    const line = block.text;
                                     if (!line.trim()) return <div key={i} className="h-2" />;
 
                                     const heading = line.match(/^\s*#{1,6}\s+(.+)$/) ?? line.match(/^\s*\*\*(.+)\*\*\s*$/);
@@ -126,7 +126,7 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
                                         !/\[\d+\]/.test(line) &&
                                         !/[.!?:]$/.test(line.trim());
 
-                                    const isTargetLine = i === targetLineIdx;
+                                    const isTargetLine = isLastBlank && (/\[\d+\]/.test(line) || !/\[\d+\]/.test(q.questionText));
 
                                     if (heading || firstHeading) {
                                         return (

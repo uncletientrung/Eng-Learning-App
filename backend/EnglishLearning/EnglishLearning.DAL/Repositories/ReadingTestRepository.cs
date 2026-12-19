@@ -16,7 +16,7 @@ public class ReadingTestRepository:IReadingTestRepository
     {
         return await _context.ReadingTests
             .AsNoTracking()
-            .OrderByDescending(e=>e.CreatedAt)
+            .OrderByDescending(e => e.Id)
             .Include(t => t.ReadingExercises)
             .ThenInclude(e => e.Topic)
             .Include(t => t.ReadingExercises)

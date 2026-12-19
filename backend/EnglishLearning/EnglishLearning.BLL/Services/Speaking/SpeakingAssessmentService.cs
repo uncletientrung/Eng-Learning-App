@@ -413,7 +413,8 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
                 {
                     QuestionId = answer.QuestionId,
                     Question = answer.Question.QuestionText,
-                    Transcript = answer.Transcript ?? ""
+                    Transcript = answer.Transcript ?? "",
+                    DurationSeconds = GetAudioDuration(answer.AudioUrl)
                 })
                 .ToList()
         };
@@ -745,6 +746,24 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
         }
 
         return fullPath;
+    }
+
+    // File đã lưu luôn là WAV PCM 16 kHz, mono, 16-bit (xem SpeakingAudioValidator).
+    private double GetAudioDuration(string? relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath)) return 0;
+        try
+        {
+            var file = new FileInfo(ResolveStoredAudio(relativePath));
+            return file.Exists ? Math.Max(0, (file.Length - 44) / 32000d) : 0;
+        }
+        catch (Exception exception) when (
+            exception is IOException or
+            UnauthorizedAccessException or
+            InvalidOperationException)
+        {
+            return 0;
+        }
     }
 
     private void DeleteStoredAudio(string relativePath)

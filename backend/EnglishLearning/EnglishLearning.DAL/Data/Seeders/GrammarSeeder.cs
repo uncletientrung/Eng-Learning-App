@@ -69,12 +69,12 @@ public static class GrammarSeeder
 
     private static readonly SeedCategory[] Categories =
     [
-        new(1, null, "Parts of Speech", "Tìm hiểu các thành phần cấu tạo nên câu, như danh từ, động từ, tính từ và những từ loại khác.", 1),
-        new(2, null, "Tenses", "Nắm vững cách sử dụng các thì hiện tại, quá khứ và tương lai trong tiếng Anh.", 2),
-        new(3, null, "Sentence Structures", "Học cách xây dựng câu hoàn chỉnh và câu phức bằng cách sử dụng cấu trúc so sánh, câu điều kiện, câu bị động và các mệnh đề.", 3),
-        new(4, null, "Question Forms", "Học cách đặt câu hỏi để tìm kiếm thông tin bằng nhiều dạng câu hỏi khác nhau trong tiếng Anh.", 4),
-        new(5, null, "Common Structures", "Nắm vững các cấu trúc tiếng Anh thông dụng để diễn đạt ý tưởng, cảm xúc và mối quan hệ giữa các khái niệm.", 5),
-        new(6, null, "Advanced Structures", "Các cấu trúc nâng cao từ trình độ CEFR B2 đến C2: động từ khuyết thiếu ở dạng hoàn thành, mạo từ zero, sự hòa hợp giữa chủ ngữ và động từ, cụm động từ, cấu tạo từ, đảo ngữ, câu chẻ, mệnh đề phân từ và các từ/cụm từ liên kết diễn ngôn.", 6),
+        new(1, null, "Parts of Speech (Từ loại)", "Tìm hiểu các thành phần cấu tạo nên câu, như danh từ, động từ, tính từ và những từ loại khác.", 1),
+        new(2, null, "Tenses (Các thì)", "Nắm vững cách sử dụng các thì hiện tại, quá khứ và tương lai trong tiếng Anh.", 2),
+        new(3, null, "Sentence Structures (Cấu trúc câu)", "Học cách xây dựng câu hoàn chỉnh và câu phức bằng cách sử dụng cấu trúc so sánh, câu điều kiện, câu bị động và các mệnh đề.", 3),
+        new(4, null, "Question Forms (Các dạng câu hỏi)", "Học cách đặt câu hỏi để tìm kiếm thông tin bằng nhiều dạng câu hỏi khác nhau trong tiếng Anh.", 4),
+        new(5, null, "Common Structures (Cấu trúc thông dụng)", "Nắm vững các cấu trúc tiếng Anh thông dụng để diễn đạt ý tưởng, cảm xúc và mối quan hệ giữa các khái niệm.", 5),
+        new(6, null, "Advanced Structures (Cấu trúc nâng cao)", "Các cấu trúc nâng cao từ trình độ CEFR B2 đến C2: động từ khuyết thiếu ở dạng hoàn thành, mạo từ zero, sự hòa hợp giữa chủ ngữ và động từ, cụm động từ, cấu tạo từ, đảo ngữ, câu chẻ, mệnh đề phân từ và các từ/cụm từ liên kết diễn ngôn.", 6),
         new(7, 1, "Articles (Mạo từ)", "Chuyên mục \"Articles (Mạo từ)\" cung cấp các quy tắc sử dụng mạo từ nâng cao và chuyên sâu trong tiếng Anh. Bạn sẽ nắm vững cách dùng mạo từ khuyết (Zero article) với danh từ chỉ cơ sở, phương tiện, bữa ăn, thời gian, cũng như cách sử dụng \"The\" với địa danh, công trình và các trường hợp mang tính đại diện. Bên cạnh đó, bài học còn hướng dẫn áp dụng \"a/an\" để chỉ tỷ lệ và trong câu cảm thán, giúp bạn giao tiếp tự nhiên và chuẩn xác hơn.", 1),
         new(8, 1, "Pronouns (Đại từ)", "Nhóm bài học này sẽ giúp bạn làm chủ các dạng đại từ nâng cao để diễn đạt chuẩn xác và linh hoạt hơn. Bạn sẽ phân biệt rõ ràng giữa đại từ sở hữu và tính từ sở hữu, đồng thời nắm vững quy tắc hòa hợp đại từ trong các trường hợp phức tạp như everyone , each , neither hay chủ ngữ ghép. Bên cạnh đó, các bài học cũng đi sâu vào cách sử dụng đại từ phản thân và đại từ nhấn mạnh để tạo điểm nhấn tự nhiên cho câu văn.", 2),
         new(9, 1, "Adjectives (Tính từ)", "Nhóm bài học \"Adjectives\" giúp bạn nâng cấp kỹ năng diễn đạt tiếng Anh thông qua việc sử dụng tính từ một cách chuyên sâu và tự nhiên. Bạn sẽ nắm vững phân loại tính từ theo cấp độ, cách điều chỉnh sắc thái bằng các từ nhấn mạnh hay làm giảm mức độ, cùng vị trí chuẩn xác của tính từ trong câu. Đặc biệt, quy tắc sắp xếp thứ tự nhiều tính từ cùng lúc sẽ giúp câu văn của bạn trở nên mạch lạc, mượt mà và đúng ngữ pháp hơn.", 3),

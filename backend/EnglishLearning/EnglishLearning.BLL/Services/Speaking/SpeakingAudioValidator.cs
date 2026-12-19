@@ -6,7 +6,8 @@ namespace EnglishLearning.BLL.Services;
 internal static class SpeakingAudioValidator
 {
     private const int MinimumDurationSeconds = 2;
-    private const int MaximumDurationSeconds = 180;
+    // 5 phút, cộng vài giây do trình duyệt dừng ghi âm trễ.
+    private const int MaximumDurationSeconds = 305;
     private const double MinimumRms = 0.004;
 
     public static void Validate(byte[] audio)
@@ -79,7 +80,7 @@ internal static class SpeakingAudioValidator
             durationSeconds > MaximumDurationSeconds)
         {
             throw new ArgumentException(
-                "Bản ghi phải dài từ 2 giây đến 3 phút.");
+                "Bản ghi phải dài từ 2 giây đến 5 phút.");
         }
 
         double sumSquares = 0;

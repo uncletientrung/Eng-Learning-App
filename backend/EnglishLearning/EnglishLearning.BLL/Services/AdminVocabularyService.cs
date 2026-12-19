@@ -78,7 +78,7 @@ public sealed class AdminVocabularyService(IAdminVocabularyRepository repository
             throw new ArgumentException("Cột sắp xếp không hợp lệ cho danh sách này.");
     }
 
-    private static bool IsValidImageUrl(string imageUrl)
+    internal static bool IsValidImageUrl(string imageUrl)
     {
         if (imageUrl.Length > 255 || imageUrl.Contains('\\') || imageUrl.Contains(".."))
             return false;

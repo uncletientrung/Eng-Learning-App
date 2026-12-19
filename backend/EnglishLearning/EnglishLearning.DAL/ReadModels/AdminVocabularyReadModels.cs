@@ -16,7 +16,7 @@ public sealed class AdminVocabularyQuery
     [Required, RegularExpression("^(id|name|description|wordCount|word|phonetic|partOfSpeech|meaning|example|isActive)$")]
     public string SortBy { get; set; } = "id";
     [Required, RegularExpression("^(asc|desc)$")]
-    public string SortDirection { get; set; } = "asc";
+    public string SortDirection { get; set; } = "desc";
 }
 
 public sealed record AdminVocabularySetDto(int Id, string Name, string? Description, int WordCount, string? ImageURL = null, bool IsActive = true);

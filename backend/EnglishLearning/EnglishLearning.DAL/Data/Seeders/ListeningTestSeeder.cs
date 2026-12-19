@@ -1975,6 +1975,8 @@ public static class ListeningTestSeeder
             if (await context.ListeningTests.IgnoreQueryFilters().AnyAsync(t => t.Title == testSeed.Title, cancellationToken)) continue;
             await SeedTestAsync(context, testSeed, cancellationToken);
         }
+
+        await ListeningPracticeOnlineSeeder.SeedAsync(context, cancellationToken);
     }
 
     private static async Task SeedTestAsync(

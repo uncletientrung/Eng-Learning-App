@@ -1,10 +1,6 @@
-const CRITERION_LABELS = {
-  TASK_ACHIEVEMENT: "Task Achievement",
-  TASK_RESPONSE: "Task Response",
-  COHERENCE_COHESION: "Coherence & Cohesion",
-  LEXICAL_RESOURCE: "Lexical Resource",
-  GRAMMAR: "Grammatical Range & Accuracy",
-};
+import { useId } from "react";
+import { getIeltsCriterion } from "../../../../constant/ieltsCriteria";
+import CriterionIcon from "./CriterionIcon";
 
 const SCORE_MILESTONES = [
   { score: 0, label: "0", title: "Mới bắt đầu" },
@@ -21,29 +17,31 @@ function getScoreLevel(score) {
   return "Xuất sắc";
 }
 
-function ScoreMeter({ score, compact = false }) {
+function ScoreMeter({ score, light = false }) {
   const percentage = Math.min(100, Math.max(0, (score / 9) * 100));
 
   return (
     <div
-      className={`relative ${compact ? "pt-1" : "pt-2"}`}
+      className={`relative ${light ? "" : "pt-2"}`}
       role="img"
       aria-label={`Điểm ${score} trên 9`}
     >
       <div
-        className={`relative overflow-hidden rounded-full bg-white/15 ${
-          compact ? "h-2" : "h-3"
+        className={`relative overflow-hidden rounded-full ${
+          light ? "h-3 bg-[#d5decb]" : "h-3 bg-white/20"
         }`}
       >
         <div
-          className="h-full rounded-full bg-gradient-to-r from-lime-300 via-emerald-300 to-teal-200 transition-[width] duration-700"
+          className={`h-full rounded-full bg-gradient-to-r transition-[width] duration-700 ${
+            light ? "from-[#6a8042] to-[#344b1a]" : "from-lime-300 via-emerald-300 to-teal-200"
+          }`}
           style={{ width: `${percentage}%` }}
         />
         <div className="absolute inset-0 grid grid-cols-9">
           {Array.from({ length: 8 }, (_, index) => (
             <span
               key={index}
-              className="border-r border-white/50 last:border-0"
+              className="border-r border-white/60 last:border-0"
             />
           ))}
         </div>
@@ -52,29 +50,30 @@ function ScoreMeter({ score, compact = false }) {
   );
 }
 
-function WritingScoreSummary({ result }) {
+function AssessmentScoreSummary({ result, skill }) {
+  const titleId = useId();
   const score = Number(result.overallScore);
   const markerPosition = Math.min(100, Math.max(0, (score / 9) * 100));
 
   return (
     <section
-      aria-labelledby="writing-score-title"
-      className="overflow-hidden rounded-3xl border border-[#e7e5d8] bg-white shadow-[0_18px_50px_rgba(35,48,20,0.10)]"
+      aria-labelledby={titleId}
+      className="overflow-hidden rounded-3xl border border-[#c9d4b5] bg-white shadow-[0_10px_28px_rgba(35,48,20,0.12)]"
     >
       <div className="bg-gradient-to-br from-[#1e3006] via-[#344b1a] to-[#536b32] p-6 text-white sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime-200/80">
-              Writing assessment
+              {skill} assessment
             </p>
             <h3
-              id="writing-score-title"
+              id={titleId}
               className="mt-2 text-2xl font-black tracking-tight sm:text-3xl"
             >
               Kết quả chấm bài
             </h3>
             <p className="mt-2 text-sm text-white/70">
-              Điểm IELTS Writing ước lượng
+              Điểm IELTS {skill} ước lượng
             </p>
           </div>
 
@@ -103,7 +102,7 @@ function WritingScoreSummary({ result }) {
             </div>
           </div>
 
-          <div className="relative mt-8 px-1">
+          <div className="relative mt-8">
             <div
               className="absolute -top-7 transition-[left] duration-700"
               style={{ left: `${markerPosition}%` }}
@@ -118,13 +117,6 @@ function WritingScoreSummary({ result }) {
               >
                 {score.toFixed(1)}
               </span>
-              <span
-                className="block h-2 w-0.5 bg-lime-200"
-                style={{
-                  marginLeft:
-                    score <= 0 ? "0" : score >= 9 ? "auto" : "calc(50% - 1px)",
-                }}
-              />
             </div>
             <ScoreMeter score={score} />
             <div className="relative mt-3 h-9">
@@ -135,7 +127,7 @@ function WritingScoreSummary({ result }) {
                   style={{ left: `${(milestone.score / 9) * 100}%` }}
                 >
                   <span
-                    className="block text-[11px] font-black text-white"
+                    className="block text-[13px] font-black text-white"
                     style={{
                       transform: `translateX(${
                         milestone.score === 0
@@ -149,7 +141,7 @@ function WritingScoreSummary({ result }) {
                     {milestone.label}
                   </span>
                   <span
-                    className="mt-0.5 block whitespace-nowrap text-[9px] text-white/50"
+                    className="mt-0.5 hidden whitespace-nowrap text-[11px] sm:block text-white/75"
                     style={{
                       transform: `translateX(${
                         milestone.score === 0
@@ -170,53 +162,53 @@ function WritingScoreSummary({ result }) {
       </div>
 
       <div className="p-5 sm:p-7">
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#829064]">
-              IELTS criteria
-            </p>
-            <h4 className="mt-1 text-lg font-black text-slate-800">
-              Điểm theo từng tiêu chí
-            </h4>
-          </div>
-          <span className="text-xs font-semibold text-slate-400">/ 9.0</span>
-        </div>
+        <h4 className="mb-4 text-xl font-black text-[#1e3006]">
+          Điểm theo từng tiêu chí
+        </h4>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          {result.criteria?.map((criterion, index) => (
-            <article
-              key={criterion.criterionCode}
-              className="rounded-2xl border border-slate-100 bg-[#fbfcf8] p-4 transition hover:-translate-y-0.5 hover:border-[#cbd6b6] hover:shadow-md"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-[#9aa582]">
-                    Criterion 0{index + 1}
-                  </span>
-                  <h5 className="mt-1 text-sm font-extrabold text-slate-700">
-                    {CRITERION_LABELS[criterion.criterionCode] ??
-                      criterion.criterionCode.replaceAll("_", " ")}
+        <div className="grid gap-4 xl:grid-cols-2">
+          {result.criteria?.map((criterion) => {
+            const { name, meaning } = getIeltsCriterion(criterion.criterionCode);
+            const criterionScore = Number(criterion.score);
+
+            return (
+              <article
+                key={criterion.criterionCode}
+                className="flex flex-col rounded-2xl border border-[#b5c39c] bg-[#f3f6ea] p-4"
+              >
+                <div className="mb-4 flex items-start gap-3">
+                  <CriterionIcon
+                    code={criterion.criterionCode}
+                    className="bg-[#344b1a] text-lime-200"
+                  />
+                  <h5 className="min-w-0 flex-1 text-base font-black leading-snug text-slate-900">
+                    {name}
+                    {meaning && (
+                      <span className="mt-0.5 block text-sm font-semibold text-slate-600">
+                        ({meaning})
+                      </span>
+                    )}
                   </h5>
+                  <span className="text-3xl font-black leading-none text-[#344b1a]">
+                    {criterionScore.toFixed(1)}
+                  </span>
                 </div>
-                <span className="rounded-xl bg-[#eaf0df] px-3 py-1.5 text-lg font-black leading-none text-[#405622]">
-                  {Number(criterion.score).toFixed(1)}
-                </span>
-              </div>
 
-              <div className="mt-4">
-                <ScoreMeter score={Number(criterion.score)} compact />
-                <div className="mt-2 flex justify-between text-[10px] font-semibold text-slate-400">
-                  <span>0</span>
-                  <span>{getScoreLevel(Number(criterion.score))}</span>
-                  <span>9</span>
+                <div className="mt-auto">
+                  <ScoreMeter score={criterionScore} light />
+                  <div className="mt-2 flex justify-between text-[13px] font-bold text-slate-600">
+                    <span>0</span>
+                    <span className="text-[#344b1a]">{getScoreLevel(criterionScore)}</span>
+                    <span>9</span>
+                  </div>
                 </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>
   );
 }
 
-export default WritingScoreSummary;
+export default AssessmentScoreSummary;

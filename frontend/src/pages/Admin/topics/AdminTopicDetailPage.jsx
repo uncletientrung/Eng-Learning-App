@@ -1,4 +1,5 @@
 import Toast from "../../../components/ui/Toast";
+import useAdminConfirm from "../../../components/admin/useAdminConfirm";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
@@ -10,6 +11,7 @@ import TopicStatusBadge from "./TopicStatusBadge";
 import { getUsageParts, getUsageTotal, moduleLabel, topicButtonClass } from "./adminTopicUtils";
 
 export default function AdminTopicDetailPage() {
+  const ask = useAdminConfirm();
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -58,7 +60,11 @@ export default function AdminTopicDetailPage() {
   }
 
   async function removeTopic() {
-    if (!window.confirm(`Xóa topic "${topic.name}"? Thao tác này không thể hoàn tác.`)) return;
+    if (!await ask({
+      title: "Xóa topic?",
+      message: <>Bạn có chắc muốn xóa <strong>{topic.name}</strong> (#{topic.id})?</>,
+      note: "Topic sẽ không còn hiển thị với quản trị viên và học viên. Thao tác này không thể hoàn tác.",
+    })) return;
     setBusy(true);
     setError("");
     setNotice("");

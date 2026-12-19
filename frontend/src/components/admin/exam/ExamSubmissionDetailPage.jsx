@@ -1,4 +1,5 @@
 import Toast from "../../ui/Toast";
+import useAdminConfirm from "../useAdminConfirm";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, RefreshCw, Trash2 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -56,6 +57,7 @@ function ResultBadge({ answer, userAnswer }) {
 }
 
 export default function ExamSubmissionDetailPage({ module }) {
+  const ask = useAdminConfirm();
   const exam = examModules[module];
   const { id } = useParams();
   const navigate = useNavigate();
@@ -84,8 +86,11 @@ export default function ExamSubmissionDetailPage({ module }) {
   }
 
   async function deleteSubmission() {
-    if (!window.confirm(`Xóa bài nộp #${submission.id}? Thao tác này sẽ xóa cả câu trả lời và không thể hoàn tác.`))
-      return;
+    if (!await ask({
+      title: `Xóa bài nộp ${exam.name}?`,
+      message: <>Bạn có chắc muốn xóa bài nộp <strong>#{submission.id}</strong> của <strong>{getLearnerName(submission)}</strong>?</>,
+      note: "Thao tác này sẽ xóa cả câu trả lời và không thể hoàn tác.",
+    })) return;
 
     setDeleting(true);
     setError("");

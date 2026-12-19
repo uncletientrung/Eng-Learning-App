@@ -409,8 +409,10 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
             It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact]
-    public async Task SaveAnswerAsync_RejectsRecordingShorterThanTwoSeconds()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(306)]
+    public async Task SaveAnswerAsync_RejectsRecordingOutsideAllowedDuration(int durationSeconds)
     {
         _attempt.Status = "IN_PROGRESS";
         _repository
@@ -427,7 +429,7 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
-        await using var audio = new MemoryStream(CreatePcmWav(1, 0.1));
+        await using var audio = new MemoryStream(CreatePcmWav(durationSeconds, 0.1));
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
             _service.SaveAnswerAsync(
@@ -444,8 +446,10 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
             It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact]
-    public async Task SaveAnswerAsync_PersistsValidAudioAndTranscript()
+    [Theory]
+    [InlineData(3)]
+    [InlineData(300)]
+    public async Task SaveAnswerAsync_PersistsValidAudioAndTranscript(int durationSeconds)
     {
         _attempt.Status = "IN_PROGRESS";
         _repository
@@ -467,7 +471,7 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        await using var audio = new MemoryStream(CreatePcmWav(3, 0.1));
+        await using var audio = new MemoryStream(CreatePcmWav(durationSeconds, 0.1));
 
         await _service.SaveAnswerAsync(
             3,

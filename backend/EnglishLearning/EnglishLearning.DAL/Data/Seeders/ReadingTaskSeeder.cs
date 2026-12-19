@@ -30,8 +30,14 @@ public static class ReadingTaskSeeder
         for (var testIndex = 0; testIndex < seeds.Count; testIndex++)
         {
             var seed = seeds[testIndex];
+            // Tính cả đề và passage đã xóa, để mục admin đã xóa không bị tạo lại khi khởi động.
             var test = await context.ReadingTests
-                .SingleOrDefaultAsync(existing => existing.Title == seed.Title, cancellationToken);
+                .IgnoreQueryFilters()
+                .Where(existing => existing.Title == seed.Title)
+                .OrderBy(existing => existing.DeletedAt != null)
+                .ThenBy(existing => existing.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (test?.DeletedAt is not null) continue;
             if (test is null)
             {
                 test = new ReadingTest
@@ -44,11 +50,19 @@ public static class ReadingTaskSeeder
                 context.ReadingTests.Add(test);
                 await context.SaveChangesAsync(cancellationToken);
             }
+            else if (string.IsNullOrEmpty(test.ImageUrl) && !string.IsNullOrEmpty(seed.ImageUrl))
+            {
+                test.ImageUrl = seed.ImageUrl;
+                // Giữ nguyên created_at (cột tự đổi khi UPDATE) để không xáo thứ tự đề.
+                context.Entry(test).Property(item => item.CreatedAt).IsModified = true;
+            }
 
             var existingPassages = (await context.ReadingExercises
+                    .IgnoreQueryFilters()
                     .Where(exercise => exercise.ReadingTestId == test.Id)
                     .ToListAsync(cancellationToken))
-                .ToDictionary(exercise => exercise.Title, StringComparer.OrdinalIgnoreCase);
+                .GroupBy(exercise => exercise.Title, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
 
             for (var exerciseIndex = 0; exerciseIndex < seed.Exercises.Count; exerciseIndex++)
             {
@@ -69,7 +83,7 @@ public static class ReadingTaskSeeder
                     TopicId = topicId,
                     Title = exerciseSeed.Title,
                     Content = exerciseSeed.Content,
-                    ImageUrl = string.Empty,
+                    ImageUrl = seed.ImageUrl ?? string.Empty,
                     Passage = exerciseSeed.Passage,
                     CreatedAt = now.AddMinutes(-testIndex).AddSeconds(-exerciseIndex),
                     ReadingQuestions = exerciseSeed.Questions.Select(question => new ReadingQuestion

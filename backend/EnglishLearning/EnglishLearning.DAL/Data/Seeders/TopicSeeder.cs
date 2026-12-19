@@ -92,7 +92,8 @@ public static class TopicSeeder
     public static async Task<IReadOnlyDictionary<int, int>> SeedAsync(
         AppDbContext context,
         CancellationToken cancellationToken = default,
-        bool includeVocabulary = true)
+        bool includeVocabulary = true,
+        bool includeIdioms = true)
     {
         var existingTopics = await context.Topics
             .IgnoreQueryFilters()
@@ -110,6 +111,7 @@ public static class TopicSeeder
         foreach (var seed in Topics)
         {
             if (seed.ModuleType == "VOCABULARY" && !includeVocabulary) continue;
+            if (seed.ModuleType == "IDIOM" && !includeIdioms) continue;
             var key = (Normalize(seed.ModuleType), Normalize(seed.Name));
             if (!known.TryGetValue(key, out var topic))
             {

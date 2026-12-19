@@ -1,6 +1,6 @@
 import Toast from "../../../components/ui/Toast";
 import { useCallback, useEffect, useState } from "react";
-import { BookOpen, ChevronDown, Eye, EyeOff, FileText, Pencil, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
+import { BookOpen, ChevronDown, Eye, EyeOff, FileText, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 import GrammarDeleteDialog from "./GrammarDeleteDialog";
@@ -153,7 +153,6 @@ export default function AdminGrammarPage() {
       <div><AdminPageTitle title="Quản lý Grammar" /></div>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="admin-list-create" onClick={() => startCategoryCreate(null)}><Plus size={20}/>Thêm nhóm</button>
-        <button type="button" className={button} onClick={load}><RefreshCw size={15} />Tải lại</button>
       </div>
     </header>
     {error && <div className="mb-4 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] p-3 text-base text-[#a63240]" role="alert"><Toast message={error} type="error" />{error}</div>}

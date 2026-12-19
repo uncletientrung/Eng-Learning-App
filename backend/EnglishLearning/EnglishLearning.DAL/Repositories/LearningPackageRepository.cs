@@ -34,8 +34,7 @@ public sealed class LearningPackageRepository(AppDbContext context) : ILearningP
     public Task<List<LearningPackage>> GetAllPackagesAsync(CancellationToken cancellationToken) =>
         context.LearningPackages
             .AsNoTracking()
-            .OrderBy(package => package.DisplayOrder)
-            .ThenBy(package => package.Id)
+            .OrderByDescending(package => package.Id)
             .ToListAsync(cancellationToken);
 
     public Task<LearningPackage?> GetPackageForUpdateAsync(int id, CancellationToken cancellationToken) =>

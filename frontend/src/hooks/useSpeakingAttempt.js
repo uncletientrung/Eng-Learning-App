@@ -9,6 +9,9 @@ import {
   submitSpeakingAttempt,
 } from '../services/speakingAPI'
 
+// WAV PCM 16 kHz, mono, 16-bit: 44 byte header, 32000 byte mỗi giây.
+const getWavDuration = (audio) => Math.max(0, (audio.size - 44) / 32000)
+
 export default function useSpeakingAttempt(
   exerciseId,
   initialAttemptId = null,
@@ -101,7 +104,12 @@ export default function useSpeakingAttempt(
         }
         const answers = current.answers ?? []
         const existing = answers.find((answer) => answer.questionId === questionId)
-        const savedAnswer = { ...existing, questionId, transcript: transcript.trim() }
+        const savedAnswer = {
+          ...existing,
+          questionId,
+          transcript: transcript.trim(),
+          durationSeconds: getWavDuration(audio),
+        }
         return {
           ...current,
           attemptId,

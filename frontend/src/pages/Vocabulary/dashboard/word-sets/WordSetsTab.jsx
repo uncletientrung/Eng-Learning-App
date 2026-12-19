@@ -1,11 +1,10 @@
 import Toast from "../../../../components/ui/Toast";
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
 import DashboardTopicCards from "./DashboardTopicCards";
-import { getIdiomTopics, getIdiomsByTopic, getVocabularySets } from "../../../../services/vocabularyApi";
+import { getIdiomTopics, getVocabularySets } from "../../../../services/vocabularyApi";
 export default function WordSetsTab() {
-    const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const [search, setSearch] = useState("");
 
@@ -14,8 +13,8 @@ export default function WordSetsTab() {
     const [topics, setTopics] = useState(null);
     const [idiomTopics, setIdiomTopics] = useState(null);
     const [error, setError] = useState("");
+    const [idiomError, setIdiomError] = useState("");
     const [attempt, setAttempt] = useState(0);
-    const [idiomLoadingId, setIdiomLoadingId] = useState(null);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -28,13 +27,14 @@ export default function WordSetsTab() {
     }, [attempt]);
 
     useEffect(() => {
-        if (activeCat !== "idioms") return;
         const controller = new AbortController();
-        getIdiomTopics(controller.signal).then(setIdiomTopics).catch((err) => {
-            if (!controller.signal.aborted) setError(err.message);
+        getIdiomTopics(controller.signal).then((data) => {
+            if (!controller.signal.aborted) { setIdiomTopics(data); setIdiomError(""); }
+        }).catch((err) => {
+            if (!controller.signal.aborted) setIdiomError(err.message);
         });
         return () => controller.abort();
-    }, [activeCat, attempt]);
+    }, [attempt]);
 
     const handleSelectTopic = () => {
         setSearchParams((prev) => {
@@ -54,23 +54,6 @@ export default function WordSetsTab() {
             next.delete("set");
             return next;
         });
-    };
-
-    const handleChooseIdiom = async (topicId, reviewDue = false) => {
-        if (idiomLoadingId !== null) return;
-        setIdiomLoadingId(topicId);
-        setError("");
-        try {
-            const idioms = await getIdiomsByTopic(topicId);
-            const topicName = idiomTopics.find((topic) => String(topic.id) === String(topicId))?.title;
-            navigate(`/vocabulary/dashboard?tab=flashcard&idiomTopic=${encodeURIComponent(topicId)}${reviewDue ? "&review=due" : ""}`, {
-                state: { idiomTopicId: String(topicId), topicName, idioms },
-            });
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setIdiomLoadingId(null);
-        }
     };
 
     return (
@@ -94,7 +77,7 @@ export default function WordSetsTab() {
                         aria-selected={activeTab === "botu" && activeCat === "idioms"}
                         onClick={handleSelectIdioms}
                     >
-                        Thành ngữ <span>300</span>
+                        Thành ngữ {idiomTopics && <span>{idiomTopics.length} chủ đề</span>}
                     </button>
                 </div>
 
@@ -102,17 +85,15 @@ export default function WordSetsTab() {
                     <Search size={18} />
                     <input
                         type="search"
-                        aria-label="Tìm bộ từ"
-                        placeholder="Tìm bộ từ..."
+                        aria-label={activeCat === "idioms" ? "Tìm chủ đề thành ngữ" : "Tìm bộ từ"}
+                        placeholder={activeCat === "idioms" ? "Tìm chủ đề..." : "Tìm bộ từ..."}
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
                     />
                 </label>
             </div>
 
-            {activeCat === "idioms" ? error ? <div role="alert" className="py-8 text-center"><Toast message={error} type="error" /><p>{error}</p><button type="button" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Thử lại</button></div> : idiomTopics === null ? <p role="status" className="py-8 text-center">Đang tải thành ngữ...</p> : <>
-                <DashboardTopicCards search={search} activeTab={activeTab} activeCat={activeCat} idiomTopics={idiomTopics} onChooseIdiom={handleChooseIdiom} />
-            </>
+            {activeCat === "idioms" ? idiomError ? <div role="alert" className="py-8 text-center"><Toast message={idiomError} type="error" /><p>{idiomError}</p><button type="button" onClick={() => { setIdiomError(""); setAttempt((value) => value + 1); }}>Thử lại</button></div> : idiomTopics === null ? <p role="status" className="py-8 text-center">Đang tải thành ngữ...</p> : <>{idiomTopics.length === 0 && <p className="py-4 text-center text-d-mute">Chưa có chủ đề thành ngữ.</p>}<DashboardTopicCards search={search} idiomTopics={idiomTopics} /></>
                 : error ? <div role="alert" className="py-8 text-center"><Toast message={error} type="error" /><p>{error}</p><button type="button" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Thử lại</button></div>
                     : topics === null ? <p role="status" className="py-8 text-center">Đang tải bộ từ...</p>
                         : <>{topics.length === 0 && <p className="py-4 text-center text-d-mute">Chưa có bộ từ hệ thống.</p>}<DashboardTopicCards search={search} topics={topics} /></>}

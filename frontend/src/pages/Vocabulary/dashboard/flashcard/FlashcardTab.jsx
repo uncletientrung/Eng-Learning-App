@@ -2,13 +2,12 @@ import Toast from "../../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import useVocabularySet from "../word-sets/useVocabularySet";
 import { Link } from "react-router-dom";
-import { useDueFolders, dueFolderLink } from "./useDueFolders";
+import { useDueFolders, useDueIdiomTopics, dueFolderLink, dueIdiomTopicLink } from "./useDueFolders";
 import { loadProgress } from "./flashcardProgress";
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, LibraryBig, Lightbulb, RefreshCw, Sparkles } from "lucide-react";
 import VocabularySun from "../../../../components/sections/vocabulary/VocabularySun";
 import { CloudMascot, SunMascot } from "../overview/DashboardMascots";
 import { getFolderArtwork } from "../notebook/folderColors";
-import { useIdiomProgress, isIdiomReviewDue } from "./idiomProgress";
 import { getIdiomTopics } from "../../../../services/vocabularyApi";
 import "./FlashcardTab.css";
 
@@ -48,7 +47,7 @@ function IdiomReviewDeck({ topic }) {
   const { background, image: fallbackImage } = getFolderArtwork(topic);
   const image = topic.imageURL || fallbackImage;
   const fade = background.replace('rgb(', 'rgba(').replace(')', ', .2)');
-  return <Link to={`/vocabulary/dashboard?tab=flashcard&idiomTopic=${encodeURIComponent(topic.id)}&review=due`}
+  return <Link to={dueIdiomTopicLink(topic.id)}
     className="vd-review-deck" style={{ '--review-bg': background }} aria-label={`Ôn thành ngữ trong ${topic.name}`}>
     {image && <><img className="vd-review-deck-image" src={image} alt="" aria-hidden="true" loading="lazy" /><span className="vd-review-deck-overlay" aria-hidden="true" style={{ background: `linear-gradient(${background} 0%, ${background} 36%, ${fade} 72%)` }} /></>}
     <h3>{topic.name}</h3>
@@ -62,7 +61,7 @@ function IdiomReviewDeck({ topic }) {
 
 export default function FlashcardTab({ onChooseSet }) {
   const { folders: dueFolders, loading, error } = useDueFolders();
-  const { progress: idiomProgress } = useIdiomProgress();
+  const { topics: dueIdioms, loading: idiomsLoading } = useDueIdiomTopics();
   const [idiomTopicsById, setIdiomTopicsById] = useState({});
   useEffect(() => {
     const controller = new AbortController();
@@ -71,34 +70,31 @@ export default function FlashcardTab({ onChooseSet }) {
     }).catch(() => {});
     return () => controller.abort();
   }, []);
-  const idiomDueFolders = Object.values(idiomProgress).reduce((folders, entry) => {
-    if (!isIdiomReviewDue(entry)) return folders;
-    const topicId = entry.idiom.topicId;
-    if (!folders.has(topicId)) folders.set(topicId, { id: topicId, name: entry.topicName, idioms: [] });
-    folders.get(topicId).idioms.push(entry.idiom);
-    return folders;
-  }, new Map());
-  const idiomDueTopics = [...idiomDueFolders.values()].map((topic) => ({
+  const idiomDueTopics = dueIdioms.map((topic) => ({
     ...topic,
     imageURL: idiomTopicsById[String(topic.id)]?.imageURL,
   }));
   const totalDueIdioms = idiomDueTopics.reduce((total, topic) => total + topic.idioms.length, 0);
   const totalDue = dueFolders.reduce((total, folder) => total + folder.dueWords.length, 0);
-  if (loading && !dueFolders.length) return <p role="status">Đang tải lịch ôn tập...</p>;
-  if (error && !dueFolders.length) return <section role="alert"><Toast message={error} type="error" /><p>{error}</p><button type="button" onClick={() => loadProgress(true)}>Thử lại</button></section>;
+  const hasDue = dueFolders.length > 0 || totalDueIdioms > 0;
+  const total = totalDue + totalDueIdioms;
+  const first = dueFolders.length ? { name: dueFolders[0].name, link: dueFolderLink(dueFolders[0].id) }
+    : totalDueIdioms ? { name: idiomDueTopics[0].name, link: dueIdiomTopicLink(idiomDueTopics[0].id) } : null;
+  if ((loading || idiomsLoading) && !hasDue) return <p role="status">Đang tải lịch ôn tập...</p>;
+  if (error && !hasDue) return <section role="alert"><Toast message={error} type="error" /><p>{error}</p><button type="button" onClick={() => loadProgress(true)}>Thử lại</button></section>;
   return (
-    <div className={`vd-flashcard-layout${dueFolders.length || totalDueIdioms ? " has-due" : ""}`}>
-      {dueFolders.length > 0 && <section className="vd-review-page td-pop" aria-labelledby="vd-review-title">
+    <div className={`vd-flashcard-layout${hasDue ? " has-due" : ""}`}>
+      {hasDue && <section className="vd-review-page td-pop" aria-labelledby="vd-review-title">
         <div className="vd-review-hero">
           <span className="vd-review-ring td-float" aria-hidden="true" />
           <span className="vd-review-dot td-float" aria-hidden="true" />
           <div className="vd-review-hero-copy">
             <span className="vd-review-pill"><span aria-hidden="true"><RefreshCw size={14} strokeWidth={2.4} /></span>Mỗi ngày một chút</span>
             <h1 id="vd-review-title">Nhắc lại một chút.<br />Nhớ lâu hơn.</h1>
-            <p className="vd-review-due">Có <strong>{totalDue} từ đến hạn</strong> trong {dueFolders.length} bộ từ đang chờ bạn ôn lại.</p>
+            <p className="vd-review-due">Có <strong>{[totalDue > 0 && `${totalDue} từ`, totalDueIdioms > 0 && `${totalDueIdioms} thành ngữ`].filter(Boolean).join(" và ")} đến hạn</strong> đang chờ bạn ôn lại.</p>
             <div className="vd-review-actions">
-              <Link className="vd-review-start" to={dueFolderLink(dueFolders[0].id)}>Bắt đầu ôn tập<ArrowRight size={19} aria-hidden="true" /></Link>
-              <span className="vd-review-first-set" title={dueFolders[0].name}>Bắt đầu với “{dueFolders[0].name}”</span>
+              <Link className="vd-review-start" to={first.link}>Bắt đầu ôn tập<ArrowRight size={19} aria-hidden="true" /></Link>
+              <span className="vd-review-first-set" title={first.name}>Bắt đầu với “{first.name}”</span>
             </div>
           </div>
           <div className="vd-review-illustration" aria-hidden="true">
@@ -106,18 +102,18 @@ export default function FlashcardTab({ onChooseSet }) {
             <div className="vd-review-card vd-review-card-right"><ScallopBadge color="#fff"><Lightbulb size={20} strokeWidth={2.4} /></ScallopBadge></div>
             <div className="vd-review-card vd-review-card-front">
               <span className="vd-review-card-label">Đến giờ ôn rồi</span>
-              <span className="vd-review-count" data-digits={Math.min(String(totalDue).length, 4)}>
+              <span className="vd-review-count" data-digits={Math.min(String(total).length, 4)}>
                 <svg viewBox="0 0 80 80"><polygon points={badgePoints} fill="#ffc02e" stroke="#ffc02e" strokeWidth="5" strokeLinejoin="round" /><circle cx="40" cy="40" r="28" fill="#fff" /></svg>
-                <strong>{totalDue}</strong>
+                <strong>{total}</strong>
               </span>
-              <span className="vd-review-card-caption">từ cần ôn lại</span>
+              <span className="vd-review-card-caption">{totalDue ? totalDueIdioms ? "mục" : "từ" : "thành ngữ"} cần ôn lại</span>
             </div>
             <span className="vd-review-sun td-bob"><SunMascot /></span>
             <span className="vd-review-cloud td-float"><CloudMascot /></span>
           </div>
         </div>
 
-        <section className="vd-review-decks" aria-labelledby="vd-review-decks-title">
+        {dueFolders.length > 0 && <section className="vd-review-decks" aria-labelledby="vd-review-decks-title">
           <div className="vd-review-section-heading">
             <div>
               <div className="vd-review-section-title"><h2 id="vd-review-decks-title">Bộ từ cần ôn</h2><span className="vd-review-set-count">{dueFolders.length} bộ từ</span></div>
@@ -128,9 +124,8 @@ export default function FlashcardTab({ onChooseSet }) {
           <div className="vd-review-grid">
             {dueFolders.map((folder) => <ReviewDeck key={folder.id} folder={folder} />)}
           </div>
-        </section>
-      </section>}
-      {totalDueIdioms > 0 && <section className="vd-review-decks" aria-labelledby="vd-idiom-review-title">
+        </section>}
+        {totalDueIdioms > 0 && <section className="vd-review-decks" aria-labelledby="vd-idiom-review-title">
         <div className="vd-review-section-heading">
           <div>
             <div className="vd-review-section-title"><h2 id="vd-idiom-review-title">Thành ngữ cần ôn</h2><span className="vd-review-set-count">{idiomDueTopics.length} chủ đề</span></div>
@@ -139,8 +134,9 @@ export default function FlashcardTab({ onChooseSet }) {
           <Link className="vd-review-browse" to="/vocabulary/dashboard?tab=botu&cat=idioms"><LibraryBig size={18} aria-hidden="true" />Tất cả thành ngữ<ArrowUpRight size={16} aria-hidden="true" /></Link>
         </div>
         <div className="vd-review-grid">{idiomDueTopics.map((topic) => <IdiomReviewDeck key={topic.id} topic={topic} />)}</div>
+        </section>}
       </section>}
-      {dueFolders.length === 0 && <section className="td-pop vd-flashcard-empty" aria-labelledby="vd-flashcard-title">
+      {!hasDue && <section className="td-pop vd-flashcard-empty" aria-labelledby="vd-flashcard-title">
         <div className="vd-flashcard-halo" aria-hidden="true" />
         <div className="vd-flashcard-tape" aria-hidden="true" />
         <svg className="vd-flashcard-moon td-bob" viewBox="0 0 48 48" aria-hidden="true">
@@ -164,7 +160,7 @@ export default function FlashcardTab({ onChooseSet }) {
           <button type="button" onClick={onChooseSet}><ArrowLeft size={18} />Chọn bộ từ</button>
         </div>
       </section>}
-      {(totalDue > 0 || totalDueIdioms > 0) && <p className="vd-review-note"><Sparkles size={15} aria-hidden="true" />Mỗi lần nhớ lại là một lần ghi nhớ sâu hơn.</p>}
+      {hasDue && <p className="vd-review-note"><Sparkles size={15} aria-hidden="true" />Mỗi lần nhớ lại là một lần ghi nhớ sâu hơn.</p>}
     </div>
   );
 }

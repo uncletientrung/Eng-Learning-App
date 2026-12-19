@@ -1,4 +1,5 @@
 import Toast from "../../../components/ui/Toast";
+import useAdminConfirm from "../../../components/admin/useAdminConfirm";
 import { useEffect, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -27,6 +28,7 @@ function EditorToolButton({ label, onClick, children }) {
 }
 
 export default function AdminGrammarLessonPage() {
+  const ask = useAdminConfirm();
   const { id } = useParams(); const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -72,7 +74,15 @@ export default function AdminGrammarLessonPage() {
       return;
     }
     setOrderError("");
-    if (!window.confirm(isCreate ? "Tạo bài học mới với thông tin này?" : "Lưu các thay đổi cho bài học này?")) return;
+    if (!await ask({
+      title: isCreate ? "Tạo bài học?" : "Lưu thay đổi?",
+      message: isCreate
+        ? <>Bạn có chắc muốn tạo bài học <strong>{title.trim()}</strong> với thông tin này?</>
+        : <>Bạn có chắc muốn lưu các thay đổi của bài học <strong>{title.trim()}</strong>?</>,
+      danger: false,
+      icon: Save,
+      confirmLabel: isCreate ? "Tạo bài học" : "Lưu thay đổi",
+    })) return;
     setSaving(true); setError("");
     try {
       const payload = { title: title.trim(), displayOrder, isActive: active, content: editor?.getHTML() || "" };

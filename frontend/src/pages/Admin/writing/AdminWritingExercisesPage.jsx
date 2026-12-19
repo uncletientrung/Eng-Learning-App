@@ -1,4 +1,5 @@
 import Toast from "../../../components/ui/Toast";
+import useAdminConfirm from "../../../components/admin/useAdminConfirm";
 import AdminSortHeader from "../../../components/admin/AdminSortHeader";
 import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminPagination from "../../../components/admin/AdminPagination";
@@ -31,6 +32,7 @@ function StatusBadge({ status }) {
 }
 
 export default function AdminWritingExercisesPage() {
+  const ask = useAdminConfirm();
   const location = useLocation();
   const [pageData, setPageData] = useState(null);
   const [topics, setTopics] = useState([]);
@@ -92,7 +94,11 @@ export default function AdminWritingExercisesPage() {
   }
 
   async function removeExercise(exercise) {
-    if (!window.confirm(`Xóa đề "${exercise.title}"? Đề sẽ không còn hiển thị với quản trị viên và học viên, bài nộp cũ vẫn được giữ lại.`)) return;
+    if (!await ask({
+      title: "Xóa đề Writing?",
+      message: <>Bạn có chắc muốn xóa <strong>{exercise.title}</strong> (#{exercise.id})?</>,
+      note: "Đề sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.",
+    })) return;
     setBusyId(exercise.id);
     setLoading(true);
     setError("");

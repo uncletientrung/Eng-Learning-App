@@ -1,4 +1,5 @@
 import Toast from "../../../components/ui/Toast";
+import useAdminConfirm from "../../../components/admin/useAdminConfirm";
 import AdminSortHeader from "../../../components/admin/AdminSortHeader";
 import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminPagination from "../../../components/admin/AdminPagination";
@@ -14,6 +15,7 @@ import { TOPIC_MODULES, getUsageTotal, moduleLabel, topicButtonClass } from "./a
 
 
 export default function AdminTopicsPage() {
+  const ask = useAdminConfirm();
   const location = useLocation();
   const [pageData, setPageData] = useState(null);
   const [page, setPage] = useState(1);
@@ -69,7 +71,11 @@ export default function AdminTopicsPage() {
   }
 
   async function removeTopic(topic) {
-    if (!window.confirm(`Xóa topic "${topic.name}"? Thao tác này không thể hoàn tác.`)) return;
+    if (!await ask({
+      title: "Xóa topic?",
+      message: <>Bạn có chắc muốn xóa <strong>{topic.name}</strong> (#{topic.id})?</>,
+      note: "Topic sẽ không còn hiển thị với quản trị viên và học viên. Thao tác này không thể hoàn tác.",
+    })) return;
     setBusyId(topic.id);
     setLoading(true);
     setError("");

@@ -27,6 +27,8 @@ export function ToastProvider({ children }) {
 
   useLayoutEffect(() => {
     const element = viewport.current;
+    // Hộp thoại chứa thông báo vừa đóng: chờ host chuyển về trang rồi mới hiện lại.
+    if (!element.isConnected) return;
     if (toasts.length && !element.matches(":popover-open")) element.showPopover();
     else if (!toasts.length && element.matches(":popover-open")) element.hidePopover();
   }, [toasts.length, host]);

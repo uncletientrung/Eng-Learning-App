@@ -1,4 +1,5 @@
 import Toast from "../../../components/ui/Toast";
+import useAdminConfirm from "../../../components/admin/useAdminConfirm";
 import AdminSortHeader from "../../../components/admin/AdminSortHeader";
 import AdminPagination from "../../../components/admin/AdminPagination";
 import AdminRowActions from "../../../components/admin/AdminRowActions";
@@ -39,6 +40,7 @@ function StatusBadge({ status }) {
 }
 
 export default function AdminWritingSubmissionsPage() {
+  const ask = useAdminConfirm();
   const location = useLocation();
   const [notice, setNotice] = useState(location.state?.notice || "");
   const [searchParams, setSearchParams] = useSearchParams();
@@ -137,8 +139,11 @@ export default function AdminWritingSubmissionsPage() {
     setRefreshVersion((version) => version + 1);
   };
   const deleteSubmission = async (item) => {
-    if (!window.confirm(`Xóa bài nộp #${item.attemptId} của ${item.fullName}? Thao tác này sẽ xóa cả kết quả chấm và không thể hoàn tác.`))
-      return;
+    if (!await ask({
+      title: "Xóa bài nộp Writing?",
+      message: <>Bạn có chắc muốn xóa bài nộp <strong>#{item.attemptId}</strong> của <strong>{item.fullName}</strong>?</>,
+      note: "Thao tác này sẽ xóa cả kết quả chấm và không thể hoàn tác.",
+    })) return;
 
     setNotice("");
     setDeletingId(item.attemptId);

@@ -105,6 +105,8 @@ public sealed class SpeakingAnswerResultDto
     public string Question { get; set; } = "";
 
     public string Transcript { get; set; } = "";
+
+    public double DurationSeconds { get; set; }
 }
 
 public sealed class SpeakingGradingInputDto

@@ -4,7 +4,9 @@ export default function SpeakingP3Footer({
   answer,
   recording,
   recordingSeconds = 0,
-  maxRecordingSeconds = 60,
+  maxRecordingSeconds = 300,
+  partSeconds,
+  usedSeconds = 0,
   recordingLimitReached = false,
   onMicClick,
   onRestartRecording,
@@ -19,6 +21,8 @@ export default function SpeakingP3Footer({
       recording={recording}
       recordingSeconds={recordingSeconds}
       maxRecordingSeconds={maxRecordingSeconds}
+      partSeconds={partSeconds}
+      usedSeconds={usedSeconds}
       recordingLimitReached={recordingLimitReached}
       onMicClick={onMicClick}
       onRestartRecording={onRestartRecording}

@@ -54,7 +54,7 @@ public sealed class AdminSpeakingRepository : IAdminSpeakingRepository
             "id" => exercisesView.AdminOrderBy(item => item.Id, query.SortDirection),
             "title" => exercisesView.AdminOrderBy(item => item.Title, query.SortDirection),
             "questioncount" => exercisesView.AdminOrderBy(item => item.QuestionCount, query.SortDirection),
-            _ => exercisesView.OrderByDescending(item => item.CreatedAt)
+            _ => exercisesView.OrderByDescending(item => item.Id)
         };
         var items = await ordered
             .ThenByDescending(item => item.Id)

@@ -1,14 +1,15 @@
 import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useCallback, useState } from "react";
 import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
-import { Link, useLocation, useParams } from "react-router-dom";
-import { deleteAdminVocabularyWord, getAdminVocabularySet, getAdminVocabularyWords, updateAdminVocabularySetStatus, updateAdminVocabularyWordStatus } from "../../../services/adminApi";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { deleteAdminVocabularySet, deleteAdminVocabularyWord, getAdminVocabularySet, getAdminVocabularyWords, updateAdminVocabularySetStatus, updateAdminVocabularyWordStatus } from "../../../services/adminApi";
 import { partOfSpeechLabel, useAdminVocabularyData, useAdminVocabularyQuery, vocabularyReturnTo } from "./useAdminVocabulary";
-import { VocabularyDeleteDialog, VocabularyEmpty, VocabularyLoadState, VocabularyNotice, VocabularyPageHeader, VocabularyPagination, VocabularySearch, VocabularySortHeader, VocabularyStatusFilter, VocabularyVisibilityButton } from "./AdminVocabularyUi";
+import { VocabularyDeleteDialog, VocabularyEmpty, VocabularyLoadState, VocabularyNotice, VocabularyOverview, VocabularySubHeader, VocabularyPagination, VocabularySearch, VocabularySortHeader, VocabularyStatusFilter, VocabularyVisibilityButton } from "./AdminVocabularyUi";
 
 export default function AdminVocabularySetDetailPage() {
   const { id } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const listUrl = vocabularyReturnTo(location.state?.listUrl);
   const returnTo = location.pathname + location.search;
   const routeState = { listUrl, returnTo };
@@ -17,6 +18,7 @@ export default function AdminVocabularySetDetailPage() {
   const [actionError, setActionError] = useState("");
   const [pendingId, setPendingId] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [deletingSet, setDeletingSet] = useState(false);
   const loadSet = useCallback(() => getAdminVocabularySet(id), [id]);
   const { data: set, loading: loadingSet, error: setError, refreshing: refreshingSet, reload: reloadSet } = useAdminVocabularyData(loadSet, id);
   const loadWords = useCallback((signal) => getAdminVocabularyWords(id, { page, pageSize, search, partOfSpeech, isActive, sortBy, sortDirection }, signal), [id, page, pageSize, search, partOfSpeech, isActive, sortBy, sortDirection]);
@@ -45,27 +47,27 @@ export default function AdminVocabularySetDetailPage() {
     setNotice("Đã xóa từ vựng.");
     reload();
   };
-  return <section className="av-page av-set-detail">
-    <div className="av-back-row">
-      <Link className="av-button" to={listUrl}><ArrowLeft size={16} />Danh sách bộ từ</Link>
-    </div>
-    <VocabularyPageHeader
-      title={data?.set.name || "Chi tiết bộ từ vựng"}
-      highlight={!data?.set?.name}
-      titleActions={data && <>
-        <span className="admin-badge av-tag av-set-count">{data.set.wordCount} từ</span>
-        {!data.set.isActive && <span className="av-hidden-label">Đã ẩn</span>}
-        <Link className="av-button av-secondary" to={`/admin/vocabulary/${id}/edit`} state={routeState}><Pencil size={16} />Sửa bộ từ</Link>
-        <VocabularyVisibilityButton isActive={data.set.isActive} name={`bộ từ ${data.set.name}`} pending={pendingId === "set"} disabled={refreshing || pendingId !== null} onClick={() => changeStatus(data.set, true)} />
-      </>}
-      description={data?.set.description?.trim()}
-
-    >
-      {data && <Link className="av-button av-primary" to={`/admin/vocabulary/${id}/words/create`} state={routeState}><Plus size={17} />Thêm từ vựng</Link>}
-    </VocabularyPageHeader>
+  const removeSet = async () => {
+    await deleteAdminVocabularySet(id);
+    navigate(listUrl, { replace: true, state: { notice: "Đã xóa bộ từ vựng." } });
+  };
+  return <section className="av-page">
+    <VocabularySubHeader title={data?.set.name || "Chi tiết bộ từ vựng"}>
+      {!data && <Link className="admin-button" to={listUrl}><ArrowLeft size={15} /> Danh sách</Link>}
+    </VocabularySubHeader>
     <VocabularyNotice message={notice} onClose={() => setNotice("")} />
     <VocabularyNotice message={actionError} error onClose={() => setActionError("")} />
     {!data ? <div className="av-card"><VocabularyLoadState loading={loading} error={error} onRetry={reload} /></div> : <>
+      <VocabularyOverview item={data.set} label="bộ từ" disabled={refreshing || pendingId !== null} onToggleStatus={() => changeStatus(data.set, true)} />
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <h2 id="av-word-list-heading" className="admin-section-title m-0!">Danh sách từ vựng</h2>
+        <div className="flex flex-wrap items-center gap-2 [&_.admin-button]:min-h-[54px]! max-[767px]:[&_.admin-button]:min-h-[46px]!">
+          <Link className="admin-button" to={listUrl}><ArrowLeft size={15} /> Danh sách</Link>
+          <Link className="admin-button is-primary" to={`/admin/vocabulary/${id}/edit`} state={routeState}><Pencil size={15} /> Chỉnh sửa</Link>
+          <button type="button" className="admin-button is-danger" disabled={refreshing || pendingId !== null} onClick={() => setDeletingSet(true)}><Trash2 size={15} /> Xóa</button>
+          <Link className="admin-list-create" to={`/admin/vocabulary/${id}/words/create`} state={routeState}><Plus size={20} /> Thêm từ vựng</Link>
+        </div>
+      </div>
       <div className="av-table-toolbar">
           <VocabularySearch key={search} value={search} placeholder="Tìm từ vựng, nghĩa hoặc ví dụ" onSearch={(value) => update({ search: value, page: 1 })} />
           <select className="av-filter" aria-label="Lọc từ loại" value={partOfSpeech} onChange={(event) => update({ partOfSpeech: event.target.value, page: 1 })}>
@@ -75,7 +77,6 @@ export default function AdminVocabularySetDetailPage() {
           </select>
           <VocabularyStatusFilter value={isActive} onChange={(value) => update({ isActive: value, page: 1 })} />
           {(search || partOfSpeech || isActive) && <button type="button" className="av-reset" onClick={() => update({ search: "", partOfSpeech: "", isActive: "", page: 1 })}>Đặt lại bộ lọc</button>}
-          <span className="av-muted" id="av-word-list-heading">Danh sách từ vựng</span>
         </div>
     <div className="av-card">
         <VocabularyLoadState error={error} onRetry={reload} />
@@ -110,6 +111,7 @@ export default function AdminVocabularySetDetailPage() {
         <VocabularyPagination {...data.words} disabled={refreshing} onChange={(nextPage, nextSize) => update({ page: nextPage, pageSize: nextSize })} />
       </div>
     </>}
+    {deletingSet && data && <VocabularyDeleteDialog item={{ type: "bộ từ", name: data.set.name, description: `Toàn bộ ${data.set.wordCount} từ trong bộ từ cũng sẽ bị xóa. Bộ từ sẽ không còn hiển thị với quản trị viên và học viên.` }} onCancel={() => setDeletingSet(false)} onDelete={removeSet} />}
     {deleting && <VocabularyDeleteDialog item={{ type: "từ vựng", name: deleting.word, description: "Từ này sẽ không còn hiển thị với quản trị viên và học viên." }} onCancel={() => setDeleting(null)} onDelete={remove} />}
   </section>;
 }

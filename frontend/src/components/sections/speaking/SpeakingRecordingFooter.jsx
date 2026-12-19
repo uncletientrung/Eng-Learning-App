@@ -7,6 +7,8 @@ export default function SpeakingRecordingFooter({
   recording,
   recordingSeconds,
   maxRecordingSeconds,
+  partSeconds,
+  usedSeconds = 0,
   recordingLimitReached,
   onMicClick,
   onRestartRecording,
@@ -42,6 +44,11 @@ export default function SpeakingRecordingFooter({
             <span className="font-mono tabular-nums">
               {formatTime(recordingSeconds)} / {formatTime(maxRecordingSeconds)}
             </span>
+            {partSeconds > 0 && (
+              <span className="tabular-nums">
+                Cả part: {formatTime(Math.min(partSeconds, usedSeconds + recordingSeconds))} / {formatTime(partSeconds)}
+              </span>
+            )}
             <SpeakingRestartRecordingButton
               onRestart={onRestartRecording}
               disabled={!answeringEnabled || isSaving || isBusy || (!recording && !answer.trim() && recordingSeconds === 0 && !recordingLimitReached)}

@@ -1,4 +1,5 @@
 import Toast from "../../../components/ui/Toast";
+import useAdminConfirm from "../../../components/admin/useAdminConfirm";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Pencil, RefreshCw, Save, Trash2, X } from "lucide-react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -60,6 +61,7 @@ function makeDraftCriteria(submission) {
 }
 
 export default function AdminWritingSubmissionDetailPage() {
+  const ask = useAdminConfirm();
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -139,8 +141,11 @@ export default function AdminWritingSubmissionDetailPage() {
   }
 
   async function deleteSubmission() {
-    if (!window.confirm(`Xóa bài nộp #${submission.attemptId}? Thao tác này sẽ xóa cả kết quả chấm và không thể hoàn tác.`))
-      return;
+    if (!await ask({
+      title: "Xóa bài nộp Writing?",
+      message: <>Bạn có chắc muốn xóa bài nộp <strong>#{submission.attemptId}</strong>?</>,
+      note: "Thao tác này sẽ xóa cả kết quả chấm và không thể hoàn tác.",
+    })) return;
 
     setDeleting(true);
     setError("");

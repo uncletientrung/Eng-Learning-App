@@ -14,7 +14,7 @@ export default function SpeakingP2Footer({
   isPreparationStarted,
   setIsPreparationStarted,
   recordingSeconds = 0,
-  maxRecordingSeconds = 120,
+  maxRecordingSeconds = 240,
   recordingLimitReached = false,
   isSaving = false,
   isBusy = false,

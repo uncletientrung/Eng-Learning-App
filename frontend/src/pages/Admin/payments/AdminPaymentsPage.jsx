@@ -1,4 +1,5 @@
 import Toast from "../../../components/ui/Toast";
+import useAdminConfirm from "../../../components/admin/useAdminConfirm";
 import AdminSortHeader from "../../../components/admin/AdminSortHeader";
 import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminRowActions from "../../../components/admin/AdminRowActions";
@@ -47,6 +48,7 @@ function StatusBadge({ status }) {
 }
 
 export default function AdminPaymentsPage() {
+  const ask = useAdminConfirm();
   const [status, setStatus] = useState("");
   const [detail, setDetail] = useState(null);
   const [search, setSearch] = useState("");
@@ -86,17 +88,25 @@ export default function AdminPaymentsPage() {
 
   async function review(order, nextStatus) {
     const isPaid = nextStatus === "PAID";
-    const action = isPaid ? "xác nhận đã nhận tiền và kích hoạt gói" : "từ chối đơn thanh toán";
     const source = order.paymentProvider === "VNPAY" ? "trên VNPay" : "với sao kê ngân hàng";
     const paymentIdentifier = order.paymentProvider === "VNPAY" ? `#${order.id}` : order.transferContent;
-    if (!window.confirm(`Bạn đã đối soát giao dịch ${paymentIdentifier} ${source} và muốn ${action}?`)) return;
-
-    let note = "";
-    if (!isPaid) {
-      const enteredNote = window.prompt("Lý do từ chối (có thể để trống):");
-      if (enteredNote === null) return;
-      note = enteredNote.trim();
-    }
+    const answer = await ask(isPaid ? {
+      title: "Xác nhận thanh toán?",
+      message: <>Bạn có chắc đã nhận tiền cho giao dịch <strong>{paymentIdentifier}</strong> của {order.userName}?</>,
+      note: `Hãy đối soát ${source} trước khi xác nhận. Gói học sẽ được kích hoạt ngay.`,
+      danger: false,
+      icon: Check,
+      confirmLabel: "Xác nhận thanh toán",
+    } : {
+      title: "Từ chối đơn thanh toán?",
+      message: <>Bạn có chắc muốn từ chối giao dịch <strong>{paymentIdentifier}</strong> của {order.userName}?</>,
+      note: `Hãy đối soát ${source} trước khi từ chối. Gói học sẽ không được kích hoạt.`,
+      icon: X,
+      confirmLabel: "Từ chối đơn",
+      reasonLabel: "Lý do từ chối (có thể để trống)",
+    });
+    if (!answer) return;
+    const note = answer.reason;
 
     setBusyId(order.id);
     setError("");
@@ -114,7 +124,11 @@ export default function AdminPaymentsPage() {
   }
 
   async function remove(order) {
-    if (!window.confirm(`Xóa đơn ${order.transferContent} khỏi trang quản trị? Người mua vẫn giữ lịch sử và gói đã thanh toán.`)) return;
+    if (!await ask({
+      title: "Xóa đơn hàng?",
+      message: <>Bạn có chắc muốn xóa đơn <strong>{order.transferContent}</strong> (#{order.id})?</>,
+      note: "Đơn sẽ không còn hiển thị trong trang quản trị. Người mua vẫn giữ lịch sử và gói đã thanh toán.",
+    })) return;
 
     setBusyId(order.id);
     setError("");

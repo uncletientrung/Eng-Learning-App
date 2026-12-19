@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 
 
-export default function DashboardTopicCards({ search = "", topics = [], idiomTopics = [], onChooseIdiom }) {
+export default function DashboardTopicCards({ search = "", topics = [], idiomTopics = [] }) {
   const normalize = (value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0111/g, "d").toLowerCase();
   const matches = (title) => normalize(title).includes(normalize(search));
   const personalMatches = matches("Bộ từ của bản thân Thêm từ của bạn Cá nhân");
@@ -30,20 +30,16 @@ export default function DashboardTopicCards({ search = "", topics = [], idiomTop
         img: topic.imageURL || null,
     }));
     const isIdioms = activeCat === "idioms";
-    const Card = isIdioms ? "a" : Link;
     const currentItems = isIdioms ? idiomItems : standardTopics;
     const filteredItems = currentItems.filter((item) => matches(item.title));
-    const hasResults = personalMatches || currentItems.some((item) => matches(item.title));
+    const hasResults = (personalMatches && !isIdioms) || currentItems.some((item) => matches(item.title));
     return (<><div className="vd-topic-grid">
         <PersonalWordSetCard hidden={!personalMatches || activeCat === "idioms"} />
         {filteredItems.map((item, index) => (
-            <Card
+            <Link
                 key={item.id ?? item.title}
                 className="td-pop group relative isolate flex min-h-[400px] w-full flex-col overflow-hidden rounded-[26px] text-center select-none cursor-pointer transition-transform duration-200 hover:-translate-y-[5px] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-d-accent"
-                {...(isIdioms ? {
-                    href: `/vocabulary/flashcard?idiomTopic=${encodeURIComponent(item.id)}`,
-                } : { to: `/vocabulary/flashcard?folder=${encodeURIComponent(item.id)}` })}
-                onClick={isIdioms ? (event) => { event.preventDefault(); onChooseIdiom?.(item.id); } : undefined}
+                to={`/vocabulary/flashcard?${isIdioms ? "idiomTopic" : "folder"}=${encodeURIComponent(item.id)}`}
                 style={{
                     animationDelay: `${index * 40}ms`,
                     background: item.bg,
@@ -84,7 +80,7 @@ export default function DashboardTopicCards({ search = "", topics = [], idiomTop
                         </span>
                     </div>
                 </div>
-            </Card>
+            </Link>
         ))}
     </div>{!hasResults && <p className="py-12 text-center text-d-mute">{"Kh\u00f4ng t\u00ecm th\u1ea5y b\u1ed9 t\u1eeb ph\u00f9 h\u1ee3p."}</p>}</>);
 }

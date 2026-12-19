@@ -1,7 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { getAccessToken, getTokenExpiresAt, subscribeAuth } from "../../../../services/authApi";
 import { getIdiomProgress, saveIdiomProgress } from "../../../../services/vocabularyApi";
-import { reviewDate } from "./flashcardProgress";
 
 const emptyState = { progress: {}, loading: true, loaded: false, error: "" };
 let state = emptyState;
@@ -71,8 +70,4 @@ export function useIdiomProgress() {
     return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, [token]);
   return current;
-}
-
-export function isIdiomReviewDue(entry, now = new Date()) {
-  return Boolean(entry?.nextReviewAt && entry.nextReviewAt <= reviewDate(now));
 }

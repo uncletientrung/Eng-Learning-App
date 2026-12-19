@@ -43,15 +43,12 @@ public sealed class IdiomsController(AppDbContext db) : ControllerBase
     public async Task<IActionResult> GetProgress(CancellationToken ct)
     {
         var entries = await db.UserIdiomProgresses.AsNoTracking()
-            .Include(progress => progress.Idiom)
+            .Include(progress => progress.Idiom).ThenInclude(idiom => idiom.Topic)
             .Where(progress => progress.UserId == UserId && progress.Idiom.IsActive &&
-                db.Topics.Any(topic => topic.Id == progress.Idiom.TopicId && topic.IsActive && topic.ModuleType == "IDIOM"))
+                progress.Idiom.Topic.IsActive && progress.Idiom.Topic.ModuleType == "IDIOM")
             .OrderBy(progress => progress.Id)
             .ToListAsync(ct);
-        var topicNames = await db.Topics.AsNoTracking()
-            .Where(topic => topic.IsActive && topic.ModuleType == "IDIOM")
-            .ToDictionaryAsync(topic => topic.Id, topic => topic.Name, ct);
-        return Ok(entries.Select(entry => ProgressResult(entry, entry.Idiom, topicNames[entry.Idiom.TopicId])));
+        return Ok(entries.Select(entry => ProgressResult(entry, entry.Idiom, entry.Idiom.Topic.Name)));
     }
 
     [HttpPut("{idiomId:int}/progress")]
@@ -112,17 +109,16 @@ public sealed class IdiomsController(AppDbContext db) : ControllerBase
     [HttpGet("topics")]
     public async Task<IActionResult> GetTopics(CancellationToken ct)
     {
-        var topics = await (
-            from idiom in db.Idioms.AsNoTracking().Where(item => item.IsActive)
-            join topic in db.Topics.AsNoTracking().Where(t => t.IsActive) on idiom.TopicId equals topic.Id
-            group idiom by new { topic.Id, topic.Name, topic.Description, topic.ImageURL } into idiomGroup
-            select new
+        var topics = await db.Topics.AsNoTracking()
+            .Where(topic => topic.ModuleType == "IDIOM" && topic.IsActive)
+            .OrderBy(topic => topic.Id)
+            .Select(topic => new
             {
-                id = idiomGroup.Key.Id,
-                title = idiomGroup.Key.Name,
-                description = idiomGroup.Key.Description,
-                imageURL = idiomGroup.Key.ImageURL,
-                count = idiomGroup.Count()
+                id = topic.Id,
+                title = topic.Name,
+                description = topic.Description,
+                imageURL = topic.ImageURL,
+                count = db.Idioms.Count(idiom => idiom.TopicId == topic.Id && idiom.IsActive)
             }).ToListAsync(ct);
         return Ok(topics);
     }

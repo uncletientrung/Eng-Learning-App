@@ -49,11 +49,6 @@ const AdminLoginPage = () => {
     const eyePathRef = useRef(null);
 
     useEffect(() => {
-        if (!location.state?.toast) return;
-        setToast(location.state.toast);
-    }, [location.state?.toast]);
-
-    useEffect(() => {
         const mascot = mascotRef.current;
         const faceGroup = faceGroupRef.current;
         const eyePath = eyePathRef.current;

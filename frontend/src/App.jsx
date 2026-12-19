@@ -66,7 +66,10 @@ const AdminVocabularySetsPage = lazy(() => import("./pages/admin/vocabulary/Admi
 const AdminVocabularySetDetailPage = lazy(() => import("./pages/admin/vocabulary/AdminVocabularySetDetailPage"))
 const AdminVocabularySetFormPage = lazy(() => import("./pages/admin/vocabulary/AdminVocabularySetFormPage"))
 const AdminVocabularyWordFormPage = lazy(() => import("./pages/admin/vocabulary/AdminVocabularyWordFormPage"))
-const AdminIdiomsPage = lazy(() => import("./pages/admin/idioms/AdminIdiomsPage"))
+const AdminIdiomTopicsPage = lazy(() => import("./pages/admin/idioms/AdminIdiomTopicsPage"))
+const AdminIdiomTopicDetailPage = lazy(() => import("./pages/admin/idioms/AdminIdiomTopicDetailPage"))
+const AdminIdiomTopicFormPage = lazy(() => import("./pages/admin/idioms/AdminIdiomTopicFormPage"))
+const AdminIdiomFormPage = lazy(() => import("./pages/admin/idioms/AdminIdiomFormPage"))
 const AdminUsersPage = lazy(() => import("./pages/admin/users/AdminUsersPage"))
 const AdminUserDetailPage = lazy(() => import("./pages/admin/users/AdminUserDetailPage"))
 const AdminUserFormPage = lazy(() => import("./pages/admin/users/AdminUserFormPage"))
@@ -137,7 +140,12 @@ function App() {
             <Route path="vocabulary/:id/edit" element={<AdminVocabularySetFormPage />} />
             <Route path="vocabulary/:id/words/create" element={<AdminVocabularyWordFormPage />} />
             <Route path="vocabulary/:id/words/:wordId/edit" element={<AdminVocabularyWordFormPage />} />
-            <Route path="idioms" element={<AdminIdiomsPage />} />
+            <Route path="idioms" element={<AdminIdiomTopicsPage />} />
+            <Route path="idioms/create" element={<AdminIdiomTopicFormPage />} />
+            <Route path="idioms/:id" element={<AdminIdiomTopicDetailPage />} />
+            <Route path="idioms/:id/edit" element={<AdminIdiomTopicFormPage />} />
+            <Route path="idioms/:id/idioms/create" element={<AdminIdiomFormPage />} />
+            <Route path="idioms/:id/idioms/:idiomId/edit" element={<AdminIdiomFormPage />} />
             <Route path="users" element={<AdminUsersPage />} />
             <Route path="payments" element={<AdminPaymentsPage />} />
             <Route path="packages" element={<AdminPackagesPage />} />

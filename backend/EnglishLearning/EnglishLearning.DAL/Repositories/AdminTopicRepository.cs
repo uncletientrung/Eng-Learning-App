@@ -53,10 +53,10 @@ public sealed class AdminTopicRepository : IAdminTopicRepository
             "id" => topicsView.AdminOrderBy(item => item.Id, query.SortDirection),
             "name" => topicsView.AdminOrderBy(item => item.Name, query.SortDirection),
             "usage" => topicsView.AdminOrderBy(item => item.Usage.Writing + item.Usage.Speaking + item.Usage.Vocabulary + item.Usage.Idioms + item.Usage.Reading + item.Usage.Listening + item.Usage.Translation, query.SortDirection),
-            _ => topicsView.OrderBy(item => item.ModuleType)
+            _ => topicsView.OrderByDescending(item => item.Id)
         };
         var items = await ordered
-            .ThenBy(item => item.Id)
+            .ThenByDescending(item => item.Id)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
             .ToListAsync(cancellationToken);

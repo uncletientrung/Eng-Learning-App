@@ -1,5 +1,5 @@
 import Toast from "../../components/ui/Toast";
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import SpeakingHeader from '../../components/sections/speaking/speaking-part1/SpeakingP1Header'
 import SpeakingP3Content from '../../components/sections/speaking/speaking-part3/SpeakingP3Content'
@@ -9,9 +9,9 @@ import SpeakingReviewActions, { SpeakingCancelRerecordButton } from '../../compo
 import useSpeakingAttempt from '../../hooks/useSpeakingAttempt'
 import useSpeakingAnswerReview from '../../hooks/useSpeakingAnswerReview'
 import useSpeakingRecorder from '../../hooks/useSpeakingRecorder'
-import { speak } from '../../utils/speech'
+import useSpeakingVoice from '../../hooks/useSpeakingVoice'
 import { getSpeakingExerciseById } from '../../services/speakingAPI'
-import { getSpeakingResponseTime } from '../../utils/speakingTiming'
+import { getSpeakingAnswerTime } from '../../utils/speakingTiming'
 
 export default function SpeakingPart3() {
   const navigate = useNavigate()
@@ -27,8 +27,8 @@ export default function SpeakingPart3() {
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
 
-  const [isMuted, setIsMuted] = useState(false) // Nút mute
-  const [selectedVoice, setSelectedVoice] = useState('British') // Giọng được chọn
+  const { isMuted, setIsMuted, selectedVoice, setSelectedVoice, handleTextToSpeech } =
+    useSpeakingVoice()
   const [isVoiceMenuOpen, setIsVoiceMenuOpen] = useState(false) // Bật tắt menu chọn giọng
 
   const [currentAnswer, setCurrentAnswer] = useState('') // Nội dung người dùng đang nhập trong ô chat.
@@ -71,21 +71,15 @@ export default function SpeakingPart3() {
         ? speakingQuestions.length
         : firstUnansweredQuestionIndex
   const currentSpeakingQuestion = speakingQuestions[resolvedQuestionIndex]
-  const maxRecordingSeconds = getSpeakingResponseTime(
-    currentSpeakingQuestion,
-    60
+  const { partSeconds, usedSeconds, maxRecordingSeconds } = getSpeakingAnswerTime(
+    speakingQuestions,
+    speakingAttempt.attempt?.answers,
+    currentSpeakingQuestion?.id,
+    300
   )
   const allAnswersSaved =
     speakingQuestions.length > 0 &&
     conversationHistory.length === speakingQuestions.length
-
-  useEffect(() => { // khi người dùng rời khỏi trang hoặc component SpeakingPart1 bị gỡ khỏi giao diện.
-    return () => {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel()
-      }
-    }
-  }, [])
 
   useEffect(() => {
     let isCancelled = false
@@ -120,13 +114,6 @@ export default function SpeakingPart3() {
       isCancelled = true
     }
   }, [speakingExerciseId])
-
-  const handleTextToSpeech = useCallback(
-    (text) => {
-      speak(text, selectedVoice, isMuted)
-    },
-    [selectedVoice, isMuted]
-  )
 
   const handleMicrophoneToggle = async () => {
     setPracticeError('')
@@ -350,6 +337,8 @@ export default function SpeakingPart3() {
           recording={recorder.isRecording}
           recordingSeconds={recorder.recordingSeconds}
           maxRecordingSeconds={maxRecordingSeconds}
+          partSeconds={partSeconds}
+          usedSeconds={usedSeconds}
           recordingLimitReached={recorder.recordingLimitReached}
           onMicClick={handleMicrophoneToggle}
           onRestartRecording={() => {

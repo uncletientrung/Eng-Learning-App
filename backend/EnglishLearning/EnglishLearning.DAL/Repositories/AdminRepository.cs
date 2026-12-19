@@ -157,7 +157,7 @@ public sealed class AdminRepository : IAdminRepository
             "title" => exercisesView.AdminOrderBy(item => item.Title, query.SortDirection),
             "writingtype" => exercisesView.AdminOrderBy(item => item.WritingType, query.SortDirection),
             "createdat" => exercisesView.AdminOrderBy(item => item.CreatedAt, query.SortDirection),
-            _ => exercisesView.OrderByDescending(item => item.CreatedAt)
+            _ => exercisesView.OrderByDescending(item => item.Id)
         };
         var items = await ordered
             .ThenByDescending(item => item.Id)

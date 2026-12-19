@@ -53,7 +53,7 @@ export function IdiomFlashcardSession({ topicId, topicName, idioms, progress, sa
       type: "Idiom",
     })),
   };
-  return <FlashcardSession key={topicFolder.id} folder={topicFolder} progress={progress} saveProgress={saveProgress} idiomMode />;
+  return <FlashcardSession key={`${topicFolder.id}:${idioms.map((idiom) => idiom.id).join(",")}`} folder={topicFolder} progress={progress} saveProgress={saveProgress} idiomMode />;
 }
 
 function FlashcardSession({ folder, progress, saveProgress = saveWordProgress, idiomMode = false }) {
@@ -80,7 +80,8 @@ function FlashcardSession({ folder, progress, saveProgress = saveWordProgress, i
   const word = wordsById.get(ids[index]) || folder.words[0];
   const seen = reviewed.filter((id) => wordsById.has(id));
   const { remembered, due, unremembered: unseen } = groupFlashcardWords(folder.words, progress);
-  const folderLink = idiomMode ? `/vocabulary/dashboard?tab=flashcard&idiomTopic=${encodeURIComponent(folder.id.replace("idioms-", ""))}` : folder.createByUserId == null
+  const itemLabel = idiomMode ? "thành ngữ" : "từ";
+  const folderLink = idiomMode ? "/vocabulary/dashboard?tab=botu&cat=idioms" : folder.createByUserId == null
     ? "/vocabulary/dashboard?tab=botu"
     : `/vocabulary/dashboard?tab=notebook&folder=${encodeURIComponent(folder.id)}`;
   const showingWordList = Boolean(wordList);
@@ -105,11 +106,11 @@ function FlashcardSession({ folder, progress, saveProgress = saveWordProgress, i
   }, [word.word, setAudioError]);
 
   useEffect(() => {
-    if (idiomMode || completed || showingWordList || !ids.length) return;
+    if (completed || showingWordList || !ids.length) return;
     // Defer playback so StrictMode's initial cleanup cannot play the word twice.
     const timer = window.setTimeout(playAudio, 0);
     return () => { window.clearTimeout(timer); stopAudio(); };
-  }, [word.id, idiomMode, completed, showingWordList, ids.length, playAudio, stopAudio]);
+  }, [word.id, completed, showingWordList, ids.length, playAudio, stopAudio]);
 
   const speakerButton = <button type="button" className="vf-audio" aria-label={`Nghe phát âm ${word.word}`} title="Nghe phát âm" onClick={playAudio}><Volume2 size={19} aria-hidden="true" /></button>;
 
@@ -172,14 +173,14 @@ function FlashcardSession({ folder, progress, saveProgress = saveWordProgress, i
 
   return <div className="vf-study" style={{ "--fc-bg": "#ffc02e" }}>
     <header className="vf-learning-header">
-      <div><span>{idiomMode ? "IDIOM FLASHCARDS" : "VOCABULARY FLASHCARDS"}</span><h1>{folder.name}</h1><p>{idiomMode ? "Thành ngữ theo chủ đề" : `${folder.words.length} từ trong bộ từ này`}</p></div>
+      <div><span>{idiomMode ? "IDIOM FLASHCARDS" : "VOCABULARY FLASHCARDS"}</span><h1>{folder.name}</h1><p>{`${folder.words.length} ${itemLabel} trong ${idiomMode ? "chủ đề" : "bộ từ"} này`}</p></div>
       <div className="vf-learning-count"><strong>{index + 1}</strong><span>/ {ids.length}</span></div>
     </header>
     <div className="vf-top-grid">
       <section className={`vf-stage td-pop${completed ? " vf-stage-finished" : ""}`} aria-label={`Flashcard thư mục ${folder.name}`}>
         <span className="vf-halo" aria-hidden="true" /><span className="vf-dots" aria-hidden="true" /><span className="vf-ring td-float" aria-hidden="true" /><span className="vf-tape" aria-hidden="true" />{!completed && <span className="vf-moon td-bob" aria-hidden="true"><Moon size={32} fill="#f7e9a2" /></span>}
-        {completed ? <FlashcardCompletion folder={folder} folderLink={folderLink} itemLabel={idiomMode ? "thành ngữ" : "từ"} showStreak={!idiomMode} rememberedCount={sessionRemembered.length} reviewCount={sessionUnremembered.length} onReview={reviewUnremembered} remainingCount={remainingToday.length} onContinue={continueSet} /> : <>
-          <div className="vf-mobile-title"><strong>{idiomMode ? "Thành ngữ" : "Lật thẻ."}</strong><Link to={folderLink}>{folder.name}</Link><span>{index + 1}/{ids.length}</span></div>
+        {completed ? <FlashcardCompletion folder={folder} folderLink={folderLink} itemLabel={itemLabel} folderLabel={idiomMode ? "chủ đề" : "bộ từ"} rememberedCount={sessionRemembered.length} reviewCount={sessionUnremembered.length} onReview={reviewUnremembered} remainingCount={remainingToday.length} onContinue={continueSet} /> : <>
+          <div className="vf-mobile-title"><strong>Lật thẻ.</strong><Link to={folderLink}>{folder.name}</Link><span>{index + 1}/{ids.length}</span></div>
           <div className="vf-card-area" onTouchStart={(event) => { touchStart.current = event.touches[0].clientX; }} onTouchEnd={(event) => { if (touchStart.current !== null) { const distance = event.changedTouches[0].clientX - touchStart.current; if (Math.abs(distance) > 65) go(distance < 0 ? 1 : -1); } touchStart.current = null; }}>
             <span className="vf-paper vf-paper-one" aria-hidden="true" /><span className="vf-paper vf-paper-two" aria-hidden="true" />
             <div className={`vf-card ${flipped ? "is-flipped" : ""}`}>
@@ -195,10 +196,10 @@ function FlashcardSession({ folder, progress, saveProgress = saveWordProgress, i
             </div>
           </div>
           <div className="vf-review-panel">
-            <div className="vf-deck-heading"><Link to={folderLink} title="Về bộ từ đang học">{folder.name} ({ids.length}) <ArrowRight size={13} /></Link><span>Thẻ {index + 1}/{ids.length}</span></div>
-            <div className="vf-title-row"><h1>{idiomMode ? "Thành ngữ" : "Lật thẻ."}</h1>{!idiomMode && <span>Còn {ids.length - seen.length} từ nữa nè!</span>}</div>
-            <p className="vf-subtitle">{idiomMode ? "Thử dùng thành ngữ này trong một câu trước khi lật thẻ." : "Tự nhớ nghĩa rồi lật thẻ, chấm mức độ nhớ."}</p>
-            <div className="vf-progress" role="progressbar" aria-label="Tiến độ phiên học" aria-valuemin={0} aria-valuemax={ids.length} aria-valuenow={idiomMode ? index : seen.length}><span style={{ width: `${(idiomMode ? index : seen.length) / ids.length * 100}%` }} /></div>
+            <div className="vf-deck-heading"><Link to={folderLink} title={idiomMode ? "Về danh sách thành ngữ" : "Về bộ từ đang học"}>{folder.name} ({ids.length}) <ArrowRight size={13} /></Link><span>Thẻ {index + 1}/{ids.length}</span></div>
+            <div className="vf-title-row"><h1>Lật thẻ.</h1><span>Còn {ids.length - seen.length} {itemLabel} nữa nè!</span></div>
+            <p className="vf-subtitle">Tự nhớ nghĩa rồi lật thẻ, chấm mức độ nhớ.</p>
+            <div className="vf-progress" role="progressbar" aria-label="Tiến độ phiên học" aria-valuemin={0} aria-valuemax={ids.length} aria-valuenow={seen.length}><span style={{ width: `${seen.length / ids.length * 100}%` }} /></div>
             <div className="vf-counts">{[["Đã nhớ", remembered.length, "remembered"], ["Cần ôn tập", due.length, "due"], ["Chưa nhớ", unseen.length, "unremembered"]].map(([label, count, category]) => <button key={label} type="button" disabled={saving} onClick={() => setWordList(category)}>{label} <span>{count}</span></button>)}</div>
             <div className="vf-grades" aria-busy={saving}>{grades.map(({ value, label, icon: Icon, color }, gradeIndex) => <button type="button" key={label} disabled={saving} style={{ "--grade-color": color }} onClick={() => rate(value)} title={`${label} (phím ${gradeIndex + 1})`}><span style={{ background: color }}><Icon size={22} /></span><strong>{label}</strong><small>{reviewDelayLabel(value, progress[word.id])} · {gradeIndex + 1}</small></button>)}</div>
             <div className="vf-navigation"><button type="button" disabled={saving} aria-label="Thẻ trước" onClick={() => go(-1)}><ArrowLeft size={18} /></button><button type="button" disabled={saving} className="vf-flip-button" onClick={() => setFlipped(!flipped)}><RotateCcw size={17} />Lật thẻ <kbd>Space</kbd></button><button type="button" disabled={saving} aria-label="Thẻ tiếp" onClick={() => go(1)}><ArrowRight size={18} /></button></div>

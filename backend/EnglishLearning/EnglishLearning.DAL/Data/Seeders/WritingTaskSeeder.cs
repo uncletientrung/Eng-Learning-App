@@ -23,6 +23,7 @@ public static class WritingTaskSeeder
             ?? throw new InvalidOperationException("The embedded writing task seed resource is empty or invalid.");
 
         var existingTitles = (await context.WritingExercises
+                .IgnoreQueryFilters()
                 .Select(exercise => exercise.Title)
                 .ToListAsync(cancellationToken))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);

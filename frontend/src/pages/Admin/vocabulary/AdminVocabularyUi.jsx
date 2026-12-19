@@ -1,24 +1,49 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { AlertCircle, BookOpen, LoaderCircle, Search, TriangleAlert, X } from "lucide-react";
+import { useState } from "react";
+import { AlertCircle, BookOpen, LoaderCircle, Search, X } from "lucide-react";
+import AdminConfirmDialog from "../../../components/admin/AdminConfirmDialog";
 import AdminSortHeader from "../../../components/admin/AdminSortHeader";
 import AdminVisibilityIcon from "../../../components/admin/AdminVisibilityIcon";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import { getAdminImageSrc } from "../../../components/admin/adminUtils";
 import Toast from "../../../components/ui/Toast";
 import "./AdminVocabulary.css";
 
-export function VocabularyPageHeader({ title, highlight, titleActions, description, children }) {
+export function VocabularyPageHeader({ title, children }) {
   return (
     <div className="av-page-header">
-      <div>
-        <div className="av-page-heading">
-          <AdminPageTitle title={title} highlight={highlight} />
-          {titleActions}
-        </div>
-        {description && <p className="av-page-description">{description}</p>}
-      </div>
+      <div><AdminPageTitle title={title} /></div>
       {children && <div className="av-actions">{children}</div>}
     </div>
   );
+}
+
+// Đầu trang con (chi tiết, thêm, sửa), cùng bố cục với Writing.
+export function VocabularySubHeader({ title, note, children }) {
+  return <div className="mb-[22px] flex items-start justify-between gap-4 max-[760px]:mb-4 max-[760px]:flex-col max-[760px]:items-stretch">
+    <div className="min-w-0"><AdminPageTitle title={title} />{note && <p>{note}</p>}</div>
+    <div className="flex shrink-0 flex-wrap gap-2">{children}</div>
+  </div>;
+}
+
+export function VocabularyErrorBox({ message }) {
+  return message ? <div role="alert" className="mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px] py-[13px] text-[15px] text-[#a63240]"><Toast message={message} type="error" />{message}</div> : null;
+}
+
+// Thẻ tóm tắt một bộ từ hoặc chủ đề: ảnh, mô tả và trạng thái trên cùng một hàng.
+export function VocabularyOverview({ item, label, disabled, onToggleStatus }) {
+  const description = item.description?.trim();
+  return <section className="admin-detail-card flex items-center gap-6 p-5! max-[760px]:flex-col max-[760px]:items-stretch max-[760px]:gap-4" aria-label={`Thông tin ${label}`}>
+    {item.imageURL && <img className="h-[120px] w-[180px] shrink-0 rounded-2xl object-cover max-[760px]:h-[160px] max-[760px]:w-full" src={getAdminImageSrc(item.imageURL)} alt={`Hình minh họa ${item.name}`} />}
+    <div className="min-w-0 flex-1">
+      <strong className="text-[15px] font-extrabold">Mô tả</strong>
+      <p className={`mt-1! max-h-[96px] overflow-y-auto whitespace-pre-wrap break-words text-[16px] leading-normal${description ? "" : " av-muted"}`}>{description || "Chưa có mô tả."}</p>
+    </div>
+    <label className="grid w-[200px] shrink-0 gap-1.5 text-[15px] font-extrabold max-[760px]:w-full">Trạng thái hiển thị
+      <select className="admin-field" value={String(item.isActive)} disabled={disabled} onChange={onToggleStatus}>
+        <option value="true">Công khai</option><option value="false">Ẩn</option>
+      </select>
+    </label>
+  </section>;
 }
 
 export function VocabularySearch({ value, onSearch, placeholder }) {
@@ -65,29 +90,21 @@ export function VocabularyNotice({ message, error = false, onClose }) {
 }
 
 export function VocabularyDeleteDialog({ item, onCancel, onDelete }) {
-  const ref = useRef(null);
-  const headingId = useId();
-  const descriptionId = useId();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => {
-    const dialog = ref.current;
-    const previousFocus = document.activeElement;
-    dialog.showModal();
-    return () => { dialog.close(); if (previousFocus?.isConnected) previousFocus.focus(); };
-  }, []);
   const confirm = async () => {
     setPending(true);
     setError("");
     try { await onDelete(); }
     catch (failure) { setError(failure.message); setPending(false); }
   };
-  return <dialog ref={ref} className="av-delete-dialog" aria-labelledby={headingId} aria-describedby={descriptionId}
-    onCancel={(event) => { event.preventDefault(); if (!pending) onCancel(); }}>
-    <div className="av-delete-heading"><TriangleAlert size={24} /><h3 id={headingId}>Xóa {item.type}?</h3></div>
-    <p id={descriptionId}>Bạn có chắc muốn xóa <strong>{item.name}</strong>? {item.description}</p>
-    <VocabularyNotice message={error} error />
-    <div className="av-actions"><button type="button" className="av-button" autoFocus disabled={pending} onClick={onCancel}>Hủy</button>
-      <button type="button" className="av-button av-danger" disabled={pending} onClick={confirm}>{pending ? <LoaderCircle size={16} className="av-spin" /> : null} {pending ? "Đang xóa..." : "Xóa"}</button></div>
-  </dialog>;
+  return <AdminConfirmDialog
+    title={`Xóa ${item.type}?`}
+    message={<>Bạn có chắc muốn xóa <strong>{item.name}</strong>?</>}
+    note={item.description}
+    pending={pending}
+    error={error}
+    onCancel={onCancel}
+    onConfirm={confirm}
+  />;
 }

@@ -26,12 +26,16 @@ public static class DbSeeder
         var initializeVocabulary = !await context.Users.AnyAsync(cancellationToken)
             && !await context.Topics.IgnoreQueryFilters().AnyAsync(t => t.ModuleType == "VOCABULARY", cancellationToken);
 
+        // Thành ngữ cũng chỉ nạp dữ liệu mẫu lần đầu, để mục admin đã sửa hoặc đổi tên không bị tạo lại.
+        var initializeIdioms = !await context.Topics.IgnoreQueryFilters().AnyAsync(t => t.ModuleType == "IDIOM", cancellationToken);
+
         // Các seeder tính cả dữ liệu đã xóa, để mục admin đã xóa không bị tạo lại khi khởi động.
         await GrammarSeeder.SeedAsync(context, cancellationToken);
         await UserSeeder.SeedAsync(context, cancellationToken);
         await PaymentOrderSeeder.SeedAsync(context, cancellationToken);
-        var topicIds = await TopicSeeder.SeedAsync(context, cancellationToken, initializeVocabulary);
-        await IdiomSeeder.SeedAsync(context, topicIds, cancellationToken);
+        var topicIds = await TopicSeeder.SeedAsync(context, cancellationToken, initializeVocabulary, initializeIdioms);
+        if (initializeIdioms)
+            await IdiomSeeder.SeedAsync(context, topicIds, cancellationToken);
         await TranslationExerciseSeeder.SeedAsync(context, cancellationToken);
         await ListeningTestSeeder.SeedAsync(context);
         await ReadingTestSeeder.SeedAsync(context, cancellationToken);

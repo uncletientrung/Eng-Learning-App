@@ -1,6 +1,6 @@
 import Toast from "../../components/ui/Toast";
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import SpeakingHeader from '../../components/sections/speaking/speaking-part1/SpeakingP1Header'
@@ -13,11 +13,11 @@ import SpeakingReviewActions, { SpeakingCancelRerecordButton } from '../../compo
 import useSpeakingAttempt from '../../hooks/useSpeakingAttempt'
 import useSpeakingAnswerReview from '../../hooks/useSpeakingAnswerReview'
 import useSpeakingRecorder from '../../hooks/useSpeakingRecorder'
-import { speak } from '../../utils/speech'
+import useSpeakingVoice from '../../hooks/useSpeakingVoice'
 import { getSpeakingExerciseById } from '../../services/speakingAPI'
 import {
   getSpeakingPreparationTime,
-  getSpeakingResponseTime,
+  getSpeakingPartTime,
 } from '../../utils/speakingTiming'
 
 export default function SpeakingPart2() {
@@ -35,8 +35,8 @@ export default function SpeakingPart2() {
   const [errorMessage, setErrorMessage] = useState('')
 
   // Trạng thái âm thanh
-  const [isMuted, setIsMuted] = useState(false)
-  const [selectedVoice, setSelectedVoice] = useState('British')
+  const { isMuted, setIsMuted, selectedVoice, setSelectedVoice, handleTextToSpeech } =
+    useSpeakingVoice()
   const [isVoiceMenuOpen, setIsVoiceMenuOpen] = useState(false)
 
   // Trạng thái trả lời
@@ -59,22 +59,13 @@ export default function SpeakingPart2() {
   const [isPreparationStarted, setIsPreparationStarted] = useState(false)
   const part2Question = speakingExercise?.questions?.[0]
   const preparationTimeLimit = getSpeakingPreparationTime(part2Question)
-  const maxRecordingSeconds = getSpeakingResponseTime(part2Question, 120)
+  const maxRecordingSeconds = getSpeakingPartTime(speakingExercise?.questions, 240)
   const conversationHistory = (speakingAttempt.attempt?.answers ?? []).map(
     (answer) => ({
       ...answer,
       answer: answer.transcript,
     })
   )
-
-  // Dọn dẹp khi rời trang
-  useEffect(() => {
-    return () => {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel()
-      }
-    }
-  }, [])
 
   // Tải đề Speaking
   useEffect(() => {
@@ -116,14 +107,6 @@ export default function SpeakingPart2() {
       isCancelled = true
     }
   }, [speakingExerciseId])
-
-  // Đọc văn bản
-  const handleTextToSpeech = useCallback(
-    (text) => {
-      speak(text, selectedVoice, isMuted)
-    },
-    [selectedVoice, isMuted]
-  )
 
   // Bắt đầu hoặc dừng nhận diện giọng nói
   const handleMicrophoneToggle = async () => {

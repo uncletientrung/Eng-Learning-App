@@ -1,4 +1,5 @@
 import Toast from "../../../components/ui/Toast";
+import useAdminConfirm from "../../../components/admin/useAdminConfirm";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ClipboardList, Eye, Languages, Pencil, Plus, RefreshCw, RotateCcw, Search, Save, Trash2, X } from "lucide-react";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
@@ -796,9 +797,6 @@ function TranslationSubmissionsTab({ parents, filterRequest }) {
                 <RotateCcw size={14} />Xóa lọc
               </button>
             )}
-            <button type="button" className={buttonClass} onClick={() => setRefreshVersion((value) => value + 1)}>
-              <RefreshCw size={14} className={loading ? "animate-spin" : ""} />Làm mới
-            </button>
           </div>
         </div>
       </div>
@@ -878,6 +876,7 @@ function TranslationSubmissionsTab({ parents, filterRequest }) {
 }
 
 export default function AdminTranslationPage() {
+  const ask = useAdminConfirm();
   const [activeTab, setActiveTab] = useState("manage");
   const [hasOpenedSubmissions, setHasOpenedSubmissions] = useState(false);
   const [submissionFilterRequest, setSubmissionFilterRequest] = useState({ exerciseId: "", version: 0 });
@@ -1057,10 +1056,13 @@ export default function AdminTranslationPage() {
 
   const removeParent = async (parent) => {
     const childCount = parents.find((item) => item.id === parent.id)?.exercises.length ?? parent.exercises.length;
-    const confirmation = childCount > 0
-      ? `Xóa nhóm "${parent.title}" cùng toàn bộ ${childCount} bài tập con? Nhóm và các bài sẽ không còn hiển thị với quản trị viên và học viên, bài nộp cũ vẫn được giữ lại.`
-      : `Xóa nhóm "${parent.title}"?`;
-    if (!window.confirm(confirmation)) return;
+    if (!await ask({
+      title: "Xóa nhóm bài dịch?",
+      message: <>Bạn có chắc muốn xóa <strong>{parent.title}</strong> (#{parent.id})?</>,
+      note: childCount > 0
+        ? `Nhóm cùng ${childCount} bài tập con bên trong sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.`
+        : "Nhóm sẽ không còn hiển thị với quản trị viên và học viên.",
+    })) return;
     setBusyId(parent.id);
     setError("");
     try {
@@ -1075,7 +1077,11 @@ export default function AdminTranslationPage() {
   };
 
   const removeExercise = async (exercise) => {
-    if (!window.confirm(`Xóa bài "${exercise.title}"? Bài sẽ không còn hiển thị với quản trị viên và học viên, bài nộp cũ vẫn được giữ lại.`)) return;
+    if (!await ask({
+      title: "Xóa bài Translation?",
+      message: <>Bạn có chắc muốn xóa <strong>{exercise.title}</strong> (#{exercise.id})?</>,
+      note: "Bài sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.",
+    })) return;
     setBusyId(exercise.id);
     setError("");
     try {
@@ -1091,14 +1097,6 @@ export default function AdminTranslationPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <AdminPageTitle title="Quản lý Translation" />
-        </div>
-        {activeTab === "manage" && (
-          <button type="button" className={buttonClass} onClick={refresh}><RefreshCw size={14} />Làm mới</button>
-        )}
-      </div>
       <div className="admin-section-nav" role="tablist" aria-label="Quản lý Translation">
         <button
           id="translation-tab-manage"
@@ -1120,6 +1118,9 @@ export default function AdminTranslationPage() {
         >
           <ClipboardList size={16} />Bài nộp học viên
         </button>
+      </div>
+      <div className="mb-5.5">
+        <AdminPageTitle title={activeTab === "manage" ? "Quản lý Translation" : "Bài nộp Translation"} />
       </div>
       <section id="translation-panel-manage" role="tabpanel" aria-labelledby="translation-tab-manage" hidden={activeTab !== "manage"}>
           <Notice error={error} notice={notice} onRetry={refresh} onClose={() => setNotice("")} />

@@ -1,4 +1,5 @@
 import Toast from "../../ui/Toast";
+import useAdminConfirm from "../useAdminConfirm";
 import AdminSortHeader from "../AdminSortHeader";
 import AdminPagination from "../AdminPagination";
 import AdminRowActions from "../AdminRowActions";
@@ -64,6 +65,7 @@ function FilterSelects({ tests, filters, changeFilters }) {
 }
 
 export default function ExamSubmissionsPage({ module }) {
+  const ask = useAdminConfirm();
   const exam = examModules[module];
   const location = useLocation();
   const [notice, setNotice] = useState(location.state?.notice || "");
@@ -160,8 +162,11 @@ export default function ExamSubmissionsPage({ module }) {
     setRefreshVersion((version) => version + 1);
   };
   const deleteSubmission = async (item) => {
-    if (!window.confirm(`Xóa bài nộp #${item.id} của ${getLearnerName(item)}? Thao tác này sẽ xóa cả câu trả lời và không thể hoàn tác.`))
-      return;
+    if (!await ask({
+      title: `Xóa bài nộp ${exam.name}?`,
+      message: <>Bạn có chắc muốn xóa bài nộp <strong>#{item.id}</strong> của <strong>{getLearnerName(item)}</strong>?</>,
+      note: "Thao tác này sẽ xóa cả câu trả lời và không thể hoàn tác.",
+    })) return;
 
     setNotice("");
     setDeletingId(item.id);

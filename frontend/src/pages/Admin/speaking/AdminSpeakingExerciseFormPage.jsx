@@ -79,6 +79,10 @@ export default function AdminSpeakingExerciseFormPage() {
         itemIndex === index ? { ...question, [field]: value } : question),
     }));
   }
+  // Part 1 và 3 tính giờ chung cả part, nên mọi câu giữ cùng một thời gian trả lời.
+  function updateResponseTime(value) {
+    setForm((current) => ({ ...current, questions: current.questions.map((question) => ({ ...question, responseTime: value })) }));
+  }
   function moveQuestion(index, offset) {
     const target = index + offset;
     if (target < 0 || target >= form.questions.length) return;
@@ -89,7 +93,7 @@ export default function AdminSpeakingExerciseFormPage() {
     });
   }
   function addQuestion() {
-    setForm((current) => ({ ...current, questions: [...current.questions, emptyQuestion(current.questions.length + 1)] }));
+    setForm((current) => ({ ...current, questions: [...current.questions, { ...emptyQuestion(current.questions.length + 1), responseTime: current.questions[0]?.responseTime ?? "" }] }));
   }
   function removeQuestion(index) {
     setForm((current) => ({ ...current, questions: current.questions.filter((_, itemIndex) => itemIndex !== index).map((question, itemIndex) => ({ ...question, questionNumber: itemIndex + 1 })) }));
@@ -156,7 +160,7 @@ export default function AdminSpeakingExerciseFormPage() {
               <label className="grid gap-1.5 text-[15px] font-bold text-slate-700">Cue points — mỗi ý một dòng<textarea className={`${inputClass} min-h-28`} disabled={disabled} value={question.cuesText} onChange={(event) => updateQuestion(index, "cuesText", event.target.value)} /></label>
               <label className="grid gap-1.5 text-[15px] font-bold text-slate-700">Closing (không bắt buộc)<input className={inputClass} disabled={disabled} value={question.closing} onChange={(event) => updateQuestion(index, "closing", event.target.value)} /></label>
             </>}
-            <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1.5 text-[15px] font-bold text-slate-700">Thời gian chuẩn bị (giây)<input className={inputClass} type="number" min="0" disabled={disabled || form.speakingType !== "TOPIC"} value={question.preparationTime} onChange={(event) => updateQuestion(index, "preparationTime", event.target.value)} /></label><label className="grid gap-1.5 text-[15px] font-bold text-slate-700">Thời gian trả lời (giây)<input className={inputClass} type="number" min="0" disabled={disabled} value={question.responseTime} onChange={(event) => updateQuestion(index, "responseTime", event.target.value)} /></label></div>
+            <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1.5 text-[15px] font-bold text-slate-700">Thời gian chuẩn bị (giây)<input className={inputClass} type="number" min="0" disabled={disabled || form.speakingType !== "TOPIC"} value={question.preparationTime} onChange={(event) => updateQuestion(index, "preparationTime", event.target.value)} /></label><label className="grid gap-1.5 text-[15px] font-bold text-slate-700">Thời gian trả lời cả part (giây, tối đa 300)<input className={inputClass} type="number" min="0" max="300" disabled={disabled} value={question.responseTime} onChange={(event) => updateResponseTime(event.target.value)} /></label></div>
           </section>
         ))}
         <div className="flex flex-wrap justify-between gap-2">{form.speakingType !== "TOPIC" && <button type="button" disabled={disabled} className="admin-button" onClick={addQuestion}><Plus size={15} />Thêm câu hỏi</button>}<button type="submit" disabled={disabled} className="admin-button is-primary ml-auto"><Save size={15} />{saving ? "Đang lưu..." : "Lưu đề Speaking"}</button></div>

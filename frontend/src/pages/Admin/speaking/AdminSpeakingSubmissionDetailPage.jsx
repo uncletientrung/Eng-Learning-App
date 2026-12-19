@@ -1,4 +1,5 @@
 import Toast from "../../../components/ui/Toast";
+import useAdminConfirm from "../../../components/admin/useAdminConfirm";
 import { useEffect, useState } from "react";
 import {
   ArrowLeft,
@@ -129,6 +130,7 @@ function AudioAnswer({ answer }) {
 }
 
 export default function AdminSpeakingSubmissionDetailPage() {
+  const ask = useAdminConfirm();
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -223,13 +225,11 @@ export default function AdminSpeakingSubmissionDetailPage() {
   }
 
   async function deleteSubmission() {
-    if (
-      !window.confirm(
-        `Xóa bài nộp #${submission.attemptId} của ${submission.userName}? Thao tác này sẽ xóa kết quả chấm và file ghi âm, không thể hoàn tác.`,
-      )
-    ) {
-      return;
-    }
+    if (!await ask({
+      title: "Xóa bài nộp Speaking?",
+      message: <>Bạn có chắc muốn xóa bài nộp <strong>#{submission.attemptId}</strong> của <strong>{submission.userName}</strong>?</>,
+      note: "Thao tác này sẽ xóa cả kết quả chấm, file ghi âm và không thể hoàn tác.",
+    })) return;
 
     setDeleting(true);
     setError("");
@@ -243,7 +243,12 @@ export default function AdminSpeakingSubmissionDetailPage() {
   }
 
   async function retry() {
-    if (!window.confirm("Gửi lượt làm này vào hàng chờ chấm lại?")) return;
+    if (!await ask({
+      title: "Chấm lại bài nộp?",
+      message: <>Bạn có chắc muốn gửi bài nộp <strong>#{id}</strong> vào hàng chờ chấm lại?</>,
+      danger: false,
+      confirmLabel: "Chấm lại",
+    })) return;
     setBusy(true);
     setLoading(true);
     setError("");

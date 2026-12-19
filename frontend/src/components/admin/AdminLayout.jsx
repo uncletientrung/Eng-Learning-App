@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { getCurrentUser, logout } from "../../services/authApi";
+import AdminConfirmProvider from "./AdminConfirmProvider";
 import AdminSidebar from "./AdminSidebar";
 import "./AdminLayout.css";
 import "./AdminManagement.css";
@@ -59,7 +60,12 @@ function currentTitle(pathname) {
   if (pathname.startsWith("/admin/packages")) return "Quản lý gói học";
   if (pathname.startsWith("/admin/statistics")) return "Thống kê";
   if (pathname.startsWith("/admin/translation")) return "Quản lý Translation";
-  if (pathname.startsWith("/admin/idioms")) return "Quản lý Idioms";
+  if (pathname.startsWith("/admin/idioms")) {
+    if (/^\/admin\/idioms\/\d+\/idioms\//.test(pathname)) return pathname.endsWith("/edit") ? "Chỉnh sửa thành ngữ" : "Thêm thành ngữ";
+    if (pathname.endsWith("/create")) return "Thêm chủ đề thành ngữ";
+    if (pathname.endsWith("/edit")) return "Chỉnh sửa chủ đề thành ngữ";
+    return pathname === "/admin/idioms" ? "Quản lý Idioms" : "Chi tiết chủ đề thành ngữ";
+  }
   if (pathname.startsWith("/admin/topics")) {
     if (pathname.endsWith("/create")) return "Thêm topic";
     if (pathname.endsWith("/edit")) return "Chỉnh sửa topic";
@@ -194,9 +200,11 @@ export default function AdminLayout() {
         <main className="min-h-0 min-w-0 flex-1 overflow-auto px-[30px] pb-[34px] pt-[26px] max-[768px]:px-[14px] max-[768px]:pb-7 max-[768px]:pt-[19px]">
           <div className="admin-management">
             <AdminExamNav pathname={location.pathname} />
-            <Suspense fallback={<div className="grid min-h-[50vh] place-items-center text-sm font-bold text-[#737987]" role="status">Đang mở bài học…</div>}>
-              <Outlet />
-            </Suspense>
+            <AdminConfirmProvider>
+              <Suspense fallback={<div className="grid min-h-[50vh] place-items-center text-sm font-bold text-[#737987]" role="status">Đang mở bài học…</div>}>
+                <Outlet />
+              </Suspense>
+            </AdminConfirmProvider>
           </div>
         </main>
       </div>

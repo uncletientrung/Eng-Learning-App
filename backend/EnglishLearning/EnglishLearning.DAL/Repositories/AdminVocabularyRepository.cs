@@ -33,7 +33,7 @@ public sealed class AdminVocabularyRepository(AppDbContext db) : IAdminVocabular
             "isActive" => Order(sets, t => t.IsActive, descending),
             _ => Order(sets, t => t.Id, descending)
         };
-        var items = await ordered.ThenBy(t => t.Id).Skip((page - 1) * query.PageSize).Take(query.PageSize)
+        var items = await ordered.ThenByDescending(t => t.Id).Skip((page - 1) * query.PageSize).Take(query.PageSize)
             .Select(t => new AdminVocabularySetDto(t.Id, t.Name, t.Description, db.Words.Count(w => w.TopicId == t.Id), t.ImageURL, t.IsActive))
             .ToListAsync(ct);
         return new() { Items = items, Page = page, PageSize = query.PageSize, TotalCount = total };
@@ -69,7 +69,7 @@ public sealed class AdminVocabularyRepository(AppDbContext db) : IAdminVocabular
             "isActive" => Order(words, w => w.IsActive, descending),
             _ => Order(words, w => w.Id, descending)
         };
-        var items = await ordered.ThenBy(w => w.Id).Skip((page - 1) * query.PageSize).Take(query.PageSize)
+        var items = await ordered.ThenByDescending(w => w.Id).Skip((page - 1) * query.PageSize).Take(query.PageSize)
             .Select(w => new AdminVocabularyWordDto(w.Id, w.TopicId, w.WordText, w.Meaning, w.Phonetic, w.PartOfSpeech, w.Example, w.IsActive))
             .ToListAsync(ct);
         return new(new() { Items = items, Page = page, PageSize = query.PageSize, TotalCount = total }, options);

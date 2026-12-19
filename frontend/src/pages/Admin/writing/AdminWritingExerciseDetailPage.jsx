@@ -1,4 +1,5 @@
 import Toast from "../../../components/ui/Toast";
+import useAdminConfirm from "../../../components/admin/useAdminConfirm";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
@@ -11,6 +12,7 @@ const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeS
 const statusNames = { DRAFT: "Bản nháp", PUBLISHED: "Công khai", HIDDEN: "Đã ẩn" };
 
 export default function AdminWritingExerciseDetailPage() {
+  const ask = useAdminConfirm();
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -52,7 +54,11 @@ export default function AdminWritingExerciseDetailPage() {
   }
 
   async function removeExercise() {
-    if (!window.confirm(`Xóa đề "${exercise.title}"? Đề sẽ không còn hiển thị với quản trị viên và học viên, bài nộp cũ vẫn được giữ lại.`)) return;
+    if (!await ask({
+      title: "Xóa đề Writing?",
+      message: <>Bạn có chắc muốn xóa <strong>{exercise.title}</strong> (#{id})?</>,
+      note: "Đề sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.",
+    })) return;
     setError("");
     try {
       await deleteAdminWritingExercise(id);

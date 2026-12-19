@@ -26,6 +26,13 @@ export function useAdminVocabularyData(load, key, scope = key) {
   return { data, error: current?.error, loading: !current && !data, refreshing: !current && !!data, reload };
 }
 
+const sortColumns = {
+  sets: ["id", "name", "description", "wordCount"],
+  words: ["id", "word", "phonetic", "meaning", "example"],
+  idiomTopics: ["id", "name", "description", "idiomCount"],
+  idioms: ["id", "text", "phonetic", "meaningVi", "exampleEn"],
+};
+
 export function useAdminVocabularyQuery(kind = "sets") {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
@@ -36,11 +43,9 @@ export function useAdminVocabularyQuery(kind = "sets") {
   const search = (params.get("search") || "").slice(0, 255);
   const partOfSpeech = (params.get("partOfSpeech") || "").slice(0, 255);
   const isActive = ["true", "false"].includes(params.get("isActive")) ? params.get("isActive") : "";
-  const columns = kind === "words"
-    ? ["id", "word", "phonetic", "meaning", "example"]
-    : ["id", "name", "description", "wordCount"];
-  const sortBy = columns.includes(params.get("sortBy")) ? params.get("sortBy") : "";
-  const sortDirection = params.get("sortDirection") === "desc" ? "desc" : "asc";
+  const sortBy = sortColumns[kind].includes(params.get("sortBy")) ? params.get("sortBy") : "";
+  // Chưa chọn cột thì để trống, server tự xếp mới thêm lên đầu.
+  const sortDirection = !sortBy ? "" : params.get("sortDirection") === "desc" ? "desc" : "asc";
   const update = (changes) => setParams((previous) => {
     const next = new URLSearchParams(previous);
     Object.entries(changes).forEach(([name, value]) => {
@@ -57,6 +62,11 @@ export function useAdminVocabularyQuery(kind = "sets") {
   return { page, pageSize, search, partOfSpeech, isActive, sortBy, sortDirection, sort, update };
 }
 
-export function vocabularyReturnTo(value, fallback = "/admin/vocabulary") {
-  return typeof value === "string" && /^\/admin\/vocabulary(?:\/|\?|$)/.test(value) ? value : fallback;
+function returnToWithin(base, value, fallback) {
+  return typeof value === "string" && (value === base || value.startsWith(`${base}/`) || value.startsWith(`${base}?`)) ? value : fallback;
 }
+
+export const vocabularyReturnTo = (value, fallback = "/admin/vocabulary") => returnToWithin("/admin/vocabulary", value, fallback);
+export const idiomsReturnTo = (value, fallback = "/admin/idioms") => returnToWithin("/admin/idioms", value, fallback);
+
+export const vocabularyFieldClass = "grid content-start gap-[6px] font-extrabold";

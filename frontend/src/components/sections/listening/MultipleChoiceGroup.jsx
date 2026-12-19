@@ -1,5 +1,7 @@
  import {useState} from "react";
 import { getNumberLabel } from "../../../utils/questionNumbers.js";
+import { Instruction, QuestionImage, QuestionTable } from "./QuestionBlocks.jsx";
+import { toBlocks } from "../../../utils/questionBlocks.js";
 
 const MultipleChoiceGroup = ({
                                  title,
@@ -72,16 +74,25 @@ const MultipleChoiceGroup = ({
             <div className={reviewMode ? "space-y-6" : "space-y-4"}>
                 {normalizedQuestions.map((q) => {
                     const current = getAnswer(q.id);
+                    // Hướng dẫn, hình, bảng nằm phía trên; các dòng chữ còn lại là câu hỏi.
+                    const blocks = toBlocks(q.text);
+                    const stem = blocks.filter(block => block.type === "text").map(block => block.text).join("\n");
 
                     return (
                         <div key={q.id} className="space-y-2" id={`question-${q.id}`}>
+                            {blocks.map((block, i) => {
+                                if (block.type === "instruction") return <Instruction key={i}>{block.text}</Instruction>;
+                                if (block.type === "image") return <QuestionImage key={i} src={block.src} />;
+                                if (block.type === "table") return <QuestionTable key={i} rows={block.rows} />;
+                                return null;
+                            })}
                             {/* Tiêu đề câu hỏi */}
                             <p className="flex items-start gap-2 font-bold text-[#1a1a12]">
                 <span className="inline-flex items-center justify-center border-[2.5px] border-[#1a1a12] min-w-[26px] h-[26px] text-[#1a1a12] whitespace-nowrap select-none bg-white rounded-[7px] shrink-0 px-[5px] text-[13px] font-bold leading-none">
                   {q.qNumbers || q.id}
                 </span>
                                 <span>
-                                    {q.text}
+                                    {stem}
                                     {q.limit > 1 && (
                                         <span className="mt-1 block text-[0.85em] font-semibold text-[#1a1a12]/70">
                                             Chọn {q.limit} đáp án, mỗi đáp án đúng được 1 điểm.

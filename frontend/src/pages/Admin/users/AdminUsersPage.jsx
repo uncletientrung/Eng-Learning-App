@@ -1,4 +1,5 @@
 import Toast from "../../../components/ui/Toast";
+import useAdminConfirm from "../../../components/admin/useAdminConfirm";
 import AdminSortHeader, { AdminSortButton } from "../../../components/admin/AdminSortHeader";
 import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminPagination from "../../../components/admin/AdminPagination";
@@ -28,6 +29,7 @@ function formatDate(value) {
 }
 
 export default function AdminUsersPage() {
+  const ask = useAdminConfirm();
   const location = useLocation();
   const currentUserId = Number(getCurrentUser()?.id);
   const [pageData, setPageData] = useState(null);
@@ -86,7 +88,14 @@ export default function AdminUsersPage() {
   async function changeStatus(user) {
     const nextIsActive = !user.isActive;
     const action = nextIsActive ? "mở khóa" : "khóa";
-    if (!window.confirm(`Bạn có chắc muốn ${action} tài khoản "${user.name}"?`)) return;
+    if (!await ask({
+      title: nextIsActive ? "Mở khóa tài khoản?" : "Khóa tài khoản?",
+      message: <>Bạn có chắc muốn {action} tài khoản <strong>{user.name}</strong> (#{user.id})?</>,
+      note: nextIsActive ? "Người dùng sẽ đăng nhập lại được." : "Người dùng sẽ không đăng nhập được cho đến khi được mở khóa.",
+      danger: !nextIsActive,
+      icon: nextIsActive ? ShieldCheck : ShieldOff,
+      confirmLabel: nextIsActive ? "Mở khóa" : "Khóa tài khoản",
+    })) return;
 
     setBusyId(user.id);
     setError("");

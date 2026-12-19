@@ -69,9 +69,10 @@ const parseAnswer = (value) => {
 
 // Chỉ lấy dòng chứa ô trống, bỏ ký hiệu đánh dấu tiêu đề và gạch đầu dòng.
 const getNoteLine = (text, blankNumber) => {
-    const lines = String(text ?? "").split(/\r?\n/).filter(line => line.trim());
+    const lines = String(text ?? "").split(/\r?\n/).filter(line => line.trim() && !/^\s*!\[/.test(line))
+        .map(line => line.replace(/^\s*>\s*/, ""));
     const line = lines.find(item => item.includes(`[${blankNumber}]`)) ?? lines.join(" ");
-    return line.replace(/^\s*(?:#{1,6}|[-*•])\s+/, "").replace(/\*\*/g, "").replace(/\[\d+\]/g, "_____");
+    return line.replace(/^\s*\|\s*|\s*\|\s*$/g, "").replace(/\s*\|\s*/g, " – ").replace(/^\s*(?:#{1,6}|[-*•])\s+/, "").replace(/\*\*/g, "").replace(/\[\d+\]/g, "_____");
 };
 
 // Đưa câu trả lời đã lưu về dạng trang kết quả cần: mỗi số câu một mục.
@@ -106,6 +107,7 @@ export const getListeningReviewItems = (savedAnswers) => savedAnswers.flatMap(sa
     });
     return [{
         ...saved,
+        questionText: String(saved.questionText ?? "").split(/\r?\n/).filter(line => !/^\s*[>|!]/.test(line)).join(" "),
         userAnswer: JSON.stringify(picked),
         correctAnswer: options.filter(option => option.isCorrect).map(label).join("\n") || saved.correctAnswer
     }];

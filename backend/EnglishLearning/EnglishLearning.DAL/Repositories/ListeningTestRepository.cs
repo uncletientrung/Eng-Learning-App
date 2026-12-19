@@ -19,7 +19,7 @@ public class ListeningTestRepository : IListeningTestRepository
     {
         return await _context.ListeningTests
             .AsNoTracking()
-            .OrderByDescending(e => e.CreatedAt)
+            .OrderByDescending(e => e.Id)
             .Include(e => e.ListeningExercises)
             .ThenInclude(a => a.ListeningQuestions)
             // Cần số đáp án đúng để đếm câu: câu chọn 2 đáp án tính là 2 câu.

@@ -46,6 +46,9 @@ namespace EnglishLearning.DAL.Entities
         [Column("created_at", TypeName = "timestamp")]
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+        [ForeignKey(nameof(TopicId))]
+        public Topic Topic { get; set; } = null!;
+
         [Column("deleted_at")]
         public DateTime? DeletedAt { get; set; }
     }

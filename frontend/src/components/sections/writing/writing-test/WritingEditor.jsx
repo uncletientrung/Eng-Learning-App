@@ -10,7 +10,8 @@ import {
   gradeWriting,
   saveInProgressWritingAttempt,
 } from "../../../../services/writingGradingApi";
-import WritingScoreSummary from "./WritingScoreSummary";
+import AssessmentFeedbackDetails from "../../shared/assessment/AssessmentFeedbackDetails";
+import AssessmentScoreSummary from "../../shared/assessment/AssessmentScoreSummary";
 
 function WritingEditor({
   test,
@@ -147,129 +148,18 @@ function WritingEditor({
   return (
     <div className="flex flex-col sticky top-6 h-[calc(100vh-3rem)] z-10">
       {result && !showEssay ? (
-        <div className="flex-1 min-h-0 space-y-5 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex-1 min-h-0 space-y-5 overflow-y-auto rounded-2xl border border-[#c9d4b5] bg-[#e9eedd] p-4 shadow-sm sm:p-6">
           <button
             type="button"
             onClick={() => setShowEssay(true)}
-            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand hover:text-brand"
+            className="rounded-xl border border-[#b5c39c] bg-white px-4 py-2.5 text-sm font-bold text-[#344b1a] shadow-sm transition hover:border-brand hover:bg-[#f6f8f0]"
           >
             {initialAttempt ? "Xem bài viết đã nộp" : "Quay lại bài viết"}
           </button>
 
-          <WritingScoreSummary result={result} />
+          <AssessmentScoreSummary skill="Writing" result={result} />
 
-          <div className="rounded-2xl border border-slate-200 bg-[#fbfcf8] p-5">
-            <h3 className="text-lg font-bold text-slate-800">
-              Nhận xét tổng quan
-            </h3>
-            <p className="mt-2 text-sm leading-7 text-slate-700">
-              {result.overallFeedback}
-            </p>
-          </div>
-
-          <h3 className="text-lg font-bold text-slate-800">
-            Phân tích chi tiết từng tiêu chí
-          </h3>
-
-          {result.criteria?.map((criterion) => (
-            <article
-              key={criterion.criterionCode}
-              className="rounded-xl border border-slate-200 p-4 space-y-3"
-            >
-              <div className="flex justify-between items-center gap-3">
-                <h4 className="font-bold text-slate-800">
-                  {criterion.criterionCode.replaceAll("_", " ")}
-                </h4>
-
-                <span className="text-xl font-bold text-brand">
-                  {criterion.score}
-                </span>
-              </div>
-
-              <p className="text-sm text-slate-700">
-                {criterion.feedback}
-              </p>
-
-              <div>
-                <p className="font-semibold text-emerald-700">
-                  Điểm mạnh
-                </p>
-                <p className="text-sm text-slate-600">
-                  {criterion.strengths}
-                </p>
-              </div>
-
-              <div>
-                <p className="font-semibold text-rose-700">
-                  Điểm cần cải thiện
-                </p>
-                <p className="text-sm text-slate-600">
-                  {criterion.weaknesses}
-                </p>
-              </div>
-
-              <div>
-                <p className="font-semibold text-blue-700">
-                  Gợi ý
-                </p>
-                <p className="text-sm text-slate-600">
-                  {criterion.suggestions}
-                </p>
-              </div>
-
-              {criterion.issues?.length > 0 && (
-                <div className="space-y-3 pt-2">
-                  <h5 className="font-bold text-slate-800">
-                    Lỗi chi tiết ({criterion.issues.length})
-                  </h5>
-
-                  {criterion.issues.map((issue, index) => (
-                    <div
-                      key={index}
-                      className="rounded-lg bg-slate-50 p-3 text-sm space-y-2"
-                    >
-                      <p className="text-rose-700">
-                        <strong>Bản gốc:</strong>{" "}
-                        {issue.originalText}
-                      </p>
-
-                      <p className="text-emerald-700">
-                        <strong>Sửa thành:</strong>{" "}
-                        {issue.correction}
-                      </p>
-
-                      <p className="text-slate-600">
-                        <strong>Giải thích:</strong>{" "}
-                        {issue.explanation}
-                      </p>
-
-                      <p className="text-slate-500">
-                        <strong>Loại lỗi:</strong>{" "}
-                        {issue.category}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </article>
-          ))}
-
-          {result.improvedVersion && (
-            <div>
-              <h3 className="text-lg font-bold text-slate-800">
-                Bài viết tham khảo đã cải thiện
-              </h3>
-
-              <div className="mt-3 whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm leading-7 text-slate-700">
-                {result.improvedVersion}
-              </div>
-            </div>
-          )}
-
-          <p className="text-xs text-slate-500">
-            Đây là điểm đánh giá tham khảo từ AI, không phải điểm IELTS
-            chính thức.
-          </p>
+          <AssessmentFeedbackDetails result={result} />
         </div>
       ) : (
         <div className="flex flex-1 min-h-0 flex-col overflow-hidden rounded-2xl border border-[#e5e0d5] bg-[#fdfcf9] shadow-sm">

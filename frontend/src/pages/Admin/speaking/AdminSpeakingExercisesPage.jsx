@@ -1,4 +1,5 @@
 import Toast from "../../../components/ui/Toast";
+import useAdminConfirm from "../../../components/admin/useAdminConfirm";
 import AdminSortHeader from "../../../components/admin/AdminSortHeader";
 import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminPagination from "../../../components/admin/AdminPagination";
@@ -17,6 +18,7 @@ const typeNames = {
 };
 
 export default function AdminSpeakingExercisesPage() {
+  const ask = useAdminConfirm();
   const [data, setData] = useState(null);
   const [topics, setTopics] = useState([]);
   const [page, setPage] = useState(1);
@@ -75,7 +77,11 @@ export default function AdminSpeakingExercisesPage() {
   }
 
   async function removeExercise(exercise) {
-    if (!window.confirm(`Xóa đề "${exercise.title}"? Đề sẽ không còn hiển thị với quản trị viên và học viên, bài nộp cũ vẫn được giữ lại.`)) return;
+    if (!await ask({
+      title: "Xóa đề Speaking?",
+      message: <>Bạn có chắc muốn xóa <strong>{exercise.title}</strong> (#{exercise.id})?</>,
+      note: "Đề sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.",
+    })) return;
     setBusyId(exercise.id);
     setLoading(true);
     setError("");

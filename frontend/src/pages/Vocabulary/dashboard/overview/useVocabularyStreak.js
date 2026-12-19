@@ -7,13 +7,13 @@ export function isStreakDay(streak, date) {
     date <= streak.lastStudyDate && date <= streak.today);
 }
 
-export default function useVocabularyStreak(today, enabled = true) {
+export default function useVocabularyStreak(today) {
   const token = useSyncExternalStore(subscribeAuth, getAuthenticatedToken, () => null);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({ token: null, data: null, error: "" });
 
   useEffect(() => {
-    if (!token || !enabled) return;
+    if (!token) return;
     const controller = new AbortController();
     let revision = 0;
     const refresh = async () => {
@@ -35,9 +35,9 @@ export default function useVocabularyStreak(today, enabled = true) {
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, [token, today, attempt, enabled]);
+  }, [token, today, attempt]);
 
   const data = state.token === token && (!today || state.data?.today === today) ? state.data : null;
   const error = state.token === token ? state.error : "";
-  return { streak: data, error, loading: enabled && Boolean(token) && !data && !error, retry: () => setAttempt((value) => value + 1) };
+  return { streak: data, error, loading: Boolean(token) && !data && !error, retry: () => setAttempt((value) => value + 1) };
 }

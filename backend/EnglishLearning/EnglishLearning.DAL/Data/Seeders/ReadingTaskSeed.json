@@ -1,7 +1,7 @@
 [
   {
     "Title": "Cambridge 10 - Reading Test 1",
-    "ImageUrl": null,
+    "ImageUrl": "/images/reading/cam10_image.png",
     "Level": "HARD",
     "Exercises": [
       {
@@ -616,7 +616,7 @@
   },
   {
     "Title": "Cambridge 10 - Reading Test 2",
-    "ImageUrl": null,
+    "ImageUrl": "/images/reading/cam10_image.png",
     "Level": "HARD",
     "Exercises": [
       {
@@ -1535,7 +1535,7 @@
   },
   {
     "Title": "Cambridge 10 - Reading Test 3",
-    "ImageUrl": null,
+    "ImageUrl": "/images/reading/cam10_image.png",
     "Level": "HARD",
     "Exercises": [
       {
@@ -2476,7 +2476,7 @@
   },
   {
     "Title": "Cambridge 10 - Reading Test 4",
-    "ImageUrl": null,
+    "ImageUrl": "/images/reading/cam10_image.png",
     "Level": "HARD",
     "Exercises": [
       {
@@ -3420,7 +3420,7 @@
   },
   {
     "Title": "Cambridge 11 - Reading Test 1",
-    "ImageUrl": null,
+    "ImageUrl": "/images/reading/cam11_image.png",
     "Level": "HARD",
     "Exercises": [
       {
@@ -3978,7 +3978,7 @@
   },
   {
     "Title": "Cambridge 11 - Reading Test 2",
-    "ImageUrl": null,
+    "ImageUrl": "/images/reading/cam11_image.png",
     "Level": "HARD",
     "Exercises": [
       {
@@ -4753,7 +4753,7 @@
   },
   {
     "Title": "Cambridge 11 - Reading Test 3",
-    "ImageUrl": null,
+    "ImageUrl": "/images/reading/cam11_image.png",
     "Level": "HARD",
     "Exercises": [
       {
@@ -5352,7 +5352,7 @@
   },
   {
     "Title": "Cambridge 11 - Reading Test 4",
-    "ImageUrl": null,
+    "ImageUrl": "/images/reading/cam11_image.png",
     "Level": "HARD",
     "Exercises": [
       {
@@ -6173,7 +6173,7 @@
   },
   {
     "Title": "Cambridge 12 - Reading Test 1",
-    "ImageUrl": null,
+    "ImageUrl": "/images/reading/cam12_image.png",
     "Level": "HARD",
     "Exercises": [
       {
@@ -6524,7 +6524,7 @@
   },
   {
     "Title": "Cambridge 12 - Reading Test 2",
-    "ImageUrl": null,
+    "ImageUrl": "/images/reading/cam12_image.png",
     "Level": "HARD",
     "Exercises": [
       {
@@ -6953,7 +6953,7 @@
   },
   {
     "Title": "Cambridge 12 - Reading Test 3",
-    "ImageUrl": null,
+    "ImageUrl": "/images/reading/cam12_image.png",
     "Level": "HARD",
     "Exercises": [
       {
@@ -7440,7 +7440,7 @@
   },
   {
     "Title": "Cambridge 12 - Reading Test 4",
-    "ImageUrl": null,
+    "ImageUrl": "/images/reading/cam12_image.png",
     "Level": "HARD",
     "Exercises": [
       {

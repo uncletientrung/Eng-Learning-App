@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Bot } from 'lucide-react'
-import SpeakingScoreSummary from './SpeakingScoreSummary'
+import AssessmentFeedbackDetails from '../shared/assessment/AssessmentFeedbackDetails'
+import AssessmentScoreSummary from '../shared/assessment/AssessmentScoreSummary'
 
 export default function SpeakingInlineAssessment({
   attempt,
@@ -72,8 +73,9 @@ export default function SpeakingInlineAssessment({
 
   return (
     <div className="my-3 flex w-full justify-center">
-      <div className="w-full max-w-4xl rounded-2xl border-2 border-[#111] bg-[#fffdf5] p-4 text-left shadow-[3px_3px_0_rgba(0,0,0,0.12)]">
-        <SpeakingScoreSummary result={result} />
+      <div className="w-full max-w-4xl rounded-2xl border-2 border-[#111] bg-[#e9eedd] p-4 text-left space-y-5 shadow-[3px_3px_0_rgba(0,0,0,0.12)]">
+        <AssessmentScoreSummary skill="Speaking" result={result} />
+        <AssessmentFeedbackDetails result={result} originalLabel="Đã nói" correctionLabel="Gợi ý sửa" />
       </div>
     </div>
   )
