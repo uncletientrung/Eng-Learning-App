@@ -30,8 +30,9 @@ namespace EnglishLearning.DAL.Entities
         [Column("progress", TypeName = "text")]
         public string? Progress { get; set; }
 
+        // Band IELTS của cả đề. Để trống khi luyện từng phần: lúc đó chỉ tính số câu đúng.
         [Column(TypeName = "decimal(3,1)")]
-        public decimal Score { get; set; }
+        public decimal? Score { get; set; }
 
         [Column("total_questions", TypeName = "tinyint")]
         public byte TotalQuestions { get; set; }

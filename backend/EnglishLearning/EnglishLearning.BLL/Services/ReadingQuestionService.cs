@@ -124,6 +124,8 @@ public class ReadingQuestionService : iReadingQuestionService
             }
         }
 
+        ExamGrader.EnsureTestLimit(
+            await _readingQuestionRepository.CountTestQuestionsAsync(exerciseId), ExamGrader.Grade(question, null).MaxPoints);
         await _readingQuestionRepository.AddAsync(question);
         return new ReadingQuestionDTO
         {
@@ -193,6 +195,9 @@ public class ReadingQuestionService : iReadingQuestionService
             
         }
 
+        // Tham số đầu là id câu hỏi, không phải id bài đọc.
+        ExamGrader.EnsureTestLimit(
+            await _readingQuestionRepository.CountTestQuestionsAsync(0, exerciseId), ExamGrader.Grade(test, null).MaxPoints);
         var question = await _readingQuestionRepository.UpdateAsync(exerciseId, test);
         if (question == null)
         {

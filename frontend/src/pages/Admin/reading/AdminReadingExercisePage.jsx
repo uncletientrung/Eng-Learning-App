@@ -1,3 +1,4 @@
+import { countReadingQuestions } from "../../../utils/questionNumbers.js";
 import Toast from "../../../components/ui/Toast";
 import AdminSortHeader from "../../../components/admin/AdminSortHeader";
 import useAdminTableSort from "../../../components/admin/useAdminTableSort";
@@ -28,7 +29,7 @@ import { uploadTestImage } from "../../../services/testImageUpload.js";
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
 const LEVELS = ["EASY", "MEDIUM", "HARD"];
 const countQuestions = (test) =>
-    (test.readingExercises ?? []).reduce((sum, passage) => sum + (passage.readingQuestions?.length ?? 0), 0);
+    (test.readingExercises ?? []).reduce((sum, passage) => sum + countReadingQuestions(passage.readingQuestions), 0);
 
 export default function AdminReadingExercisePage() {
   const location = useLocation();

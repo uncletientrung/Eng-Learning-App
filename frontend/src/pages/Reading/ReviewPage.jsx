@@ -1,5 +1,4 @@
 import AttemptReport from '../../components/sections/shared/review/AttemptReport';
-import { calculateReadingBand } from '../../utils/readingGrader';
 
 const getAnswers = (attempt) => attempt.userReadingAnswers ?? [];
 
@@ -10,7 +9,6 @@ function ReviewPage() {
       title="Reading"
       examMinutes={60}
       getAnswers={getAnswers}
-      calculateBand={calculateReadingBand}
     />
   );
 }

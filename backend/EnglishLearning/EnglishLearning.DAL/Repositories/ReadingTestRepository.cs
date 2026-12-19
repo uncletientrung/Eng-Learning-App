@@ -21,6 +21,9 @@ public class ReadingTestRepository:IReadingTestRepository
             .ThenInclude(e => e.Topic)
             .Include(t => t.ReadingExercises)
             .ThenInclude(e => e.ReadingQuestions)
+            // Cần số đáp án đúng để đếm câu: câu chọn 2 đáp án tính là 2 câu.
+            .ThenInclude(q => q.ReadingQuestionOptions)
+            .AsSplitQuery()
             .ToListAsync(); 
     }
 

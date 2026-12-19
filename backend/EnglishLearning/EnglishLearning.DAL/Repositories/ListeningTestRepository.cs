@@ -22,8 +22,11 @@ public class ListeningTestRepository : IListeningTestRepository
             .OrderByDescending(e => e.CreatedAt)
             .Include(e => e.ListeningExercises)
             .ThenInclude(a => a.ListeningQuestions)
+            // Cần số đáp án đúng để đếm câu: câu chọn 2 đáp án tính là 2 câu.
+            .ThenInclude(q => q.ListeningQuestionOptions)
             .Include(e => e.ListeningExercises)
             .ThenInclude(e => e.Topic)
+            .AsSplitQuery()
             .ToListAsync();
     }
 

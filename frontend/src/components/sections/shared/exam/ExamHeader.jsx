@@ -6,6 +6,7 @@ import PartNavigation from './PartNavigation';
 import { Link } from "react-router-dom";
 
 import { isQuestionAnswered } from '../../../../utils/readingGrader.js';
+import { getCoveredNumbers } from '../../../../utils/questionNumbers.js';
 import { IconMaximize, IconMinimize} from '../icons.jsx';
 
 
@@ -99,9 +100,11 @@ const ExamHeader = ({
                 {/* Part Navigation */}
                 <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto py-[3px]">
                     {parts.map((part, index) => {
-                        const answeredNumbers = part.questions
-                            .filter(q => isQuestionAnswered(q, answers[q.id]))
-                            .map(q => Number(q.questionNumber));
+                        const numbered = part.questions.flatMap(question =>
+                            getCoveredNumbers(question, part.questions).map(number => ({ number, question })));
+                        const answeredNumbers = numbered
+                            .filter(({ question }) => isQuestionAnswered(question, answers[question.id]))
+                            .map(({ number }) => number);
                         const answeredCount = answeredNumbers.length;
 
                         return (
@@ -111,19 +114,19 @@ const ExamHeader = ({
                                 )}
                                 <PartNavigation
                                     partNumber={part.id}
-                                    questionCount={part.questions.length}
-                                    questionNumbers={part.questions.map(q => Number(q.questionNumber))}
+                                    questionCount={numbered.length}
+                                    questionNumbers={numbered.map(({ number }) => number)}
                                     answeredCount={answeredCount}
                                     answeredNumbers={answeredNumbers}
                                     results={reviewMode ? Object.fromEntries(
-                                        part.questions
-                                            .filter(q => reviewData[q.id])
-                                            .map(q => [q.questionNumber, reviewData[q.id].isCorrect ? "correct" : "wrong"])
+                                        numbered
+                                            .filter(({ question }) => reviewData[question.id])
+                                            .map(({ number, question }) => [number, reviewData[question.id].isCorrect ? "correct" : "wrong"])
                                     ) : undefined}
                                     isActive={currentPart === part.id}
                                     onPartClick={() => onPartChange?.(part.id)}
                                     onQuestionClick={(n) => {
-                                        const el = document.getElementById(`question-${n}`);
+                                        const el = document.getElementById(`question-${numbered.find(item => item.number === n)?.question.questionNumber}`);
                                         if (el)
                                         {
                                             el.scrollIntoView({

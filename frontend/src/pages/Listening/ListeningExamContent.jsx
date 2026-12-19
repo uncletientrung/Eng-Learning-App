@@ -21,6 +21,7 @@ import {
 } from "../../services/listeningDraftApi.js";
 import {getAccessToken} from "../../services/authApi";
 import {EXAM_SPACING, EXAM_ZOOM} from "../../utils/examTests.js";
+import {getCoveredNumbers} from "../../utils/questionNumbers.js";
 import API_URL from "../../constant/apiConfig";
 const rangeLabel = numbers => {
     if (!numbers.length) return "Questions";
@@ -118,7 +119,7 @@ const ListeningExamContent = ({ListeningTest, part, userId, attemptMode, firstPa
     const activeExercise = exercises.find(e => Number(e.part) === activePart);
     const answers = answersByExercise[activeExercise?.id] ?? {};
     const currentQuestions = questions.filter(q => String(q.exerciseId) === String(activeExercise?.id)).sort((a, b) => Number(a.questionNumber) - Number(b.questionNumber));
-    const currentNumbers = (parts.find(p => p.id === activePart)?.questions ?? []).map(slot => slot.questionNumber);
+    const currentNumbers = (parts.find(p => p.id === activePart)?.questions ?? []).flatMap((slot, _, all) => getCoveredNumbers(slot, all));
 
     // Tạm dừng khi chưa chọn tiếp tục/làm lại, hoặc đang gửi kết quả.
     const timerRunning = !reviewMode && !loading && !error && isRestored && !submitting && !submitted && !timeUp;
@@ -388,7 +389,9 @@ const ListeningExamContent = ({ListeningTest, part, userId, attemptMode, firstPa
         // Khi làm bài, tiêu đề nằm ngay trong từng nhóm câu giống Reading.
         const heading = !reviewMode && (
             <h3 className="font-['Space_Grotesk'] text-[22px] font-bold leading-tight text-[#1a1a12]">
-                {rangeLabel(questions.flatMap(getQuestionNumbers))}
+                {rangeLabel(type === "Multiple-Choice"
+                    ? questions.flatMap(question => getCoveredNumbers(question, questions))
+                    : questions.flatMap(getQuestionNumbers))}
             </h3>
         );
         const common = {heading, questions, answers, onChange: handleAnswerChange, fontSize, reviewMode, reviewData,};

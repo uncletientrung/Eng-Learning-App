@@ -1,4 +1,5 @@
-import { getQuestionNumbers } from './listeningGrader';
+import { getQuestionNumbers, isNoteQuestion } from './listeningGrader';
+import { getCoveredNumbers } from './questionNumbers';
 
 const FIELDS = {
   reading: { exercises: 'readingExercises', part: 'passage', questions: 'readingQuestions' },
@@ -22,7 +23,9 @@ export function normalizeTest(test, skill) {
           title: exercise.title,
           topicName: exercise.topicName,
           questionTypes: questions.map((question) => question.questionType),
-          questionNumbers: questions.flatMap(getQuestionNumbers).filter((number) => number > 0),
+          questionNumbers: questions
+            .flatMap((question) => isNoteQuestion(question) ? getQuestionNumbers(question) : getCoveredNumbers(question, questions))
+            .filter((number) => number > 0),
         };
       })
       .sort((a, b) => Number(a.part) - Number(b.part)),

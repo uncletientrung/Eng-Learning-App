@@ -1,4 +1,5 @@
  import {useState} from "react";
+import { getNumberLabel } from "../../../utils/questionNumbers.js";
 
 const MultipleChoiceGroup = ({
                                  title,
@@ -19,7 +20,7 @@ const MultipleChoiceGroup = ({
         id: Number(q.questionNumber ?? q.id),
         text: q.questionText ?? q.text ?? "",
         explanation: q.explanation ?? q.Explanation ?? "",
-        qNumbers: q.qNumbers,
+        qNumbers: q.qNumbers ?? (q.questionNumber ? getNumberLabel(q, questions) : undefined),
         options: (q.listeningQuestionOptions ?? q.options ?? []).map(o => ({
             label: o.optionKey ?? o.label,
             text: o.optionText ?? o.text ?? "",

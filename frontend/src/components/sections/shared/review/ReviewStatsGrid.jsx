@@ -14,10 +14,12 @@ const ReviewStatsGrid = ({ correct, band, total }) => {
     const pct = (n) => total > 0
         ? `${Math.round((n / total) * 100)}%`
         : "0%";
-    const wrong = total - correct
+    const wrong = total - correct;
+    // Luyện từng phần không có band, chỉ có số câu đúng.
+    const hasBand = band != null;
     return (
         <div className="relative z-20 -mt-24">
-            <div className="bg-[#5b6e4e]/90 backdrop-blur-md rounded-2xl p-6 grid grid-cols-4 gap-4 mb-8 shadow-xl border border-white/10">
+            <div className={`bg-[#5b6e4e]/90 backdrop-blur-md rounded-2xl p-6 grid ${hasBand ? "grid-cols-4" : "grid-cols-3"} gap-4 mb-8 shadow-xl border border-white/10`}>
 
                 <StatCell
                     icon={<span className="font-black text-lg">Σ</span>}
@@ -46,14 +48,16 @@ const ReviewStatsGrid = ({ correct, band, total }) => {
                     percentColor="text-rose-300"
                 />
 
-                <StatCell
-                    icon={<span className="text-lg">★</span>}
-                    iconBg="bg-blue-400"
-                    value={Number(band ?? 0).toFixed(1)}
-                    label="Band IELTS"
-                    percent="Điểm số"
-                    percentColor="text-blue-300"
-                />
+                {hasBand && (
+                    <StatCell
+                        icon={<span className="text-lg">★</span>}
+                        iconBg="bg-blue-400"
+                        value={Number(band).toFixed(1)}
+                        label="Band IELTS"
+                        percent="Điểm số"
+                        percentColor="text-blue-300"
+                    />
+                )}
 
             </div>
         </div>

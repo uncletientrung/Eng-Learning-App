@@ -1,5 +1,7 @@
 import {useState} from "react";
 
+import { getCoveredNumbers, getNumberLabel } from "../../../../utils/questionNumbers.js";
+
 const MultipleChoiceQuestions = ({
                                      question = [],
                                      answers = {},
@@ -16,7 +18,7 @@ const MultipleChoiceQuestions = ({
     if (!question.length) return null;
 
     const start = question[0].questionNumber;
-    const end = question[question.length - 1].questionNumber;
+    const end = getCoveredNumbers(question[question.length - 1], question).at(-1);
 
     const textStyle = {
         fontFamily: `"${fontFamily || "Source Serif 4"}", serif`,
@@ -128,7 +130,7 @@ const MultipleChoiceQuestions = ({
                             <div className="flex gap-2.5 mb-2.5">
                                 {/* Number box */}
                                 <div className="shrink-0 flex items-center justify-center min-w-[26px] h-[26px] border-[2.5px] border-[#1a1a12] bg-white rounded-[7px] font-['Space_Grotesk'] text-[13px] font-bold text-[#1a1a12] px-1">
-                                    {q.questionNumber}
+                                    {getNumberLabel(q, question)}
                                 </div>
 
                                 {/* Question Text */}

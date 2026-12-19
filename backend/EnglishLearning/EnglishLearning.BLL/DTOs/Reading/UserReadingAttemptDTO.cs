@@ -20,7 +20,7 @@ public class UserReadingAttemptDTO
     public string? TestTitle { get; set; }
     public string? TestImageUrl { get; set; }
 
-    public decimal Score { get; set; }
+    public decimal? Score { get; set; }
 
     public byte TotalQuestions { get; set; }
 

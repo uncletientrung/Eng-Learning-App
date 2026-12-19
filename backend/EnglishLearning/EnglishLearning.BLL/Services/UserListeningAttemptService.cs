@@ -240,7 +240,7 @@ public class UserListeningAttemptService : IUserListeningAttemptService
                 TestId = dto.TestId,
                 Status = Submitted,
                 Mode = dto.Mode,
-                Score = IeltsBand.FromCorrectAnswers(correct, total),
+                Score = ExamGrader.GetListeningBand(dto.Mode, correct, total),
                 StartedAt = dto.StartedAt,
                 CompletedAt = dto.CompletedAt,
                 TotalQuestions = (byte)Math.Min(total, byte.MaxValue),

@@ -220,7 +220,7 @@ public class UserReadingAttemptService : IUserReadingAttemptService
                 TestId = dto.TestId,
                 Status = Submitted,
                 Mode = dto.Mode,
-                Score = IeltsBand.FromCorrectAnswers(correct, total),
+                Score = ExamGrader.GetReadingBand(dto.Mode, correct, total),
                 StartedAt = dto.StartedAt,
                 CompletedAt = dto.CompletedAt,
                 TotalQuestions = (byte)Math.Min(total, byte.MaxValue),

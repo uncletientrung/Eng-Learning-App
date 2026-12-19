@@ -106,9 +106,30 @@ public class ExamGraderTests
 
         Assert.Equal(4, saved!.TotalQuestions);
         Assert.Equal(1, saved.CorrectAnswersNum);
-        Assert.Equal(4.0, (double)saved.Score);
+        Assert.Equal(3.5, (double)saved.Score!);
         Assert.Equal([1, 2], saved.UserListeningAnswers.Select(a => a.QuestionId));
         Assert.All(saved.UserListeningAnswers, a => Assert.False(a.IsCorrect));
+    }
+
+    [Theory]
+    [InlineData("PART_2", null)]
+    [InlineData("FULL_TEST", 9.0)]
+    [InlineData("FULL_PRACTICE", 9.0)]
+    public async Task AddAsync_OnlyScoresFullTests(string mode, double? band)
+    {
+        UserListeningAttempt? saved = null;
+        var repository = new Mock<IUserListeningAttemptRepository>();
+        repository.Setup(r => r.GetQuestionsAsync(5)).ReturnsAsync([Notes(2, 1, "a", "b")]);
+        repository.Setup(r => r.AddAsync(It.IsAny<UserListeningAttempt>()))
+            .Callback<UserListeningAttempt>(a => saved = a).ReturnsAsync((UserListeningAttempt a) => a);
+
+        await new UserListeningAttemptService(repository.Object).AddAsync(new UserListeningAttemptDTO
+        {
+            TestId = 5, Mode = mode, UserListeningAnswers = [new() { QuestionId = 2, UserAnswer = "[\"a\",\"b\"]" }]
+        });
+
+        Assert.Equal(band, (double?)saved!.Score);
+        Assert.Equal((2, 2), (saved.CorrectAnswersNum, saved.TotalQuestions));
     }
 
     [Fact]

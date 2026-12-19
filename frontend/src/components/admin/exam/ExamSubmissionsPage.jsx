@@ -9,7 +9,7 @@ import { deleteAdminExamSubmission, getAdminExamSubmissions } from "../../../ser
 import AdminPageTitle from "../AdminPageTitle";
 import { SearchFilter, ScoreDateFilters } from "../AdminSubmissionFilters";
 import ExamStatusBadge from "./ExamStatusBadge";
-import { examModules, formatCorrect, formatDate, formatScore, getLearnerName, getPartsLabel, getSubmittedAt, getTestTitle, isInProgress, statusNames } from "./examSubmission";
+import { examModules, formatCorrect, formatDate, formatScore, getLearnerName, getPartsLabel, getSubmittedAt, getTestTitle, hasScore, isInProgress, statusNames } from "./examSubmission";
 
 const filterKeys = ["search", "status", "testId", "minimumScore", "maximumScore", "from", "to", "userId"];
 const mobileQuery = "(max-width: 999px)";
@@ -27,7 +27,7 @@ const sortValues = {
   userName: getLearnerName,
   testTitle: getTestTitle,
   correctAnswersNum: (item) => (isInProgress(item) ? null : item.correctAnswersNum),
-  score: (item) => (isInProgress(item) ? null : item.score),
+  score: (item) => (hasScore(item) ? item.score : null),
   completedAt: (item) => Date.parse(getSubmittedAt(item)) || null,
 };
 
@@ -37,7 +37,7 @@ function matchesFilters(item, filters) {
   const submittedAt = Date.parse(getSubmittedAt(item));
   return (!keyword || [item.fullName, item.username, item.email, getTestTitle(item)].some((value) => String(value ?? "").toLocaleLowerCase("vi").includes(keyword)))
     && (!filters.status || item.status === filters.status)
-    && (!(filters.minimumScore || filters.maximumScore) || !isInProgress(item))
+    && (!(filters.minimumScore || filters.maximumScore) || hasScore(item))
     && (!filters.testId || String(item.testId) === filters.testId)
     && (!filters.userId || String(item.userId) === filters.userId)
     && (!filters.minimumScore || item.score >= Number(filters.minimumScore))

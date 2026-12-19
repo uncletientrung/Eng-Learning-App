@@ -236,6 +236,12 @@ export const getReadingQuestions = async (exerciseId, signal) => {
     return data;
 };
 
+// Máy chủ trả lý do từ chối dạng chữ, ví dụ khi đề đã đủ 40 câu.
+const questionError = async (response, fallback) => {
+    const detail = response.status === 400 ? await response.text() : "";
+    return new Error(detail && !/^\s*[{<]/.test(detail) ? detail : fallback);
+};
+
 // Thêm Reading Question
 export const createReadingQuestion = async (exerciseId, payload) => {
     const token = getAccessToken();
@@ -252,7 +258,7 @@ export const createReadingQuestion = async (exerciseId, payload) => {
     });
 
     if (!response.ok) {
-        throw new Error("Không thể tạo Reading Question");
+        throw await questionError(response, "Không thể tạo câu hỏi Reading");
     }
 
     const data = await response.json();
@@ -274,7 +280,7 @@ export const updateReadingQuestion = async (exerciseId,optionid, payload) => {
         body: JSON.stringify(payload)
     })
     if (!response.ok) {
-        throw new Error("Không thể cập nhật câu hỏi Reading")
+        throw await questionError(response, "Không thể cập nhật câu hỏi Reading");
     }
 }
 export const deleteReadingQuestion = async (exerciseId,questionid) => {

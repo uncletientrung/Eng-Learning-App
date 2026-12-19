@@ -78,12 +78,12 @@ public sealed class AdminRepository : IAdminRepository
         var reading = await _context.UserReadingAttempts
             .AsNoTracking()
             .Where(attempt => attempt.StartedAt >= since && attempt.Status == "SUBMITTED")
-            .Select(attempt => new { attempt.CorrectAnswersNum, attempt.TotalQuestions })
+            .Select(attempt => attempt.Score)
             .ToListAsync(cancellationToken);
         var listening = await _context.UserListeningAttempts
             .AsNoTracking()
             .Where(attempt => attempt.StartedAt >= since && attempt.Status == "SUBMITTED")
-            .Select(attempt => new { attempt.CorrectAnswersNum, attempt.TotalQuestions })
+            .Select(attempt => attempt.Score)
             .ToListAsync(cancellationToken);
 
         return new AdminDashboardDto
@@ -103,13 +103,9 @@ public sealed class AdminRepository : IAdminRepository
             TopLearners = topLearners,
             Skills =
             [
-                new("LISTENING", listening.Count, IeltsBand.Average(listening
-                    .Where(attempt => attempt.TotalQuestions > 0)
-                    .Select(attempt => IeltsBand.FromCorrectAnswers(attempt.CorrectAnswersNum, attempt.TotalQuestions)))),
+                new("LISTENING", listening.Count, IeltsBand.Average(listening.OfType<decimal>())),
                 new("SPEAKING", speaking.Count, IeltsBand.Average(speaking.OfType<decimal>())),
-                new("READING", reading.Count, IeltsBand.Average(reading
-                    .Where(attempt => attempt.TotalQuestions > 0)
-                    .Select(attempt => IeltsBand.FromCorrectAnswers(attempt.CorrectAnswersNum, attempt.TotalQuestions)))),
+                new("READING", reading.Count, IeltsBand.Average(reading.OfType<decimal>())),
                 new("WRITING", writing.Count, IeltsBand.Average(writing.OfType<decimal>()))
             ]
         };

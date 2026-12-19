@@ -35,6 +35,24 @@ public class ReadingQuestionRepository : IReadingQuestionRepository
             .FirstOrDefaultAsync(a => a.Id == questionId);
     }
 
+    public async Task<(int Others, int Current)> CountTestQuestionsAsync(int exerciseId, int? questionId = null)
+    {
+        var testId = questionId == null
+            ? _context.ReadingExercises.Where(e => e.Id == exerciseId).Select(e => e.ReadingTestId)
+            : _context.ReadingQuestions.Where(q => q.Id == questionId).Select(q => q.Exercise.ReadingTestId);
+        var counts = await _context.ReadingQuestions
+            .Where(q => testId.Contains(q.Exercise.ReadingTestId))
+            .Select(q => new
+            {
+                q.Id,
+                Blanks = q.FillinBlanksAnswers.Count,
+                Correct = q.ReadingQuestionOptions.Count(o => o.IsCorrect)
+            })
+            .ToListAsync();
+        var points = counts.ToLookup(q => q.Id == questionId, q => Math.Max(1, q.Blanks > 0 ? q.Blanks : q.Correct));
+        return (points[false].Sum(), points[true].Sum());
+    }
+
     public async Task<ReadingQuestion> AddAsync(ReadingQuestion readingQuestion)
     {
 

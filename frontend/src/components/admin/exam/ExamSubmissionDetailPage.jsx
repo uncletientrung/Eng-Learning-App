@@ -6,7 +6,7 @@ import AdminPageTitle from "../AdminPageTitle";
 import { getAdminImageSrc } from "../adminUtils";
 import { formatReviewAnswer } from "../../sections/shared/review/QuestionReview.jsx";
 import { deleteAdminExamSubmission, getAdminExamSubmission } from "../../../services/adminExamSubmissionApi";
-import { examModules, formatCorrect, formatDate, formatDuration, formatScore, getLearnerName, getPartsLabel, getTestTitle, isInProgress, statusNames } from "./examSubmission";
+import { examModules, formatCorrect, formatDate, formatDuration, formatScore, getLearnerName, getPartsLabel, getTestTitle, hasScore, isInProgress, statusNames } from "./examSubmission";
 
 const errorClass = `
   mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
@@ -144,7 +144,7 @@ export default function ExamSubmissionDetailPage({ module }) {
               <dt>Hoàn thành</dt><dd>{isInProgress(submission) ? "Chưa hoàn thành" : formatDate(submission.completedAt)}</dd>
               <dt>Thời gian làm</dt><dd>{formatDuration(submission)}</dd>
               <dt>Số câu đúng</dt><dd>{formatCorrect(submission)}</dd>
-              <dt>Điểm</dt><dd>{isInProgress(submission) ? "Chưa có" : `${formatScore(submission)} / 9`}</dd>
+              <dt>Điểm</dt><dd>{isInProgress(submission) ? "Chưa có" : hasScore(submission) ? `${formatScore(submission)} / 9` : `Không tính điểm khi luyện từng ${exam.partName}`}</dd>
             </dl>
           </div>
         </section>

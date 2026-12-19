@@ -1213,7 +1213,7 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("progress");
 
-                    b.Property<decimal>("Score")
+                    b.Property<decimal?>("Score")
                         .HasColumnType("decimal(3,1)");
 
                     b.Property<DateTime>("StartedAt")
@@ -1315,7 +1315,7 @@ namespace EnglishLearning.DAL.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("progress");
 
-                    b.Property<decimal>("Score")
+                    b.Property<decimal?>("Score")
                         .HasColumnType("decimal(3,1)");
 
                     b.Property<DateTime>("StartedAt")

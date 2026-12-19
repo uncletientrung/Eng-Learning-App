@@ -55,7 +55,10 @@ export const getLearnerName = (attempt) => attempt.fullName || attempt.username 
 
 export const getTestTitle = (attempt) => attempt.testTitle || `Đề đã xóa (#${attempt.testId})`;
 
-export const formatScore = (attempt) => (isInProgress(attempt) ? "—" : Number(attempt.score).toFixed(1));
+// Luyện từng phần không có điểm band, chỉ có số câu đúng.
+export const hasScore = (attempt) => !isInProgress(attempt) && attempt.score != null;
+
+export const formatScore = (attempt) => (!hasScore(attempt) ? "—" : Number(attempt.score).toFixed(1));
 
 export const formatCorrect = (attempt) => (isInProgress(attempt) ? "—" : `${attempt.correctAnswersNum}/${attempt.totalQuestions}`);
 

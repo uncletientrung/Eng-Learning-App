@@ -1,3 +1,4 @@
+import { countReadingQuestions } from "../../../utils/questionNumbers.js";
 import Toast from "../../../components/ui/Toast";
 import {useEffect, useMemo, useState} from "react";
 import {ArrowLeft, ArrowUpRight, Pencil, Plus, Search, Trash2} from "lucide-react";
@@ -73,7 +74,7 @@ function AdminReadingTestDetailPageContent() {
   // --- LOGIC PHÂN TRANG ---
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
-  const paginatedExercises = sorting.sortRows(filtered, { questionCount: row => row.readingQuestions?.length ?? 0 }).slice(
+  const paginatedExercises = sorting.sortRows(filtered, { questionCount: row => countReadingQuestions(row.readingQuestions) }).slice(
       (currentPage - 1) * pageSize,
       currentPage * pageSize
   );
@@ -192,7 +193,7 @@ function AdminReadingTestDetailPageContent() {
                                         </Link>
                                       </td>
                                       <td>{exercise.topicName || "Chưa phân loại"}</td>
-                                      <td>{exercise.readingQuestions?.length ?? "—"}</td>
+                                      <td>{exercise.readingQuestions ? countReadingQuestions(exercise.readingQuestions) : "—"}</td>
                                       <td>
                                         <AdminRowActions>
                                           <Link

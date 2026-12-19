@@ -29,7 +29,7 @@ function formatDuration(startedAt, completedAt) {
 
 // Trang kết quả dùng chung của Reading và Listening: điểm tổng, thống kê theo dạng câu hỏi và giải thích từng câu.
 // getAnswers và renderExtra nhận lượt làm bài đã tải.
-function AttemptReport({ skill, title, examMinutes, getAnswers, calculateBand, renderExtra }) {
+function AttemptReport({ skill, title, examMinutes, getAnswers, renderExtra }) {
   const { submissionid } = useParams();
   const [searchParams] = useSearchParams();
   const part = searchParams.get('part');
@@ -91,7 +91,7 @@ function AttemptReport({ skill, title, examMinutes, getAnswers, calculateBand, r
         <ReviewHero title={title} timeLabel={formatDuration(attempt.startedAt, attempt.completedAt)} />
         <ReviewStatsGrid
           correct={attempt.correctAnswersNum}
-          band={calculateBand(attempt.correctAnswersNum, attempt.totalQuestions)}
+          band={attempt.score}
           total={attempt.totalQuestions}
         />
         {answers.length > 0 && <ReviewTypeTable rows={calculateBreakdown(answers)} />}

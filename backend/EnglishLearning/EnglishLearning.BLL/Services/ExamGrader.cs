@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using EnglishLearning.DAL.Entities;
+using EnglishLearning.DAL.ReadModels;
 
 namespace EnglishLearning.BLL.Services;
 
@@ -36,6 +37,25 @@ public static class ExamGrader
             // Kết quả đúng/sai đã lưu là chuẩn, kể cả khi admin sửa đáp án về sau.
             return new QuestionScore(a.IsCorrect ? max : Math.Min(a.Score.Points, max - 1), max);
         }).ToList();
+    }
+
+    /// <summary>Band IELTS của bài nộp. Luyện từng phần (PART_n) không có band, chỉ có số câu đúng.</summary>
+    public static decimal? GetReadingBand(string? mode, int correct, int total) =>
+        IsPartPractice(mode) ? null : IeltsBand.FromReading(correct, total);
+
+    /// <inheritdoc cref="GetReadingBand"/>
+    public static decimal? GetListeningBand(string? mode, int correct, int total) =>
+        IsPartPractice(mode) ? null : IeltsBand.FromListening(correct, total);
+
+    private static bool IsPartPractice(string? mode) => mode?.StartsWith("PART_", StringComparison.Ordinal) == true;
+
+    /// <summary>Không cho đề vượt 40 câu. Đề cũ đã vượt thì vẫn sửa được, miễn không thêm câu.</summary>
+    public static void EnsureTestLimit((int Others, int Current) count, int questions)
+    {
+        const int limit = IeltsBand.FullTestQuestions;
+        if (count.Others + questions <= limit || questions <= count.Current) return;
+        throw new ArgumentException(
+            $"Mỗi đề có tối đa {limit} câu. Các câu khác trong đề đã chiếm {count.Others} câu, câu này tính là {questions} câu.");
     }
 
     private static QuestionScore Grade(
