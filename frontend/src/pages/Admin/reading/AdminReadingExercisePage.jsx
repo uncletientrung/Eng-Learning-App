@@ -1,3 +1,4 @@
+import { countReadingQuestions } from "../../../utils/questionNumbers.js";
 import Toast from "../../../components/ui/Toast";
 import AdminSortHeader from "../../../components/admin/AdminSortHeader";
 import useAdminTableSort from "../../../components/admin/useAdminTableSort";
@@ -6,6 +7,7 @@ import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
+  FilePlus2,
   Pencil,
   Plus,
   Save,
@@ -17,22 +19,28 @@ import { Link, useLocation } from "react-router-dom";
 import {
   deleteReadingTest,
   getReadingTests,
+  setReadingTestStatus,
   updateReadingTest,
 } from "../../../services/readingAdminApi";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import { getReadingState, rememberTest, rememberTests } from "./readingStore.js";
 import { uploadTestImage } from "../../../services/testImageUpload.js";
 
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
 const LEVELS = ["EASY", "MEDIUM", "HARD"];
+const countQuestions = (test) =>
+    (test.readingExercises ?? []).reduce((sum, passage) => sum + countReadingQuestions(passage.readingQuestions), 0);
 
 export default function AdminReadingExercisePage() {
   const location = useLocation();
-  const [tests, setTests] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [tests, setTests] = useState(() => getReadingState().complete ? getReadingState().tests : []);
+  const [loading, setLoading] = useState(() => !getReadingState().complete);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice ?? "");
   const [search, setSearch] = useState("");
   const [levelFilter, setLevelFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [busyId, setBusyId] = useState(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const sorting = useAdminTableSort(() => { setPage(1); });
@@ -63,12 +71,12 @@ export default function AdminReadingExercisePage() {
   }, [imageFile]);
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
     getReadingTests(controller.signal)
         .then((data) => {
           if (!controller.signal.aborted) {
-            setTests(Array.isArray(data) ? data : data?.items ?? []);
+            const loaded = Array.isArray(data) ? data : data?.items ?? [];
+            setTests(loaded);
+            rememberTests(loaded);
           }
         })
         .catch((err) => {
@@ -93,9 +101,13 @@ export default function AdminReadingExercisePage() {
           !levelFilter ||
           test.level?.toUpperCase() === levelFilter;
 
-      return matchSearch && matchLevel;
+      const matchStatus =
+          !statusFilter ||
+          (test.isActive ? "PUBLISHED" : "HIDDEN") === statusFilter;
+
+      return matchSearch && matchLevel && matchStatus;
     });
-  }, [tests, search, levelFilter]);
+  }, [tests, search, levelFilter, statusFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -148,8 +160,8 @@ export default function AdminReadingExercisePage() {
     if (!editingTest || saving) return;
 
     const title = editForm.title.trim();
-    if (!title) {
-      setEditError("Vui lòng nhập tên đề Reading.");
+    if (!title || !editForm.level) {
+      setEditError("Vui lòng nhập tên đề Reading và độ khó.");
       return;
     }
 
@@ -177,14 +189,31 @@ export default function AdminReadingExercisePage() {
               ? { ...test, ...payload }
               : test
       ));
-      setNotice(`Đã cập nhật Reading Test #${editingTest.id} thành công.`);
+      setNotice(`Đã cập nhật đề Reading #${editingTest.id} thành công.`);
       setEditingTest(null);
       setImageFile(null);
       setRefreshVersion((v) => v + 1);
     } catch (err) {
-      setEditError(err.message || "Không thể cập nhật Reading Test.");
+      setEditError(err.message || "Không thể cập nhật đề Reading.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const changeStatus = async (test) => {
+    const isActive = !test.isActive;
+    setBusyId(test.id);
+    setError("");
+    setNotice("");
+    try {
+      await setReadingTestStatus(test.id, isActive);
+      setTests((prev) => prev.map((item) => item.id === test.id ? { ...item, isActive } : item));
+      rememberTest({ ...test, isActive });
+      setNotice(`Đã chuyển đề sang trạng thái ${isActive ? "công khai" : "đã ẩn"}.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -205,12 +234,12 @@ export default function AdminReadingExercisePage() {
     try {
       await deleteReadingTest(id);
       setTests((prev) => prev.filter((test) => String(test.id) !== String(id)));
-      setNotice(`Đã xóa Reading Test #${id} thành công.`);
+      setNotice(`Đã xóa đề Reading #${id} thành công.`);
       setDeletingTest(null);
       setRefreshVersion((v) => v + 1);
     } catch (err) {
       setDeleteError(
-          err.message || "Không thể xóa Reading Test. Kiểm tra ràng buộc dữ liệu trên backend."
+          err.message || "Không thể xóa đề Reading. Kiểm tra ràng buộc dữ liệu trên backend."
       );
     } finally {
       setDeleting(false);
@@ -219,18 +248,15 @@ export default function AdminReadingExercisePage() {
 
   return (
       <div>
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
           <div>
             <AdminPageTitle title="Quản lý đề Reading" />
-            <p className="mt-1 text-[15px] text-[#6b7080]">
-              Tạo đề Reading, sau đó thêm Passage, Question và đáp án.
-            </p>
           </div>
           <Link
               to="/admin/reading/create"
               className="admin-list-create"
           >
-            <Plus size={16} /> Thêm Reading Test
+            <Plus size={16} /> Thêm đề Reading
           </Link>
         </div>
 
@@ -266,6 +292,18 @@ export default function AdminReadingExercisePage() {
                 </option>
             ))}
           </select>
+          <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Lọc theo trạng thái"
+          >
+            <option value="">Tất cả trạng thái</option>
+            <option value="PUBLISHED">Công khai</option>
+            <option value="HIDDEN">Đã ẩn</option>
+          </select>
         </div>
 
         <section className="admin-list-table-wrap">
@@ -282,19 +320,21 @@ export default function AdminReadingExercisePage() {
               <div className="overflow-x-auto">
                 <table className="admin-data-table">
                 <colgroup>
-                  <col style={{ width: "7%" }} />
-                  <col style={{ width: "28%" }} />
+                  <col style={{ width: "6%" }} />
+                  <col style={{ width: "22%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "10%" }} />
                   <col style={{ width: "11%" }} />
                   <col style={{ width: "11%" }} />
-                  <col style={{ width: "14%" }} />
-                  <col style={{ width: "29%" }} />
+                  <col style={{ width: "30%" }} />
                 </colgroup>
                   <thead>
                     <tr>
                       <AdminSortHeader column="id" {...sorting}>ID</AdminSortHeader>
-                      <AdminSortHeader column="title" {...sorting}>Tên đề</AdminSortHeader>
+                      <AdminSortHeader column="title" {...sorting}>Tiêu đề</AdminSortHeader>
                       <AdminSortHeader column="passageCount" {...sorting}>Passage</AdminSortHeader>
                       <th scope="col">Độ khó</th>
+                      <th scope="col">Trạng thái</th>
                       <AdminSortHeader column="createdAt" {...sorting}>Ngày tạo</AdminSortHeader>
                       <th scope="col">Thao tác</th>
                     </tr>
@@ -302,7 +342,7 @@ export default function AdminReadingExercisePage() {
                   <tbody>
                   {rows.map((test) => (
                       <tr key={test.id}>
-                        <td className="admin-list-id">#{test.id}</td>
+                        <td>#{test.id}</td>
                         <td>
                           <Link
                               className="admin-list-name"
@@ -310,6 +350,7 @@ export default function AdminReadingExercisePage() {
                           >
                             {test.title || "(Chưa đặt tên)"}
                           </Link>
+                          <span className="admin-list-sub">{countQuestions(test)} câu hỏi</span>
                         </td>
                         <td>
                           <span className="admin-badge">{test.readingExercises?.length ?? 0} Passage</span>
@@ -320,20 +361,23 @@ export default function AdminReadingExercisePage() {
                           </span>
                         </td>
                         <td>
+                          <span className={`admin-badge ${test.isActive ? "admin-badge-green" : "admin-badge-red"}`}>
+                            {test.isActive ? "Công khai" : "Đã ẩn"}
+                          </span>
+                        </td>
+                        <td>
                           {test.createdAt && !Number.isNaN(new Date(test.createdAt).getTime())
                               ? dateFormat.format(new Date(test.createdAt))
                               : "—"}
                         </td>
                         <td>
                           <AdminRowActions>
-                            {/* Nút Quản lý Passage: Đưa về style giống nút Xem chi tiết */}
                             <Link
                                 to={`/admin/reading/${test.id}`}
                             >
-                              Passage <ArrowUpRight size={13} />
+                              Xem các Passage <ArrowUpRight size={14} />
                             </Link>
 
-                            {/* Nút Sửa: Style vàng nhạt */}
                             <button
                                 type="button"
                                 onClick={() => openEdit(test)}
@@ -341,7 +385,14 @@ export default function AdminReadingExercisePage() {
                               <Pencil size={13} /> Sửa
                             </button>
 
-                            {/* Nút Xóa: Style đỏ nhạt */}
+                            <button
+                                type="button"
+                                disabled={busyId === test.id}
+                                onClick={() => changeStatus(test)}
+                            >
+                              <FilePlus2 size={13} />
+                              {test.isActive ? "Ẩn" : "Công khai"}
+                            </button>
                             <button
                                 type="button"
                                 onClick={() => openDelete(test)}
@@ -371,7 +422,7 @@ export default function AdminReadingExercisePage() {
                 <div className="mb-5 flex items-center justify-between gap-3">
                   <div>
                     <h2 id="edit-reading-test-title" className="text-base font-black text-[#1b1d22]">
-                      Sửa Reading Test #{editingTest.id}
+                      Sửa đề Reading #{editingTest.id}
                     </h2>
                     <p className="mt-1 text-[15px] text-[#6b7080]">Cập nhật tên đề, độ khó và hình ảnh.</p>
                   </div>
@@ -388,7 +439,7 @@ export default function AdminReadingExercisePage() {
 
                 <form onSubmit={saveEdit}>
                   <label className="mb-4 block text-[15px] font-bold text-[#1b1d22]">
-                    Tên Reading Test *
+                    Tiêu đề *
                     <input
                         required
                         autoFocus
@@ -399,7 +450,7 @@ export default function AdminReadingExercisePage() {
                     />
                   </label>
                   <label className="mb-5 block text-[15px] font-bold text-[#1b1d22]">
-                    Level
+                    Độ khó *
                     <select
                         value={editForm.level}
                         disabled={saving}
@@ -424,7 +475,7 @@ export default function AdminReadingExercisePage() {
                       {previewUrl || editForm.imageUrl ? (
                           <img
                               src={previewUrl || editForm.imageUrl}
-                              alt="Hình ảnh Reading Test"
+                              alt="Hình ảnh đề Reading"
                               className="h-[160px] max-w-full rounded-lg object-contain"
                           />
                       ) : (
@@ -459,7 +510,7 @@ export default function AdminReadingExercisePage() {
                     </button>
                     <button
                         type="submit"
-                        disabled={saving || !editForm.title.trim()}
+                        disabled={saving || !editForm.title.trim() || !editForm.level}
                         className="admin-button is-primary"
                     >
                       <Save size={15} /> {saving ? "Đang lưu..." : "Lưu thay đổi"}
@@ -480,17 +531,14 @@ export default function AdminReadingExercisePage() {
                   className="admin-dialog w-full max-w-md"
               >
                 <h2 id="delete-reading-test-title" className="text-base font-black text-[#1b1d22]">
-                  Xóa Reading Test?
+                  Xóa đề Reading?
                 </h2>
                 <p className="mt-3 text-[15px] leading-6 text-slate-600">
                   Bạn có chắc muốn xóa <strong>{deletingTest.title}</strong> (#{deletingTest.id})?
                 </p>
-                {(deletingTest.readingExercises?.length ?? 0) > 0 && (
-                    <p className="mt-2 rounded-lg bg-amber-50 p-3 text-[15px] leading-5 text-amber-800">
-                      Đề này có {deletingTest.readingExercises.length} Passage. Việc xóa có thể ảnh hưởng
-                      dữ liệu liên quan hoặc bị backend chặn bởi khóa ngoại.
-                    </p>
-                )}
+                <p className="mt-2 rounded-lg bg-amber-50 p-3 text-[15px] leading-5 text-amber-800">
+                  Đề cùng {deletingTest.readingExercises?.length ?? 0} Passage bên trong sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.
+                </p>
                 {deleteError && (
                     <Toast message={deleteError} type="error" onClose={() => setDeleteError("")} />
                 )}

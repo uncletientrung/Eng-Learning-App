@@ -29,6 +29,8 @@ public class ListeningQuestionService : IListeningQuestionService
     public async Task<ListeningQuestionDTO> AddAsync(int exerciseId, ListeningQuestionDTO dto)
     {
         var question = BuildQuestion(dto, exerciseId);
+        ExamGrader.EnsureTestLimit(
+            await _listeningQuestionRepository.CountTestQuestionsAsync(exerciseId), ExamGrader.Grade(question, null).MaxPoints);
         await _listeningQuestionRepository.AddAsync(question);
         return ToDTO(question);
     }
@@ -37,6 +39,8 @@ public class ListeningQuestionService : IListeningQuestionService
     {
         var question = BuildQuestion(dto, dto.ExerciseId);
         question.Id = questionId;
+        ExamGrader.EnsureTestLimit(
+            await _listeningQuestionRepository.CountTestQuestionsAsync(exerciseId: 0, questionId), ExamGrader.Grade(question, null).MaxPoints);
         var result = await _listeningQuestionRepository.UpdateAsync(questionId, question);
         return ToDTO(result);
     }
@@ -115,6 +119,7 @@ public class ListeningQuestionService : IListeningQuestionService
             QuestionText = question.QuestionText,
             Explanation = question.Explanation,
             Script = question.Script,
+            RequiredAnswers = Math.Max(1, question.ListeningQuestionOptions.Count(o => o.IsCorrect)),
             ListeningQuestionOptions = question.ListeningQuestionOptions.Select(a => new ListeningQuestionOptionDTO
             {
                 Id = a.Id,

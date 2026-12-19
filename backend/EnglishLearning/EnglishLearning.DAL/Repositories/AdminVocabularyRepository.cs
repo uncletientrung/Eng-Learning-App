@@ -140,12 +140,9 @@ public sealed class AdminVocabularyRepository(AppDbContext db) : IAdminVocabular
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var topic = await SystemSets.SingleOrDefaultAsync(t => t.Id == id, ct)
             ?? throw new KeyNotFoundException("Không tìm thấy bộ từ hệ thống.");
-        // Serializable reads also protect the progress check against concurrent reviews.
         var words = await SetWords(id).ToListAsync(ct);
-        if (await db.UserWordProgresses.AnyAsync(p => p.Word.TopicId == id, ct))
-            throw new InvalidOperationException("Bộ từ đã có tiến độ học của người dùng nên không thể xóa. Bạn có thể ẩn hoặc chỉnh sửa nội dung.");
-        db.Words.RemoveRange(words);
-        db.Topics.Remove(topic);
+        db.SoftDelete(words);
+        db.SoftDelete(topic);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }
@@ -155,9 +152,7 @@ public sealed class AdminVocabularyRepository(AppDbContext db) : IAdminVocabular
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var word = await SetWords(id).SingleOrDefaultAsync(w => w.Id == wordId, ct)
             ?? throw new KeyNotFoundException("Không tìm thấy từ vựng trong bộ từ hệ thống này.");
-        if (await db.UserWordProgresses.AnyAsync(p => p.WordId == wordId, ct))
-            throw new InvalidOperationException("Từ này đã có tiến độ học của người dùng nên không thể xóa. Bạn có thể ẩn hoặc chỉnh sửa nội dung.");
-        db.Words.Remove(word);
+        db.SoftDelete(word);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }

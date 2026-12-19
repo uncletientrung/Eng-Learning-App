@@ -54,7 +54,9 @@ public class ReadingExerciseRepository: IReadingExerciseRepository
            result.Title=readingExercise.Title;
            result.TopicId=readingExercise.TopicId;
            result.Passage=readingExercise.Passage;
-           result.ImageUrl = readingExercise.ImageUrl;
+           // Form sửa Passage không có ô ảnh: không gửi ảnh thì giữ ảnh cũ.
+           if (!string.IsNullOrWhiteSpace(readingExercise.ImageUrl))
+               result.ImageUrl = readingExercise.ImageUrl;
            result.Content = readingExercise.Content;
            _context.ReadingExercises.Update(result);
            await _context.SaveChangesAsync();
@@ -64,12 +66,15 @@ public class ReadingExerciseRepository: IReadingExerciseRepository
 
    public async Task<ReadingExercise> DeleteAsync(int id)
    {
-       var result = await _context.ReadingExercises.FindAsync(id);
+       var result = await _context.ReadingExercises
+           .Include(e => e.ReadingQuestions)
+           .FirstOrDefaultAsync(e => e.Id == id);
        if (result == null)
        {
            return null;
        }
-       _context.ReadingExercises.Remove(result);
+       _context.SoftDelete(result.ReadingQuestions);
+       _context.SoftDelete(result);
        await _context.SaveChangesAsync();
        return result;
    }

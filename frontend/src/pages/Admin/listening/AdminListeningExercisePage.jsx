@@ -4,14 +4,17 @@ import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminPagination from "../../../components/admin/AdminPagination";
 import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Pencil, Plus, Save, Search, Trash2, X } from "lucide-react";
+import { ArrowUpRight, FilePlus2, Pencil, Plus, Save, Search, Trash2, X } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import {
   deleteListeningTest,
   getListeningTests,
+  setListeningTestStatus,
   updateListeningTest,
 } from "../../../services/listeningAdminApi.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import { getListeningState, rememberTest, rememberTests } from "./listeningStore.js";
+import { countTestQuestions } from "./listeningQuestionCount.js";
 import {uploadTestImage} from "../../../services/testImageUpload.js";
 
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
@@ -19,12 +22,14 @@ const LEVELS = ["EASY", "MEDIUM", "HARD"];
 
 export default function AdminListeningExercisePage() {
   const location = useLocation();
-  const [tests, setTests] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [tests, setTests] = useState(() => getListeningState().complete ? getListeningState().tests : []);
+  const [loading, setLoading] = useState(() => !getListeningState().complete);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice ?? "");
   const [search, setSearch] = useState("");
   const [levelFilter, setLevelFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [busyId, setBusyId] = useState(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const sorting = useAdminTableSort(() => { setPage(1); });
@@ -55,7 +60,9 @@ export default function AdminListeningExercisePage() {
     getListeningTests(controller.signal)
         .then((data) => {
           if (!controller.signal.aborted) {
-            setTests(Array.isArray(data) ? data : data?.items ?? []);
+            const loaded = Array.isArray(data) ? data : data?.items ?? [];
+            setTests(loaded);
+            rememberTests(loaded);
           }
         })
         .catch((err) => {
@@ -80,9 +87,13 @@ export default function AdminListeningExercisePage() {
           !levelFilter ||
           test.level?.toUpperCase() === levelFilter;
 
-      return matchSearch && matchLevel;
+      const matchStatus =
+          !statusFilter ||
+          (test.isActive ? "PUBLISHED" : "HIDDEN") === statusFilter;
+
+      return matchSearch && matchLevel && matchStatus;
     });
-  }, [tests, search, levelFilter]);
+  }, [tests, search, levelFilter, statusFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -160,6 +171,23 @@ export default function AdminListeningExercisePage() {
     }
   };
 
+  const changeStatus = async (test) => {
+    const isActive = !test.isActive;
+    setBusyId(test.id);
+    setError("");
+    setNotice("");
+    try {
+      await setListeningTestStatus(test.id, isActive);
+      setTests((prev) => prev.map((item) => item.id === test.id ? { ...item, isActive } : item));
+      rememberTest({ ...test, isActive });
+      setNotice(`Đã chuyển đề sang trạng thái ${isActive ? "công khai" : "đã ẩn"}.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const openDelete = (test) => {
     setDeletingTest(test);
     setDeleteError("");
@@ -193,18 +221,15 @@ export default function AdminListeningExercisePage() {
 
   return (
       <div>
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
           <div>
             <AdminPageTitle title="Quản lý đề Listening" />
-            <p className="mt-1 text-[15px] text-[#6b7080]">
-              Tạo đề Listening, sau đó thêm Part, Question và đáp án.
-            </p>
           </div>
           <Link
               to="/admin/listening/create"
               className="admin-list-create"
           >
-            <Plus size={16} /> Thêm Listening Test
+            <Plus size={16} /> Thêm đề Listening
           </Link>
         </div>
 
@@ -240,7 +265,18 @@ export default function AdminListeningExercisePage() {
                 </option>
             ))}
           </select>
-
+          <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Lọc theo trạng thái"
+          >
+            <option value="">Tất cả trạng thái</option>
+            <option value="PUBLISHED">Công khai</option>
+            <option value="HIDDEN">Đã ẩn</option>
+          </select>
         </div>
 
         <section className="admin-list-table-wrap">
@@ -257,19 +293,21 @@ export default function AdminListeningExercisePage() {
               <div className="overflow-x-auto">
                 <table className="admin-data-table">
                 <colgroup>
-                  <col style={{ width: "7%" }} />
-                  <col style={{ width: "28%" }} />
+                  <col style={{ width: "6%" }} />
+                  <col style={{ width: "25%" }} />
+                  <col style={{ width: "8%" }} />
+                  <col style={{ width: "10%" }} />
                   <col style={{ width: "11%" }} />
-                  <col style={{ width: "11%" }} />
-                  <col style={{ width: "14%" }} />
-                  <col style={{ width: "29%" }} />
+                  <col style={{ width: "13%" }} />
+                  <col style={{ width: "27%" }} />
                 </colgroup>
                   <thead>
                     <tr>
                       <AdminSortHeader column="id" {...sorting}>ID</AdminSortHeader>
-                      <AdminSortHeader column="title" {...sorting}>Tên đề</AdminSortHeader>
+                      <AdminSortHeader column="title" {...sorting}>Tiêu đề</AdminSortHeader>
                       <AdminSortHeader column="partCount" {...sorting}>Part</AdminSortHeader>
                       <th scope="col">Độ khó</th>
+                      <th scope="col">Trạng thái</th>
                       <AdminSortHeader column="createdAt" {...sorting}>Ngày tạo</AdminSortHeader>
                       <th scope="col">Thao tác</th>
                     </tr>
@@ -277,7 +315,7 @@ export default function AdminListeningExercisePage() {
                   <tbody>
                   {rows.map((test) => (
                       <tr key={test.id}>
-                        <td className="admin-list-id">#{test.id}</td>
+                        <td>#{test.id}</td>
                         <td>
                           <Link
                               className="admin-list-name"
@@ -285,6 +323,7 @@ export default function AdminListeningExercisePage() {
                           >
                             {test.title || "(Chưa đặt tên)"}
                           </Link>
+                          <span className="admin-list-sub">{countTestQuestions(test)} câu hỏi</span>
                         </td>
                         <td>
                           <span className="admin-badge">{test.listeningExercises?.length ?? 0} Part</span>
@@ -295,28 +334,36 @@ export default function AdminListeningExercisePage() {
                           </span>
                         </td>
                         <td>
+                          <span className={`admin-badge ${test.isActive ? "admin-badge-green" : "admin-badge-red"}`}>
+                            {test.isActive ? "Công khai" : "Đã ẩn"}
+                          </span>
+                        </td>
+                        <td>
                           {test.createdAt && !Number.isNaN(new Date(test.createdAt).getTime())
                               ? dateFormat.format(new Date(test.createdAt))
                               : "—"}
                         </td>
                         <td>
                           <AdminRowActions>
-                            {/* Nút Quản lý Part: Đưa về style giống nút Xem chi tiết */}
                             <Link
                                 to={`/admin/listening/${test.id}`}
                             >
-                              Part <ArrowUpRight size={13} />
+                              Xem các Part <ArrowUpRight size={14} />
                             </Link>
-
-                            {/* Nút Sửa: Style vàng nhạt */}
                             <button
                                 type="button"
                                 onClick={() => openEdit(test)}
                             >
                               <Pencil size={13} /> Sửa
                             </button>
-
-                            {/* Nút Xóa: Style đỏ nhạt */}
+                            <button
+                                type="button"
+                                disabled={busyId === test.id}
+                                onClick={() => changeStatus(test)}
+                            >
+                              <FilePlus2 size={13} />
+                              {test.isActive ? "Ẩn" : "Công khai"}
+                            </button>
                             <button
                                 type="button"
                                 onClick={() => openDelete(test)}
@@ -363,7 +410,7 @@ export default function AdminListeningExercisePage() {
 
                 <form onSubmit={saveEdit}>
                   <label className="mb-4 block text-[15px] font-bold text-[#1b1d22]">
-                    Tên Listening Test *
+                    Tiêu đề *
                     <input
                         required
                         autoFocus
@@ -374,7 +421,7 @@ export default function AdminListeningExercisePage() {
                     />
                   </label>
                   <label className="mb-5 block text-[15px] font-bold text-[#1b1d22]">
-                    Level
+                    Độ khó *
                     <select
                         value={editForm.level}
                         disabled={saving}
@@ -481,12 +528,9 @@ export default function AdminListeningExercisePage() {
                 <p className="mt-3 text-[15px] leading-6 text-slate-600">
                   Bạn có chắc muốn xóa <strong>{deletingTest.title}</strong> (#{deletingTest.id})?
                 </p>
-                {(deletingTest.listeningExercises?.length ?? 0) > 0 && (
-                    <p className="mt-2 rounded-lg bg-amber-50 p-3 text-[15px] leading-5 text-amber-800">
-                      Đề này có {deletingTest.listeningExercises.length} Part. Việc xóa có thể ảnh hưởng
-                      dữ liệu liên quan hoặc bị backend chặn bởi khóa ngoại.
-                    </p>
-                )}
+                <p className="mt-2 rounded-lg bg-amber-50 p-3 text-[15px] leading-5 text-amber-800">
+                  Đề cùng {deletingTest.listeningExercises?.length ?? 0} Part bên trong sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.
+                </p>
                 {deleteError && (
                     <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-[15px] text-red-600"><Toast message={deleteError} type="error" />
                       {deleteError}

@@ -54,6 +54,6 @@ const ReadingExamPage = () =>{
     else if(part!=null){
         return <ReadingExam mode="practice" part={part} ReadingTest={ReadingTest}/>
     }
-    else return <PartSelectionPage examid={examid} type="reading" ReadingTest={ReadingTest}/>
+    else return <PartSelectionPage examid={examid} type="reading" test={ReadingTest}/>
 }
 export default ReadingExamPage;

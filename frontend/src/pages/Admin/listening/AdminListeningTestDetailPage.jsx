@@ -4,17 +4,15 @@ import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminPagination from "../../../components/admin/AdminPagination";
 import AdminRowActions from "../../../components/admin/AdminRowActions";
 import {useEffect, useMemo, useState} from "react";
-import {ArrowLeft, ArrowUpRight, Pencil, Plus, RefreshCw, Search, Trash2} from "lucide-react";
+import {ArrowLeft, ArrowUpRight, Pencil, Plus, Search, Trash2} from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { getListeningTests } from "../../../services/listeningAdminApi.js";
-import * as listeningAdminApi from "../../../services/listeningAdminApi.js";
+import { getListeningTests, deleteListeningExercise } from "../../../services/listeningAdminApi.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import ListeningBreadcrumb from "./ListeningBreadcrumb.jsx";
+import { findTest, getListeningState, rememberTests, rememberTopics } from "./listeningStore.js";
+import { countPartQuestions } from "./listeningQuestionCount.js";
 import {getTopics} from "../../../services/topicAPI.js";
 
-const isNoteType = type => ["Note-Completion", "Note-Completion-Part-4"].includes(type);
-const noteAnswers = q => [q?.listeningFillBlankAnswers, q?.listeningNoteCompletionAnswers, q?.noteCompletionAnswers, q?.listeningNoteCompletionAnswerDtos, q?.listeningFillBlankAnswerDtos, q?.fillinBlanksAnswers].find(items => Array.isArray(items) && items.length > 0) ?? [];
-const noteCount = q => Math.max(1, noteAnswers(q).length, new Set([...String(q?.questionText ?? "").matchAll(/\[(\d+)\]/g)].map(m => Number(m[1]))).size);
-const questionCount = q => isNoteType(q.questionType) ? noteCount(q) : 1;
 
 export default function AdminListeningTestDetailPage() {
   const { testId } = useParams();
@@ -24,11 +22,11 @@ export default function AdminListeningTestDetailPage() {
 function AdminListeningTestDetailPageContent() {
   const { testId } = useParams();
   const location = useLocation();
-  const [test, setTest] = useState(null);
+  const [test, setTest] = useState(() => findTest(testId));
   const [search, setSearch] = useState("");
-  const [topics, setTopics] = useState([]);
+  const [topics, setTopics] = useState(() => getListeningState().topics);
   const [TopicFilter, setTopicFilter] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !findTest(testId));
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice || "");
   const [refreshVersion, setRefreshVersion] = useState(0);
@@ -57,6 +55,8 @@ function AdminListeningTestDetailPageContent() {
           const selectedTest = tests.find(item => String(item.id) === String(testId)) ?? null;
           setTest(selectedTest);
           setTopics(topics);
+          rememberTests(tests);
+          rememberTopics(topics);
         })
         .catch(err => {
           if (!controller.signal.aborted && err.name !== "AbortError") {
@@ -86,7 +86,7 @@ function AdminListeningTestDetailPageContent() {
   // --- LOGIC PHÂN TRANG ---
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
-  const paginatedExercises = sorting.sortRows(filtered, { questionCount: row => row.listeningQuestions?.reduce((sum, question) => sum + questionCount(question), 0) ?? 0 }).slice(
+  const paginatedExercises = sorting.sortRows(filtered, { questionCount: row => countPartQuestions(row) }).slice(
       (currentPage - 1) * pageSize,
       currentPage * pageSize
   );
@@ -100,13 +100,10 @@ function AdminListeningTestDetailPageContent() {
     setNotice("");
 
     try {
-      if (typeof listeningAdminApi.deleteListeningExercise !== "function") {
-        throw new Error("Chưa có hàm deleteListeningExercise trong listeningAdminApi.");
-      }
-      await listeningAdminApi.deleteListeningExercise(testId,deletingExercise.id);
+      await deleteListeningExercise(testId,deletingExercise.id);
       setNotice(`Đã xóa Part ${deletingExercise.part} thành công.`);
+      setTest((prev) => prev && { ...prev, listeningExercises: prev.listeningExercises.filter((item) => item.id !== deletingExercise.id) });
       setDeletingExercise(null);
-      setLoading(true);
       setRefreshVersion((v) => v + 1);
     } catch (err) {
       setDeleteError(err.message || "Không thể xóa Part.");
@@ -117,21 +114,15 @@ function AdminListeningTestDetailPageContent() {
 
   return (
       <div>
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <Link to="/admin/listening" className="admin-button is-icon" aria-label="Quay lại danh sách Test">
-              <ArrowLeft size={18} />
-            </Link>
-            <div>
-              <AdminPageTitle title={test?.title || `Listening Test #${testId}`} />
-              <p className="mt-1 text-[15px] text-slate-500">Quản lý 4 Part, audio và câu hỏi của đề nghe</p>
-            </div>
+        <ListeningBreadcrumb testId={testId} />
+        <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <AdminPageTitle title={test?.title || `Listening Test #${testId}`} />
           </div>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => { setLoading(true); setError(""); setRefreshVersion((v) => v + 1); }}
-                    className="admin-button">
-              <RefreshCw size={14} /> Làm mới
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/admin/listening" className="admin-button">
+              <ArrowLeft size={15} /> Danh sách
+            </Link>
             {test && exercises.length < 4 && <Link
                 to={`/admin/listening/${testId}/exercises/create`}
                 className="admin-list-create"
@@ -145,15 +136,15 @@ function AdminListeningTestDetailPageContent() {
         <Toast message={notice} onClose={() => setNotice("")} />
         {error && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-[15px] text-red-700"><Toast message={error} type="error" />{error}</div>}
 
-        <h2 className="admin-section-title">Danh sách Listening Exercise</h2>
-        <p>Sau khi tạo Part, chọn “Quản lý câu hỏi” để thêm câu hỏi và đáp án.</p>
+        <h2 className="admin-section-title">Danh sách Part</h2>
         <div className="admin-list-filters">
             <label>
               <Search size={16} />
               <input
                   value={search}
                   onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-                  placeholder="Tìm kiếm tên đề Listening..."
+                  placeholder="Tìm tên Part..."
+                  aria-label="Tìm kiếm Part"
               />
             </label>
             <select
@@ -162,7 +153,7 @@ function AdminListeningTestDetailPageContent() {
                   setTopicFilter(e.target.value);
                   setPage(1);
                 }}
-                aria-label="Lọc theo chủ đ"
+                aria-label="Lọc theo chủ đề"
             >
               <option value="">Tất cả chủ đề</option>
 
@@ -204,17 +195,23 @@ function AdminListeningTestDetailPageContent() {
                                 {/* Render mảng đã chia trang: paginatedExercises */}
                                 {paginatedExercises.map((exercise) => (
                                     <tr key={exercise.id}>
-                                      <td className="font-extrabold">Part {exercise.part}</td>
-                                      <td className="admin-list-title">{exercise.title || "—"}</td>
-                                      <td><span className="admin-badge">{exercise.topicName || "Chưa phân loại"}</span></td>
-
-                                      <td>{exercise.listeningQuestions ? exercise.listeningQuestions.reduce((sum, q) => sum + questionCount(q), 0) : "—"}</td>
+                                      <td><span className="admin-badge">Part {exercise.part}</span></td>
+                                      <td>
+                                        <Link
+                                            className="admin-list-name"
+                                            to={`/admin/listening/${testId}/exercises/${exercise.id}`}
+                                        >
+                                          {exercise.title || "(Chưa đặt tên)"}
+                                        </Link>
+                                      </td>
+                                      <td>{exercise.topicName || "Chưa phân loại"}</td>
+                                      <td>{exercise.listeningQuestions ? countPartQuestions(exercise) : "—"}</td>
                                       <td>
                                         <AdminRowActions>
                                           <Link
                                               to={`/admin/listening/${testId}/exercises/${exercise.id}`}
                                           >
-                                            Câu hỏi <ArrowUpRight size={13} />
+                                            Xem câu hỏi <ArrowUpRight size={14} />
                                           </Link>
                                           <Link
                                               to={`/admin/listening/${testId}/exercises/${exercise.id}/edit`}
@@ -253,7 +250,7 @@ function AdminListeningTestDetailPageContent() {
                 </div>
                 <p className="text-base text-slate-500 mb-6 leading-relaxed">
                   Bạn có chắc muốn xóa <strong>Part {deletingExercise.part}: {deletingExercise.title}</strong> không?
-                  Việc xóa có thể ảnh hưởng đến câu hỏi và đáp án liên quan và <strong className="text-slate-700">không thể hoàn tác</strong>.
+                  Part cùng các câu hỏi bên trong sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.
                 </p>
 
                 {deleteError && (

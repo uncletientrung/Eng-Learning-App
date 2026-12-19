@@ -21,6 +21,8 @@ import {
     uploadListeningAudio
 } from "../../../services/listeningAdminApi.js";
 
+import ListeningBreadcrumb from "./ListeningBreadcrumb.jsx";
+import { rememberTests } from "./listeningStore.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
 import {getTopics} from "../../../services/topicAPI.js";
 
@@ -80,6 +82,7 @@ function AdminListeningExerciseFormPageContent() {
           const test = tests.find(
               t => String(t.id) === String(testId)
           );
+          rememberTests(tests);
           if (!test || (edit && !current)) {
             throw new Error("Không tìm thấy dữ liệu.");
           }
@@ -245,20 +248,18 @@ function AdminListeningExerciseFormPageContent() {
 
         {/* HEADER */}
 
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <ListeningBreadcrumb testId={testId} exerciseId={exerciseId} current={edit ? "Chỉnh sửa" : "Tạo Part"} />
+
+        <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
 
           <div>
             <AdminPageTitle
                 title={
                   edit
-                      ? "Chỉnh sửa Listening Part"
-                      : "Tạo Listening Part"
+                      ? "Chỉnh sửa Part"
+                      : "Tạo Part"
                 }
             />
-
-            <p className="mt-1 text-[15px] text-slate-500">
-              Listening Test #{testId} · Quản lý audio và transcript
-            </p>
           </div>
 
           <Link
@@ -345,10 +346,10 @@ function AdminListeningExerciseFormPageContent() {
                   </label>
 
                   <label className={label}>
-                    Topic *
+                    Chủ đề *
                     <select name="topicId" value={form.topicId} onChange={change} required className={field}>
                       <option value="">
-                        Chọn Topic
+                        Chọn chủ đề
                       </option>
                       {Topic.map(topic => (
                           <option key={topic.id} value={topic.id}>
@@ -370,7 +371,7 @@ function AdminListeningExerciseFormPageContent() {
                 <div>
 
                             <span className={label}>
-                                File Audio *
+                                File âm thanh *
                             </span>
 
                   <label className="mt-2 flex cursor-pointer items-center gap-4 rounded-xl border border-dashed border-[#cbd5e1] bg-slate-50/50 p-5 transition-colors hover:border-[#4f7cf7] hover:bg-blue-50/30">
@@ -382,7 +383,7 @@ function AdminListeningExerciseFormPageContent() {
                     <div className="flex-1">
 
                       <p className="text-[15px] font-extrabold text-[#1b1d22]">
-                        Chọn file audio
+                        Chọn file âm thanh
                       </p>
 
                       <p className="mt-1 text-[14px] text-slate-500">
@@ -404,7 +405,7 @@ function AdminListeningExerciseFormPageContent() {
 
                   </label>
                   <p className="mt-2 text-[14px] text-slate-500">
-                    File audio sẽ được tự động lưu khi tạo Part.
+                    File âm thanh sẽ được tự động lưu khi tạo Part.
                   </p>
 
                   {/* AUDIO INFORMATION */}
@@ -424,7 +425,7 @@ function AdminListeningExerciseFormPageContent() {
                             <p className="text-[15px] font-bold">
                               {audioFile
                                   ? audioFile.name
-                                  : "File Audio hiện tại"}
+                                  : "File âm thanh hiện tại"}
                             </p>
 
                             <p className="mt-1 break-all text-[14px] text-slate-500">
@@ -464,7 +465,7 @@ function AdminListeningExerciseFormPageContent() {
 
                 <label className={label}>
 
-                  Transcript (tùy chọn)
+                  Lời thoại (không bắt buộc)
 
                   <textarea
                       name="transcript"

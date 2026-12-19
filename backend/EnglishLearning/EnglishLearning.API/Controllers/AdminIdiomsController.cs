@@ -64,11 +64,12 @@ public sealed class AdminIdiomsController(AppDbContext db) : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
-        var idiom = await db.Idioms.FindAsync([id], ct);
-        if (idiom is null) return NotFound(new { message = "Không tìm thấy thành ngữ." });
-        db.Idioms.Remove(idiom);
-        await db.SaveChangesAsync(ct);
-        return NoContent();
+        // Cập nhật thẳng trong DB: dữ liệu cũ có created_at = 0000-00-00 nên không đọc lên thành entity được.
+        // Gán lại created_at vì cột này tự đổi khi cập nhật.
+        var deleted = await db.Idioms.Where(idiom => idiom.Id == id).ExecuteUpdateAsync(setters => setters
+            .SetProperty(idiom => idiom.DeletedAt, DateTime.UtcNow)
+            .SetProperty(idiom => idiom.CreatedAt, idiom => idiom.CreatedAt), ct);
+        return deleted > 0 ? NoContent() : NotFound(new { message = "Không tìm thấy thành ngữ." });
     }
 
     private async Task<IActionResult> Save(int? id, SaveIdiomRequest request, CancellationToken ct)

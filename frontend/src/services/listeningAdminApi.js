@@ -14,6 +14,8 @@ const responseError = async (response, message) => {
   } catch { /* Giữ nguyên nội dung lỗi dạng text. */ }
   if (typeof detail !== "string") detail = JSON.stringify(detail);
   if (/^\s*</.test(detail)) detail = "Server trả về HTML thay vì JSON";
+  // Lý do từ chối do máy chủ viết sẵn (ví dụ đề đã đủ 40 câu) thì hiện nguyên văn.
+  if (response.status === 400 && detail === text && /^Mỗi đề/.test(text)) return new Error(text);
   return new Error(`${message} (HTTP ${response.status})${detail ? `: ${detail.slice(0, 1000)}` : ""}`);
 };
 
@@ -102,6 +104,25 @@ export const updateListeningTest = async (testId, payload) => {
   if (response.status === 204) return null;
 
   return await readJson(response);
+};
+
+// Ẩn hoặc công khai Listening Test
+export const setListeningTestStatus = async (testId, isActive) => {
+  const response = await fetch(
+      `${BASE}/api/listening-tests/${testId}/status`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          authorization: `Bearer ${getAccessToken()}`
+        },
+        body: JSON.stringify({ isActive })
+      }
+  );
+
+  if (!response.ok) {
+    throw await responseError(response, "Không thể đổi trạng thái Listening Test");
+  }
 };
 
 // Xóa Listening Test
@@ -645,7 +666,7 @@ export const submitTest = async (userId,Payload) =>{
     )
 
     if (!response.ok) {
-        throw new Error("Không thể lưu kết quả Reading");
+        throw await responseError(response, "Không thể lưu kết quả Listening");
     }
     return await response.json();
 }

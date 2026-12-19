@@ -1,5 +1,6 @@
 import {useState} from "react";
 import GapInput from "./GapInput";
+import { isBlankCorrect } from "../../../utils/listeningGrader.js";
 
 function renderText(text, question, renderGap) {
     return String(text ?? "").split(/(\[\d+\])/g).map((piece, index) => {
@@ -21,15 +22,7 @@ const getCorrectAnswer = (question, blankIdx = 1, reviewEntry) => {
     return matched?.correctAnswer ?? "";
 };
 
-const isAnswerCorrect = (userAnswer, correctAnswer, reviewEntry) => {
-    if (reviewEntry && typeof reviewEntry.isCorrect === "boolean") return reviewEntry.isCorrect;
-    const alternatives = String(correctAnswer ?? "")
-        .split("/")
-        .map(s => s.trim().toLowerCase())
-        .filter(Boolean);
-    return alternatives.includes(String(userAnswer ?? "").trim().toLowerCase());
-};
-const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onChange, title, instructions, reviewMode = false, reviewData = {}, }) => {
+const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onChange, title, instructions, heading, reviewMode = false, reviewData = {}, }) => {
     const [openExplanation, setOpenExplanation] = useState({});
     const toggleExplanation = (qid) => setOpenExplanation(prev => ({...prev, [qid]: !prev[qid]}));
     if (!questions.length) return null;
@@ -39,10 +32,14 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
             const userAnswer = Array.isArray(raw) ? raw.join(", ") : (raw == null ? "" : String(raw));
             const reviewEntry = reviewData[question.questionId ?? question.id] ?? reviewData[number];
             const correctAnswer = getCorrectAnswer(question, blankIdx, reviewEntry);
-            const isCorrect = isAnswerCorrect(userAnswer, correctAnswer, reviewEntry);
+            // Kết quả lưu theo cả câu; câu nhiều ô trống phải so từng ô.
+            const manyBlanks = (reviewEntry?.listeningFillBlankAnswerDtos?.length ?? 0) > 1;
+            const isCorrect = reviewEntry && !manyBlanks
+                ? reviewEntry.isCorrect
+                : isBlankCorrect(userAnswer, correctAnswer);
 
             return (
-                <span key={index} className="inline-flex items-baseline gap-1 align-baseline">
+                <span key={index} id={`question-${number}`} className="inline-flex items-baseline gap-1 align-baseline">
                     <span className={`inline rounded-md px-1.5 font-semibold align-baseline ${isCorrect ? "bg-[#e8f4d8] border border-[#5a8a3a] text-[#1a1a12]" : "bg-red-50 border border-red-400 text-red-700"}`}>
                         {userAnswer || <em className="inline-block w-[24px] h-[1.1em] align-middle" />}
                     </span>
@@ -56,6 +53,11 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
         }
         return <GapInput key={index} qid={number} answers={answers} onChange={onChange} />;
     };
+    // Nhiều đề đã ghi sẵn tên bài ở dòng đầu ghi chú, khỏi hiện hai lần.
+    const firstLine = String(questions[0].questionText ?? "").trim().split(/\r?\n/)[0].replace(/^[#*\s]+|[*\s]+$/g, "");
+    const showTitle = title && (reviewMode || firstLine.toLowerCase() !== title.trim().toLowerCase());
+    const lineSpacing = reviewMode ? "py-1" : "";
+    const intro = instructions ?? "Complete the notes below.";
     return (
         <section className="space-y-3">
             {rangequestion && (
@@ -64,16 +66,24 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
                 </h4>
             )}
 
-            <p className="text-[rgba(26,26,18,0.7)]  mb-4 whitespace-pre-wrap">
-                {instructions ?? "Complete the notes below."}
-            </p>
+            {reviewMode && (
+                <p className="text-[rgba(26,26,18,0.7)]  mb-4 whitespace-pre-wrap">
+                    {intro}
+                </p>
+            )}
             <div className="border-[2.5px] border-[#1a1a12] bg-white rounded-[14px] overflow-hidden ">
-                {title && (
+                {!reviewMode && (
+                    <div className="px-6 pt-[22px]">
+                        {heading}
+                        <p className="mt-2 leading-[1.55] text-[#1a1a12]/70 whitespace-pre-wrap">{intro}</p>
+                    </div>
+                )}
+                {showTitle && (
                     <div className="text-center pt-2.5 pb-1 font-['Space_Grotesk']  font-bold text-[#1a1a12]">
                         {title}
                     </div>
                 )}
-                <div className="px-6 py-3 text-slate-800 leading-[2]">
+                <div className={`px-6 ${reviewMode ? "py-3 text-slate-800 leading-[2]" : "pt-3 pb-[22px] text-[#1a1a12] leading-8"}`}>
                     {questions.map(q => {
                         const qid = q.id ?? q.questionNumber;
                         const lines = String(q.questionText ?? "").split(/\r?\n/);
@@ -103,7 +113,7 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
                         );
 
                         return (
-                            <div key={qid} className="mb-4 last:mb-0">
+                            <div key={qid} className={reviewMode ? "mb-4 last:mb-0" : "my-1"}>
                                 {lines.map((line, i) => {
                                     if (!line.trim()) return <div key={i} className="h-2" />;
 
@@ -120,7 +130,7 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
 
                                     if (heading || firstHeading) {
                                         return (
-                                            <div key={i} className="py-1">
+                                            <div key={i} className={reviewMode ? "py-1" : "pt-1.5"}>
                                                 <strong className="font-bold">
                                                     {renderText(heading?.[1] ?? line, q, renderGap)}
                                                 </strong>
@@ -131,7 +141,7 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
 
                                     if (bullet) {
                                         return (
-                                            <div key={i} className="flex gap-2 items-baseline py-1">
+                                            <div key={i} className={`flex gap-2 items-baseline ${lineSpacing}`}>
                                                 <span className="shrink-0 text-slate-600 leading-[1.9]">•</span>
                                                 <span className="flex-1 whitespace-pre-wrap">
                                                     {renderText(bullet[1], q, renderGap)}
@@ -142,7 +152,7 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
                                     }
 
                                     return (
-                                        <div key={i} className="py-1 whitespace-pre-wrap">
+                                        <div key={i} className={`whitespace-pre-wrap ${lineSpacing}`}>
                                             {renderText(line, q, renderGap)}
                                             {isTargetLine && explanationButton}
                                         </div>

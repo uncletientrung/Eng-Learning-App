@@ -7,7 +7,7 @@ using System.Text;
 namespace EnglishLearning.DAL.Entities
 {
     [Table("idioms")]
-    public class Idiom
+    public class Idiom : ISoftDeletable
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -45,5 +45,8 @@ namespace EnglishLearning.DAL.Entities
         [Required]
         [Column("created_at", TypeName = "timestamp")]
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        [Column("deleted_at")]
+        public DateTime? DeletedAt { get; set; }
     }
 }

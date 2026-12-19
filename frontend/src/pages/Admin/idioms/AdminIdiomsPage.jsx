@@ -94,7 +94,7 @@ export default function AdminIdiomsPage() {
     .filter((topic) => !filter || topic.name.toLocaleLowerCase().includes(filter) || topic.filteredIdioms.length > 0);
 
   return <section className="av-page leading-6">
-    <VocabularyPageHeader title="Quản lý Idioms" links={[{ label: "Idioms" }]} description="Quản lý thành ngữ theo chủ đề, cùng nghĩa và ví dụ cho người học.">
+    <VocabularyPageHeader title="Quản lý Idioms" links={[{ label: "Idioms" }]}>
       <button type="button" className="av-button av-primary" onClick={() => openForm()}><Plus size={17} />Thêm thành ngữ</button>
     </VocabularyPageHeader>
     <VocabularyNotice message={notice} onClose={() => setNotice("")} />

@@ -7,7 +7,7 @@ using System.Text;
 namespace EnglishLearning.DAL.Entities
 {
     [Table("reading_questions")]
-    public class ReadingQuestion
+    public class ReadingQuestion : ISoftDeletable
     {
         [Key, DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int Id { get; set; }
@@ -37,6 +37,7 @@ namespace EnglishLearning.DAL.Entities
             new List<ReadingQuestionOption>();
         public ICollection<ReadingFillBlankAnswer>? FillinBlanksAnswers { get; set; } = new List<ReadingFillBlankAnswer>();
 
-
+        [Column("deleted_at")]
+        public DateTime? DeletedAt { get; set; }
     }
 }

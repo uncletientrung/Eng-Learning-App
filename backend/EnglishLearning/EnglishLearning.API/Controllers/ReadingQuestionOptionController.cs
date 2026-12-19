@@ -18,6 +18,7 @@ public class ReadingQuestionOptionController: ControllerBase
         _readingQuestionOptionService = readingQuestionOptionService;
     }
     [HttpGet]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> GetAllAsync(int questionId)
     {
         var result = await _readingQuestionOptionService.GetAllAsync(questionId);
@@ -25,6 +26,7 @@ public class ReadingQuestionOptionController: ControllerBase
     }
 
     [HttpGet("{id}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> GetByIdAsync(int optionid)
     {
         var result = await _readingQuestionOptionService.GetById(optionid);

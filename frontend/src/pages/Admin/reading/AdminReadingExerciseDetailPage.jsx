@@ -4,13 +4,15 @@ import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminPagination from "../../../components/admin/AdminPagination";
 import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Eye, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronDown, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import {
   getReadingExercise,
   getReadingQuestions,
+  deleteReadingQuestion,
 } from "../../../services/readingAdminApi";
-import * as readingAdminApi from "../../../services/readingAdminApi";
+import ReadingBreadcrumb from "./ReadingBreadcrumb.jsx";
+import { findPassage, rememberPassage, useEnsureReadingTest } from "./readingStore.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 
 const QUESTION_TYPES = [
@@ -33,10 +35,16 @@ function QuestionTypeName({ value }) {
 
 export default function AdminReadingExerciseDetailPage() {
   const { testId, exerciseId } = useParams();
+  return <AdminReadingExerciseDetailPageContent key={`${testId}-${exerciseId}`} />;
+}
+
+function AdminReadingExerciseDetailPageContent() {
+  const { testId, exerciseId } = useParams();
+  useEnsureReadingTest(testId);
   const location = useLocation();
 
-  const [exercise, setExercise] = useState(null);
-  const [questions, setQuestions] = useState([]);
+  const [exercise, setExercise] = useState(() => findPassage(testId, exerciseId));
+  const [questions, setQuestions] = useState(() => findPassage(testId, exerciseId)?.readingQuestions ?? []);
   const [selectedId, setSelectedId] = useState(null); // Dùng cho Dialog Chi tiết
   const [deletingId, setDeletingId] = useState(null); // Dùng cho Dialog Xóa
 
@@ -46,7 +54,7 @@ export default function AdminReadingExerciseDetailPage() {
   const sorting = useAdminTableSort(() => { setPage(1); });
   const [search, setSearch] = useState("");
   const [levelFilter, setLevelFilter] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !findPassage(testId, exerciseId));
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice ?? "");
@@ -57,7 +65,6 @@ export default function AdminReadingExerciseDetailPage() {
   useEffect(() => {
     let active = true;
     const fetchData = async () => {
-      setLoading(true);
       setError("");
       try {
         const [exerciseData, questionData] = await Promise.all([
@@ -66,7 +73,9 @@ export default function AdminReadingExerciseDetailPage() {
         ]);
         if (!active) return;
         setExercise(exerciseData);
-        setQuestions(Array.isArray(questionData) ? questionData : questionData?.items ?? []);
+        const loaded = Array.isArray(questionData) ? questionData : questionData?.items ?? [];
+        setQuestions(loaded);
+        rememberPassage(testId, { ...exerciseData, readingQuestions: loaded });
       } catch (err) {
         if (active) setError(err.message || "Không tải được dữ liệu.");
       } finally {
@@ -127,11 +136,9 @@ export default function AdminReadingExerciseDetailPage() {
     setNotice("");
 
     try {
-      if (typeof readingAdminApi.deleteReadingQuestion !== "function") {
-        throw new Error("Chưa có hàm deleteReadingQuestion trong readingAdminApi.");
-      }
-      await readingAdminApi.deleteReadingQuestion(exerciseId,deletingId);
+      await deleteReadingQuestion(exerciseId,deletingId);
       setNotice("Đã xóa câu hỏi thành công.");
+      setQuestions((prev) => prev.filter((item) => item.id !== deletingId));
       setDeletingId(null);
       reload();
     } catch (err) {
@@ -143,24 +150,17 @@ export default function AdminReadingExerciseDetailPage() {
 
   return (
       <div>
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <Link to={`/admin/reading/${testId}`} className="admin-button is-icon">
-              <ArrowLeft size={18} />
-            </Link>
-            <div>
-              <AdminPageTitle title={exercise?.title || `Reading Exercise #${exerciseId}`} />
-              <p className="mt-1 text-[15px] text-slate-500">
-                Test #{testId} · Passage {exercise?.passage || "—"} · Quản lý Question và đáp án
-              </p>
-            </div>
+        <ReadingBreadcrumb testId={testId} exerciseId={exerciseId} />
+        <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <AdminPageTitle title={exercise?.title || `Passage #${exerciseId}`} />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={reload} className="admin-button">
-              <RefreshCw size={14} /> Làm mới
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to={`/admin/reading/${testId}`} className="admin-button">
+              <ArrowLeft size={15} /> Danh sách Passage
+            </Link>
             <Link to={`/admin/reading/${testId}/exercises/${exerciseId}/questions/create`} className="admin-list-create">
-              <Plus size={16} /> Thêm Question
+              <Plus size={16} /> Thêm câu hỏi
             </Link>
           </div>
         </div>
@@ -172,15 +172,27 @@ export default function AdminReadingExerciseDetailPage() {
             </div>
         )}
 
-        <h2 className="admin-section-title">Danh sách Question ({orderedQuestions.length})</h2>
-        <p>Quản lý câu hỏi, xem chi tiết hoặc chỉnh sửa nội dung.</p>
+        {exercise && (
+            <details key={exercise.id} className="admin-detail-card group mb-4">
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-base font-black [&::-webkit-details-marker]:hidden">
+                <BookOpen size={17} className="shrink-0" />
+                <span className="min-w-0 flex-1">Bài đọc · Passage {exercise.passage}</span>
+                <ChevronDown size={18} className="shrink-0 transition-transform group-open:rotate-180" />
+              </summary>
+              {exercise.content?.trim()
+                ? <div className="mt-3 max-h-96 overflow-y-auto whitespace-pre-wrap pr-3 [scrollbar-color:var(--am-line)_transparent] [scrollbar-width:thin] text-[15px] leading-7 text-slate-600">{exercise.content.trim()}</div>
+                : <p className="mt-3 text-[15px] text-slate-500">Chưa có nội dung bài đọc.</p>}
+            </details>
+        )}
+        <h2 className="admin-section-title">Danh sách câu hỏi ({filtered.length})</h2>
         <div className="admin-list-filters">
             <label>
               <Search size={16} />
               <input
                   value={search}
                   onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-                  placeholder="Tìm kiếm câu hỏi Reading..."
+                  placeholder="Tìm số câu hoặc nội dung câu hỏi..."
+                  aria-label="Tìm kiếm câu hỏi"
               />
             </label>
             <select
@@ -207,7 +219,7 @@ export default function AdminReadingExerciseDetailPage() {
           {loading ? (
               <div className="admin-list-empty">Đang tải câu hỏi...</div>
           ) : !filtered.length ? (
-              <div className="admin-list-empty">Chưa có câu hỏi trong Passage này.</div>
+              <div className="admin-list-empty">{questions.length ? "Không tìm thấy câu hỏi phù hợp." : "Chưa có câu hỏi trong Passage này."}</div>
           ) : (
               <>
                 <div className="overflow-x-auto">
@@ -232,18 +244,14 @@ export default function AdminReadingExerciseDetailPage() {
                     {/* Render mảng đã phân trang: paginatedQuestions */}
                     {paginatedQuestions.map((question) => (
                         <tr key={question.id}>
-                          <td className="admin-list-id">
-                            #{question.id}
-                          </td>
+                          <td>#{question.id}</td>
                           <td className="font-extrabold">
                             {question.questionNumber}
                           </td>
                           <td>
                             <div className="line-clamp-3 whitespace-pre-line">{question.questionText}</div>
                             {question.explanation && (
-                                <div className="mt-1.5 border-t border-slate-100 pt-1.5 text-[13px] text-slate-500 italic line-clamp-1">
-                                  <strong className="font-bold not-italic">Giải thích:</strong> {question.explanation}
-                                </div>
+                                <span className="admin-list-sub line-clamp-1">Giải thích: {question.explanation}</span>
                             )}
                           </td>
                           <td><QuestionTypeName value={question.questionType} /></td>
@@ -253,7 +261,7 @@ export default function AdminReadingExerciseDetailPage() {
                                   type="button"
                                   onClick={() => setSelectedId(question.id)}
                               >
-                                <Eye size={13} /> Chi tiết
+                                Xem chi tiết <ArrowUpRight size={14} />
                               </button>
                               <Link
                                   to={`/admin/reading/${testId}/exercises/${exerciseId}/questions/${question.id}/edit`}
@@ -373,7 +381,7 @@ export default function AdminReadingExerciseDetailPage() {
 
                   {/* Explanation */}
                   <div>
-                    <h3 className="text-[14px] font-black uppercase tracking-wider text-slate-500 mb-2">Giải thích (Explanation)</h3>
+                    <h3 className="text-[14px] font-black uppercase tracking-wider text-slate-500 mb-2">Giải thích</h3>
                     {selectedQuestion.explanation ? (
                         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-base text-slate-800 whitespace-pre-line leading-relaxed">
                           {selectedQuestion.explanation}
@@ -409,7 +417,7 @@ export default function AdminReadingExerciseDetailPage() {
                   <h3 className="text-lg font-black text-slate-900">Xóa câu hỏi?</h3>
                 </div>
                 <p className="text-base text-slate-500 mb-6 leading-relaxed">
-                  Bạn có chắc chắn muốn xóa câu hỏi này không? Hành động này sẽ xóa toàn bộ đáp án liên quan và <strong className="text-slate-700">không thể hoàn tác</strong>.
+                  Bạn có chắc chắn muốn xóa câu hỏi này không? Câu hỏi sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.
                 </p>
                 <div className="flex justify-end gap-2">
                   <button

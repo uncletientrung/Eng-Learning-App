@@ -87,13 +87,16 @@ public static class LegacyDatabaseBaseline
         AppDbContext context,
         CancellationToken cancellationToken)
     {
+        // Chạy trước migration nên cột deleted_at có thể chưa tồn tại.
         var categoryCount = await context.GrammarCategories
+            .IgnoreQueryFilters()
             .CountAsync(category => category.Id >= 1 && category.Id <= 48, cancellationToken);
         var sectionCount = await context.GrammarSections
+            .IgnoreQueryFilters()
             .CountAsync(section => section.Id >= 1 && section.Id <= 253, cancellationToken);
         var hasReadingSeeds =
-            await context.ReadingTests.AnyAsync(test => test.Id == 1, cancellationToken) &&
-            await context.ReadingExercises.CountAsync(
+            await context.ReadingTests.IgnoreQueryFilters().AnyAsync(test => test.Id == 1, cancellationToken) &&
+            await context.ReadingExercises.IgnoreQueryFilters().CountAsync(
                 exercise => exercise.Id >= 1 && exercise.Id <= 3,
                 cancellationToken) == 3;
 

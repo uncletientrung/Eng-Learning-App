@@ -12,16 +12,20 @@ public class ReadingQuestionController: ControllerBase
 {
     public readonly iReadingQuestionService readingQuestionService;
 
-    public ReadingQuestionController(iReadingQuestionService ReadingQuestionService)
+    private readonly IReadingTestService _tests;
+
+    public ReadingQuestionController(iReadingQuestionService ReadingQuestionService, IReadingTestService tests)
     {
+        _tests = tests;
         readingQuestionService = ReadingQuestionService;
     }
 
     [HttpGet]
     public async Task<IActionResult> GetAll(int exerciseId)
     {
+        if (!await _tests.CanViewExerciseAsync(User, exerciseId)) return NotFound();
         var result = await readingQuestionService.GetAllAsync(exerciseId);
-        return Ok(result);  
+        return Ok(result.Select(q => q.HideAnswersFor(User)));  
     }
 
     [HttpPost]
@@ -33,17 +37,22 @@ public class ReadingQuestionController: ControllerBase
             {
                 return BadRequest(ModelState);
             }
-            var result = await readingQuestionService.AddAsync(exerciseId, readingQuestionDTO);
-        
-
-        return Ok(result);
+            try
+            {
+                return Ok(await readingQuestionService.AddAsync(exerciseId, readingQuestionDTO));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
     }
 
     [HttpGet("{questionId:int}")]
     public async Task<IActionResult> GetById(int exerciseId, int questionId)
     {
+        if (!await _tests.CanViewExerciseAsync(User, exerciseId)) return NotFound();
         var result = await readingQuestionService.GetByIdAsync(exerciseId, questionId);
-        return Ok(result);
+        return Ok(result.HideAnswersFor(User));
     }
 
     [HttpPut("{questionId:int}")]
@@ -57,10 +66,15 @@ public class ReadingQuestionController: ControllerBase
                 return BadRequest(ModelState);
             }
 
-            var result = await readingQuestionService.UpdateAsync(questionId, readingQuestionDTO);
-        
-
-        return Ok(result);
+            try
+            {
+                var result = await readingQuestionService.UpdateAsync(questionId, readingQuestionDTO);
+                return result == null ? NotFound() : Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
     }
 
     [HttpDelete("{questionId:int}")]

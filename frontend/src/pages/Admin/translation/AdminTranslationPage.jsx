@@ -1058,7 +1058,7 @@ export default function AdminTranslationPage() {
   const removeParent = async (parent) => {
     const childCount = parents.find((item) => item.id === parent.id)?.exercises.length ?? parent.exercises.length;
     const confirmation = childCount > 0
-      ? `Xóa nhóm "${parent.title}" cùng toàn bộ ${childCount} bài tập con? Không thể xóa nếu có bài nộp hoặc tiến độ học tập.`
+      ? `Xóa nhóm "${parent.title}" cùng toàn bộ ${childCount} bài tập con? Nhóm và các bài sẽ không còn hiển thị với quản trị viên và học viên, bài nộp cũ vẫn được giữ lại.`
       : `Xóa nhóm "${parent.title}"?`;
     if (!window.confirm(confirmation)) return;
     setBusyId(parent.id);
@@ -1075,7 +1075,7 @@ export default function AdminTranslationPage() {
   };
 
   const removeExercise = async (exercise) => {
-    if (!window.confirm(`Xóa bài "${exercise.title}"? Bài đã có bài nộp hoặc tiến độ sẽ không thể xóa.`)) return;
+    if (!window.confirm(`Xóa bài "${exercise.title}"? Bài sẽ không còn hiển thị với quản trị viên và học viên, bài nộp cũ vẫn được giữ lại.`)) return;
     setBusyId(exercise.id);
     setError("");
     try {
@@ -1094,7 +1094,6 @@ export default function AdminTranslationPage() {
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <AdminPageTitle title="Quản lý Translation" />
-          <p className="mb-0 mt-1 text-[15px] text-[#6b7080]">Quản lý nhóm, bài tập dịch, nội dung và bài nộp của học viên.</p>
         </div>
         {activeTab === "manage" && (
           <button type="button" className={buttonClass} onClick={refresh}><RefreshCw size={14} />Làm mới</button>

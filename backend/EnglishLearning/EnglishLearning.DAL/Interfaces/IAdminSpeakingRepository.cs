@@ -43,7 +43,7 @@ public interface IAdminSpeakingRepository
         bool isActive,
         CancellationToken cancellationToken);
 
-    Task<SpeakingExerciseDeleteResult> DeleteExerciseAsync(
+    Task<bool> DeleteExerciseAsync(
         int id,
         CancellationToken cancellationToken);
 
@@ -73,5 +73,3 @@ public interface IAdminSpeakingRepository
         int attemptId,
         CancellationToken cancellationToken);
 }
-
-public sealed record SpeakingExerciseDeleteResult(bool Exists, bool HasAttempts);

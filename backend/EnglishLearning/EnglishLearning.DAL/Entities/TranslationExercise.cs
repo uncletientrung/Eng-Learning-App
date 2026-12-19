@@ -7,7 +7,7 @@ using System.Text;
 namespace EnglishLearning.DAL.Entities
 {
     [Table("translation_exercises")]
-    public class TranslationExercise
+    public class TranslationExercise : ISoftDeletable
     {
         [Key, DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int Id { get; set; }
@@ -40,5 +40,8 @@ namespace EnglishLearning.DAL.Entities
 
         public ICollection<TranslationExercise> Children { get; set; } = new List<TranslationExercise>();
         public ICollection<TranslationExerciseContent> Contents { get; set; } = new List<TranslationExerciseContent>();
+
+        [Column("deleted_at")]
+        public DateTime? DeletedAt { get; set; }
     }
 }

@@ -8,8 +8,19 @@ public class UserReadingAttemptDTO
 
     public int TestId { get; set; }
 
-    
-    public decimal Score { get; set; }
+    /// <summary>IN_PROGRESS khi đang làm dở, SUBMITTED khi đã nộp. Không đọc từ dữ liệu gửi lên.</summary>
+    public string Status { get; set; } = "SUBMITTED";
+    /// <summary>FULL_TEST, FULL_PRACTICE hoặc PART_n.</summary>
+    public string? Mode { get; set; }
+
+    /// <summary>Thông tin học viên và đề, chỉ để hiển thị. Không đọc từ dữ liệu gửi lên.</summary>
+    public string? FullName { get; set; }
+    public string? Username { get; set; }
+    public string? Email { get; set; }
+    public string? TestTitle { get; set; }
+    public string? TestImageUrl { get; set; }
+
+    public decimal? Score { get; set; }
 
     public byte TotalQuestions { get; set; }
 

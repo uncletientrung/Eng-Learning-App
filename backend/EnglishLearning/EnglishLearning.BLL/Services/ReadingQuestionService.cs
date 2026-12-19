@@ -25,6 +25,7 @@ public class ReadingQuestionService : iReadingQuestionService
             QuestionText = e.QuestionText,
             Explanation = e.Explanation,
             ExerciseId = e.ExerciseId,
+            RequiredAnswers = Math.Max(1, e.ReadingQuestionOptions.Count(o => o.IsCorrect)),
             ReadingQuestionOptions = e.ReadingQuestionOptions.Select(a => new ReadingQuestionOptionDTO
             {
                 Id = a.Id,
@@ -52,6 +53,7 @@ public class ReadingQuestionService : iReadingQuestionService
             QuestionText = result.QuestionText,
             Explanation = result.Explanation,
             ExerciseId = result.ExerciseId,
+            RequiredAnswers = Math.Max(1, result.ReadingQuestionOptions.Count(o => o.IsCorrect)),
             ReadingQuestionOptions = result.ReadingQuestionOptions.Select(a => new ReadingQuestionOptionDTO
             {
                 Id = a.Id,
@@ -122,6 +124,8 @@ public class ReadingQuestionService : iReadingQuestionService
             }
         }
 
+        ExamGrader.EnsureTestLimit(
+            await _readingQuestionRepository.CountTestQuestionsAsync(exerciseId), ExamGrader.Grade(question, null).MaxPoints);
         await _readingQuestionRepository.AddAsync(question);
         return new ReadingQuestionDTO
         {
@@ -167,6 +171,16 @@ public class ReadingQuestionService : iReadingQuestionService
                     CorrectAnswer = answer.CorrectAnswer,
                 });
             }
+        }
+        else
+        {
+            if (readingQuestionDTO.ReadingQuestionOptions == null ||
+                readingQuestionDTO.ReadingQuestionOptions.Count == 0)
+            {
+                throw new ArgumentException(
+                    "Question requires at least one answer.");
+            }
+
             foreach (var option in readingQuestionDTO.ReadingQuestionOptions)
             {
                 test.ReadingQuestionOptions.Add(new ReadingQuestionOption
@@ -181,7 +195,14 @@ public class ReadingQuestionService : iReadingQuestionService
             
         }
 
+        // Tham số đầu là id câu hỏi, không phải id bài đọc.
+        ExamGrader.EnsureTestLimit(
+            await _readingQuestionRepository.CountTestQuestionsAsync(0, exerciseId), ExamGrader.Grade(test, null).MaxPoints);
         var question = await _readingQuestionRepository.UpdateAsync(exerciseId, test);
+        if (question == null)
+        {
+            return null;
+        }
 
         return new ReadingQuestionDTO
         {

@@ -145,7 +145,7 @@ public sealed class AdminTopicRepository : IAdminTopicRepository
         if (usage.Total > 0)
             return new AdminTopicDeleteResult(AdminTopicDeleteStatus.InUse, usage);
 
-        _context.Topics.Remove(topic);
+        _context.SoftDelete(topic);
         await _context.SaveChangesAsync(cancellationToken);
         return new AdminTopicDeleteResult(AdminTopicDeleteStatus.Deleted);
     }

@@ -66,7 +66,7 @@ export default function AdminUserFormPage() {
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div><AdminPageTitle title="Chỉnh sửa người dùng" /><p className="mb-0 mt-[5px] text-[13px] text-[#6b7080]">{user ? `Cập nhật thông tin tài khoản #${user.id}.` : "Không tìm thấy người dùng."}</p></div>
+        <div><AdminPageTitle title="Chỉnh sửa người dùng" /></div>
         <Link className="admin-button" to="/admin/users"><ArrowLeft size={15} /> Quay lại</Link>
       </div>
 

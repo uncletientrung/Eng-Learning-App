@@ -11,6 +11,7 @@ public static class GrammarSeeder
         CancellationToken cancellationToken = default)
     {
         var existingCategoryIds = await context.GrammarCategories
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Select(category => category.Id)
             .ToHashSetAsync(cancellationToken);
@@ -34,6 +35,7 @@ public static class GrammarSeeder
         }
 
         var existingSectionIds = await context.GrammarSections
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Select(section => section.Id)
             .ToHashSetAsync(cancellationToken);

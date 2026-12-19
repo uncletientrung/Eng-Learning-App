@@ -101,12 +101,8 @@ public sealed class AdminService : IAdminService
         if (id <= 0)
             throw new ArgumentException("ID đề Writing không hợp lệ.");
 
-        var result = await _repository.DeleteWritingExerciseAsync(id, cancellationToken);
-        if (!result.Exists)
+        if (!await _repository.DeleteWritingExerciseAsync(id, cancellationToken))
             throw new KeyNotFoundException("Không tìm thấy đề Writing.");
-        if (result.HasSubmissions)
-            throw new InvalidOperationException(
-                "Không thể xóa đề đã có bài nộp. Hãy chuyển đề sang trạng thái Ẩn để giữ lịch sử học tập.");
     }
 
     public Task<AdminPageDto<AdminWritingSubmissionDto>> GetWritingSubmissionsAsync(

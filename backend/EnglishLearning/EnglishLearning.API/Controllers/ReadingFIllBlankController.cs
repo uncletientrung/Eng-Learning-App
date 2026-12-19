@@ -21,6 +21,7 @@ public class ReadingFillBlankController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> GetAll([FromQuery] int questionId)
     {
         var result = await _readingFillBlankService.GetAllAsync(questionId);
@@ -28,6 +29,7 @@ public class ReadingFillBlankController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> GetById(int id)
     {
         var result = await _readingFillBlankService.GetById(id);

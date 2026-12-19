@@ -64,7 +64,8 @@ public sealed class IdiomsController(AppDbContext db) : ControllerBase
         var user = users.SingleOrDefault();
         if (user is null) return NotFound(new { message = "Không tìm thấy người dùng." });
         var idioms = await db.Idioms.FromSqlInterpolated(
-            $"SELECT * FROM idioms WHERE Id = {idiomId} FOR UPDATE").ToListAsync(ct);
+            $"SELECT * FROM idioms WHERE Id = {idiomId} AND deleted_at IS NULL FOR UPDATE")
+            .IgnoreQueryFilters().ToListAsync(ct); // Bộ lọc chung sẽ bọc câu SQL này thành subquery.
         var idiom = idioms.SingleOrDefault();
         if (idiom is null || !idiom.IsActive || !await db.Topics.AnyAsync(topic =>
                 topic.Id == idiom.TopicId && topic.ModuleType == "IDIOM" && topic.IsActive, ct))

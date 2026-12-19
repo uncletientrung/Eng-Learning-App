@@ -6,6 +6,8 @@ import {
   createReadingQuestion,
   getReadingQuestions,
 } from "../../../services/readingAdminApi";
+import ReadingBreadcrumb from "./ReadingBreadcrumb.jsx";
+import { useEnsureReadingTest } from "./readingStore.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
 
 const QUESTION_TYPES = [
@@ -36,6 +38,7 @@ function makeOptions(questionType) {
 
 export default function AdminReadingQuestionFormPage() {
   const { testId, exerciseId } = useParams();
+  useEnsureReadingTest(testId);
   const navigate = useNavigate();
 
   const [question, setQuestion] = useState({
@@ -67,7 +70,7 @@ export default function AdminReadingQuestionFormPage() {
           setQuestion((previous) => ({ ...previous, questionNumber: nextNumber }));
         }
       } catch (err) {
-        // Không chặn tạo Question nếu API gợi ý số câu bị lỗi.
+        // Không chặn tạo câu hỏi nếu API gợi ý số câu bị lỗi.
         console.error("Không tải được số câu tiếp theo:", err);
       }
     };
@@ -138,18 +141,18 @@ export default function AdminReadingQuestionFormPage() {
     setError("");
 
     if (!question.questionText.trim() || Number(question.questionNumber) < 1) {
-      setError("Bạn cần nhập số câu hợp lệ và nội dung Question.");
+      setError("Bạn cần nhập số câu hợp lệ và nội dung câu hỏi.");
       return;
     }
 
     if (isFillBlank) {
       if (!blanks.correctAnswer.trim()) {
-        setError("Vui lòng nhập đầy đủ đáp án Fill Blank.");
+        setError("Vui lòng nhập đáp án đúng cho ô trống.");
         return;
       }
     } else {
       if (options.some((item) => !item.optionText.trim())) {
-        setError("Vui lòng nhập nội dung cho tất cả Option.");
+        setError("Vui lòng nhập nội dung cho tất cả lựa chọn.");
         return;
       }
       if (!options.some((item) => item.isCorrect)) {
@@ -181,15 +184,14 @@ export default function AdminReadingQuestionFormPage() {
            }]
            : []
      }
-     console.log(payload)
      await createReadingQuestion(exerciseId,payload);
 
       navigate(backUrl, {
         replace: true,
-        state: { notice: "Đã tạo Question và các đáp án thành công." },
+        state: { notice: "Đã tạo câu hỏi và đáp án thành công." },
       });
     } catch (err) {
-      setError(err.message || "Không thể lưu Question và đáp án.");
+      setError(err.message || "Không thể lưu câu hỏi và đáp án.");
     } finally {
       setSaving(false);
     }
@@ -197,15 +199,13 @@ export default function AdminReadingQuestionFormPage() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <ReadingBreadcrumb testId={testId} exerciseId={exerciseId} current="Thêm câu hỏi" />
+      <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <AdminPageTitle title="Tạo Reading Question" />
-          <p className="mt-1 text-[15px] text-[#6b7080]">
-            Reading Exercise #{exerciseId} · Tạo câu hỏi và đáp án cùng lúc
-          </p>
+          <AdminPageTitle title="Thêm câu hỏi" />
         </div>
         <Link to={backUrl} className="admin-button">
-          <ArrowLeft size={16} /> Danh sách Question
+          <ArrowLeft size={16} /> Danh sách câu hỏi
         </Link>
       </div>
 
@@ -214,12 +214,12 @@ export default function AdminReadingQuestionFormPage() {
           <h3 className="mb-5 text-base font-black text-[#1b1d22]">Thông tin câu hỏi</h3>
           <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-2">
             <label className={labelClass}>
-              Question Number *
+              Số thứ tự câu *
               <input type="number" min="1" name="questionNumber" required
                 value={question.questionNumber} onChange={changeQuestion} className={fieldClass} />
             </label>
             <label className={labelClass}>
-              Question Type *
+              Dạng câu hỏi *
               <select name="questionType" value={question.questionType}
                 onChange={changeType} className={fieldClass}>
                 {QUESTION_TYPES.map((type) => (
@@ -229,7 +229,7 @@ export default function AdminReadingQuestionFormPage() {
             </label>
           </div>
           <label className={labelClass}>
-            Question Text *
+            Nội dung câu hỏi *
             <textarea name="questionText" rows={4} required
               value={question.questionText} onChange={changeQuestion}
               placeholder="Nhập nội dung câu hỏi..."
@@ -237,10 +237,10 @@ export default function AdminReadingQuestionFormPage() {
           </label>
           <p className="text-gray-400">Thêm ## đằng trước để hệ thống nhận diện đây là tiêu đề cần được in đậm </p>
           <label className={`${labelClass} mt-5`}>
-            Explanation
+            Giải thích
             <textarea name="explanation" rows={3}
               value={question.explanation} onChange={changeQuestion}
-              placeholder="Giải thích đáp án (tùy chọn)..."
+              placeholder="Giải thích đáp án (không bắt buộc)..."
               className={`${fieldClass} p-3 leading-6`} />
           </label>
         </section>
@@ -249,7 +249,7 @@ export default function AdminReadingQuestionFormPage() {
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-black text-[#1b1d22]">
-                {isFillBlank ? "Fill Blank Answers" : "Question Options"}
+                {isFillBlank ? "Đáp án ô trống" : "Các lựa chọn"}
               </h3>
               <p className="mt-1 text-[14px] text-[#6b7080]">
                 {isFillBlank ? "Nhập đáp án đúng cho từng ô trống." : "Nhập các lựa chọn và đánh dấu đáp án đúng."}
@@ -258,7 +258,7 @@ export default function AdminReadingQuestionFormPage() {
             { isMultipleChoice ? (
               <button type="button" disabled={ options.length >= 8} onClick={addOption}
                 className="admin-button">
-                <Plus size={15} /> Thêm Option
+                <Plus size={15} /> Thêm lựa chọn
               </button>
             ) : null}
           </div>
@@ -268,7 +268,7 @@ export default function AdminReadingQuestionFormPage() {
 
                 <div key={blanks.blankNumber} className="flex items-end gap-3 rounded-xl border border-[#e4e7ed] p-3">
                   <label className={`${labelClass} flex-1`}>
-                    Blank
+                    Đáp án đúng *
                     <input type="text" required value={blanks.correctAnswer}
 
                       onChange={(e) => updateBlank(e.target.value)}
@@ -299,7 +299,7 @@ export default function AdminReadingQuestionFormPage() {
                   {isMultipleChoice && (
                     <button type="button" disabled={options.length <= 2}
                       onClick={() => removeOption(index)}
-                      className="rounded-lg p-2 text-red-500 disabled:opacity-40" aria-label={`Xóa Option ${option.optionKey}`}>
+                      className="rounded-lg p-2 text-red-500 disabled:opacity-40" aria-label={`Xóa lựa chọn ${option.optionKey}`}>
                       <Trash2 size={15} />
                     </button>
                   )}
@@ -319,7 +319,7 @@ export default function AdminReadingQuestionFormPage() {
           </Link>
           <button type="submit" disabled={saving}
             className="admin-button is-primary">
-            <Save size={15} /> {saving ? "Đang lưu..." : "Lưu Question và đáp án"}
+            <Save size={15} /> {saving ? "Đang lưu..." : "Lưu câu hỏi và đáp án"}
           </button>
         </div>
       </form>

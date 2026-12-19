@@ -24,8 +24,9 @@ public static class DbSeeder
         // Users survive catalog edits, so even deleting every vocabulary set must not
         // restore the sample catalog on the next startup. Seed it only on first setup.
         var initializeVocabulary = !await context.Users.AnyAsync(cancellationToken)
-            && !await context.Topics.AnyAsync(t => t.ModuleType == "VOCABULARY", cancellationToken);
+            && !await context.Topics.IgnoreQueryFilters().AnyAsync(t => t.ModuleType == "VOCABULARY", cancellationToken);
 
+        // Các seeder tính cả dữ liệu đã xóa, để mục admin đã xóa không bị tạo lại khi khởi động.
         await GrammarSeeder.SeedAsync(context, cancellationToken);
         await UserSeeder.SeedAsync(context, cancellationToken);
         await PaymentOrderSeeder.SeedAsync(context, cancellationToken);

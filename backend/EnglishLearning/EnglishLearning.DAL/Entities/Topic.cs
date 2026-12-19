@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace EnglishLearning.DAL.Entities
 {
     [Table("topics")]
-    public class Topic
+    public class Topic : ISoftDeletable
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -36,5 +36,8 @@ namespace EnglishLearning.DAL.Entities
 
         [ForeignKey(nameof(CreateByUserId))]
         public User? Creator { get; set; }
+
+        [Column("deleted_at")]
+        public DateTime? DeletedAt { get; set; }
     }
 }

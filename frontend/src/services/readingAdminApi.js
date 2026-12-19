@@ -82,6 +82,22 @@ export const updateReadingTest = async (testId, payload) => {
     return data;
 };
 
+// Ẩn hoặc công khai Reading Test
+export const setReadingTestStatus = async (testId, isActive) => {
+    const response = await fetch(`${API_URL}/reading-tests/${testId}/status`, {
+        method: "PATCH",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${getAccessToken()}`
+        },
+        body: JSON.stringify({ isActive })
+    });
+
+    if (!response.ok) {
+        throw new Error("Không thể đổi trạng thái đề Reading");
+    }
+};
+
 // Xóa Reading Test
 export const deleteReadingTest = async (testId) => {
     const token = getAccessToken();
@@ -183,6 +199,23 @@ export const updateReadingExercise = async (testid,exerciseid, payload) => {
     return await response.json();
 };
 
+// Xóa Reading Exercise
+export const deleteReadingExercise = async (testId, exerciseId) => {
+    const token = getAccessToken();
+    const response = await fetch(`${API_URL}/reading-tests/${testId}/reading-exercises/${exerciseId}`, {
+        method: "DELETE",
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    });
+
+    if (!response.ok) {
+        throw new Error("Không thể xóa Passage");
+    }
+
+    return true;
+};
+
 // ================= READING QUESTION =================
 
 // Lấy danh sách Question thuộc Exercise
@@ -203,6 +236,12 @@ export const getReadingQuestions = async (exerciseId, signal) => {
     return data;
 };
 
+// Máy chủ trả lý do từ chối dạng chữ, ví dụ khi đề đã đủ 40 câu.
+const questionError = async (response, fallback) => {
+    const detail = response.status === 400 ? await response.text() : "";
+    return new Error(detail && !/^\s*[{<]/.test(detail) ? detail : fallback);
+};
+
 // Thêm Reading Question
 export const createReadingQuestion = async (exerciseId, payload) => {
     const token = getAccessToken();
@@ -219,7 +258,7 @@ export const createReadingQuestion = async (exerciseId, payload) => {
     });
 
     if (!response.ok) {
-        throw new Error("Không thể tạo Reading Question");
+        throw await questionError(response, "Không thể tạo câu hỏi Reading");
     }
 
     const data = await response.json();
@@ -241,7 +280,7 @@ export const updateReadingQuestion = async (exerciseId,optionid, payload) => {
         body: JSON.stringify(payload)
     })
     if (!response.ok) {
-        throw new Error("Không thể sửa Question Option")
+        throw await questionError(response, "Không thể cập nhật câu hỏi Reading");
     }
 }
 export const deleteReadingQuestion = async (exerciseId,questionid) => {
@@ -254,7 +293,7 @@ export const deleteReadingQuestion = async (exerciseId,questionid) => {
     });
 
     if (!response.ok) {
-        throw new Error("Không thể xóa Reading Test");
+        throw new Error("Không thể xóa câu hỏi Reading");
     }
 
     return true;

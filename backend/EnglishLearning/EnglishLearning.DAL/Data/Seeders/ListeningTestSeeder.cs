@@ -143,7 +143,7 @@ public static class ListeningTestSeeder
                             "SALLY:   There’s no charge for leaders and other adults – as many as you want to bring."),
                     ]),
 
-                // -------------------- PART 2 (Q11–Q15) --------------------
+                // -------------------- PART 2 (Q11–Q20) --------------------
                 new ExerciseSeed(
                     22,
                     "Stanthorpe Twinning Association",
@@ -217,9 +217,49 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "watch a match.", false),
                                 new OptionSeed("C", "take part in a competition.", false),
                             ]),
+                        new QuestionSeed(16, "Multiple-Choice", "in the old stables",
+                            "Where is the farm shop at Farley House?", "B",
+                            "There’s an excellent farm shop in the grounds where our visitors can buy local produce – it’s in the old stables, which is the first building you come to.",
+                            [
+                                new OptionSeed("A", "next to the car park", false),
+                                new OptionSeed("B", "in the old stables", true),
+                                new OptionSeed("C", "inside the main house", false),
+                            ]),
+                        new QuestionSeed(17, "Multiple-Choice", "use the disabled entry",
+                            "Visitors who find it difficult to use steps are advised to", "A",
+                            "The main entrance to the house has a lot of steps so you might want to use the disabled entry. This is on the far side of the house from the car park.",
+                            [
+                                new OptionSeed("A", "use an entrance on the far side of the house.", true),
+                                new OptionSeed("B", "ask for help at the main entrance.", false),
+                                new OptionSeed("C", "wait for the others in the café.", false),
+                            ]),
+                        new QuestionSeed(18, "Multiple-Choice", "end of the larger lake",
+                            "What does the speaker say about the adventure playground?", "C",
+                            "Children will probably be most interested in the adventure playground. That’s at the northern end of the larger lake, in a bend on the path that leads to the lake.",
+                            [
+                                new OptionSeed("A", "It has only just opened.", false),
+                                new OptionSeed("B", "It is in the woods.", false),
+                                new OptionSeed("C", "It is close to a lake.", true),
+                            ]),
+                        new QuestionSeed(19, "Multiple-Choice", "surrounded by a wall",
+                            "What does the speaker say about the kitchen gardens?", "B",
+                            "The kitchen gardens are rectangular and surrounded by a wall. They’re to the north-east of the house, quite near the smaller lake. They’re still in use and have a great collection of fruit and vegetables.",
+                            [
+                                new OptionSeed("A", "They are no longer in use.", false),
+                                new OptionSeed("B", "They have a wall around them.", true),
+                                new OptionSeed("C", "They are a long way from the house.", false),
+                            ]),
+                        new QuestionSeed(20, "Multiple-Choice", "great views",
+                            "According to the speaker, the Temple of the Four Winds is worth visiting because of", "C",
+                            "The Temple of the Four Winds is a bit more of a walk – but it’s worth it. There are great views over the whole area.",
+                            [
+                                new OptionSeed("A", "its unusual history.", false),
+                                new OptionSeed("B", "the plants that grow there.", false),
+                                new OptionSeed("C", "the views from it.", true),
+                            ]),
                     ]),
 
-                // -------------------- PART 3 (Q16–Q17) --------------------
+                // -------------------- PART 3 (Q21–Q30) --------------------
                 new ExerciseSeed(
                     20,
                     "Food technology projects",
@@ -303,7 +343,7 @@ public static class ListeningTestSeeder
                     COLIN:   Yes, it’s hard to know which varieties are safe to eat. Anyway maybe now…
                     """,
                     [
-                        new QuestionSeed(16, "Multiple-Choice", "prevent waste; designs",
+                        new QuestionSeed(21, "Multiple-Choice", "prevent waste; designs",
                             "Which TWO things did Colin find most satisfying about his bread reuse project? (Choose TWO letters, A–E)", "B,D",
                             "COLIN:   Yeah, I’d used that before, but in this project, I had time to play around with different patterns for the biscuits and finding how I could add fruit and vegetables to make them a more appetising colour, and I was really pleased with what I managed to produce.\nMARIE:   It must’ve been a great feeling to make something appetising out of bits of old bread that would’ve been thrown away otherwise.",
                             [
@@ -313,7 +353,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("D", "experimenting with designs and colours", true),
                                 new OptionSeed("E", "learning how to apply 3-D printing", false),
                             ]),
-                        new QuestionSeed(17, "Multiple-Choice", "drug storage; weight",
+                        new QuestionSeed(23, "Multiple-Choice", "drug storage; weight",
                             "Which TWO ways do the students agree that touch-sensitive sensors for food labels could be developed in future? (Choose TWO letters, A–E)", "A,E",
                             "MARIE:   No, things like milk and juice as well. But actually, I thought it might be really good for drug storage in hospitals and pharmacies.\nCOLIN:   Right. And coming back to food, maybe it’d be possible to use it for other things besides freshness. Like how many kilograms a joint of meat is. for example.",
                             [
@@ -323,9 +363,57 @@ public static class ListeningTestSeeder
                                 new OptionSeed("D", "to provide applications for blind people", false),
                                 new OptionSeed("E", "to indicate the weight of certain foods", true),
                             ]),
+                        new QuestionSeed(25, "Multiple-Choice", "full of imported foods",
+                            "What does Marie say about the trend towards local products?", "A",
+                            "MARIE:   Oh – things like more focus on local products? That seems so obvious, but the shops are still full of imported foods.",
+                            [
+                                new OptionSeed("A", "Shops still sell a lot of food from abroad.", true),
+                                new OptionSeed("B", "Local products cost too much.", false),
+                                new OptionSeed("C", "Most consumers already buy local products.", false),
+                            ]),
+                        new QuestionSeed(26, "Multiple-Choice", "It’s got to change",
+                            "What do Colin and Marie agree about food packaging?", "C",
+                            "COLIN:   One thing everyone’s aware of is the need for a reduction in unnecessary packaging – but just about everything you buy in supermarkets is still covered in plastic. The government needs to do something about it.\nMARIE:   Absolutely. It’s got to change.",
+                            [
+                                new OptionSeed("A", "Supermarkets have reduced it successfully.", false),
+                                new OptionSeed("B", "Most people are not aware of the problem.", false),
+                                new OptionSeed("C", "The present situation needs to change.", true),
+                            ]),
+                        new QuestionSeed(27, "Multiple-Choice", "for years now",
+                            "What does Marie say about gluten-free and lactose-free food?", "B",
+                            "MARIE:   For people with allergies or food intolerances? I don’t know. Lots of people I know have been buying that type of food for years now.",
+                            [
+                                new OptionSeed("A", "Only people with allergies buy it.", false),
+                                new OptionSeed("B", "People have been buying it for a long time.", true),
+                                new OptionSeed("C", "It is becoming more difficult to find.", false),
+                            ]),
+                        new QuestionSeed(28, "Multiple-Choice", "didn’t taste of anything",
+                            "What was wrong with the spice mix that Colin bought?", "A",
+                            "COLIN:   Yeah – I bought a ready-made spice mix for chicken which was supposed to be used by a chef I’d seen on television, and it didn’t actually taste of anything.",
+                            [
+                                new OptionSeed("A", "It had no flavour.", true),
+                                new OptionSeed("B", "It was too expensive.", false),
+                                new OptionSeed("C", "It was not made by the chef on the label.", false),
+                            ]),
+                        new QuestionSeed(29, "Multiple-Choice", "people aren’t aware",
+                            "What does Marie say about ‘ghost kitchens’?", "C",
+                            "MARIE:   Well, they might have the name of a restaurant, but actually they’re a cooking facility just for delivery meals – the public don’t ever go there. But people aren’t aware of that – it’s all kept very quiet.",
+                            [
+                                new OptionSeed("A", "They are only open at night.", false),
+                                new OptionSeed("B", "They belong to famous chefs.", false),
+                                new OptionSeed("C", "The public do not know about them.", true),
+                            ]),
+                        new QuestionSeed(30, "Multiple-Choice", "taking a big risk",
+                            "What worries the students about using mushrooms to treat health problems?", "B",
+                            "MARIE:   Hmm. They might be taking a big risk there.\nCOLIN:   Yes, it’s hard to know which varieties are safe to eat.",
+                            [
+                                new OptionSeed("A", "They are difficult to grow.", false),
+                                new OptionSeed("B", "Some of them may not be safe.", true),
+                                new OptionSeed("C", "They take a long time to work.", false),
+                            ]),
                     ]),
 
-                // -------------------- PART 4 (Q18–Q27) --------------------
+                // -------------------- PART 4 (Q31–Q40) --------------------
                 new ExerciseSeed(
                     23,
                     "The Ceide Fields",
@@ -351,34 +439,34 @@ public static class ListeningTestSeeder
                     So now I’d like to show you some …
                     """,
                     [
-                        new QuestionSeed(18, "Note-Completion-Part-4", "these must be walls",
+                        new QuestionSeed(31, "Note-Completion-Part-4", "these must be walls",
                             "## Céide Fields\n## Discovery\n- In the 1930s, a local teacher realised that stones beneath the bog surface were once [1].", "walls",
                             "The site was first discovered in the 1930s by a local teacher, Patrick Caulfield. He noticed that when local people were digging in the bog, they were constantly hitting against what seemed to be rows of stones. He realised that these must be walls and that they must be thousands of years old for them to predate the bog which subsequently grew over them."),
-                        new QuestionSeed(19, "Note-Completion-Part-4", "Caulfield's son Seamus",
+                        new QuestionSeed(32, "Note-Completion-Part-4", "Caulfield's son Seamus",
                             "- His [1] became an archaeologist and undertook an investigation of the site:", "son",
                             "It wasn’t until 40 years later, when Patrick Caulfield’s son Seamus, who had become an archaeologist by then, began to explore further."),
-                        new QuestionSeed(20, "Note-Completion-Part-4", "finding fuel",
+                        new QuestionSeed(33, "Note-Completion-Part-4", "finding fuel",
                             "- a traditional method used by local people to dig for [1] was used to identify where stones were located\n- carbon dating later proved the site was Neolithic.", "fuel",
                             "He inserted iron probes into the bog to map the formation of the stones, a traditional method which local people had always used for finding fuel buried in the bog for thousands of years."),
-                        new QuestionSeed(21, "Note-Completion-Part-4", "deficiency of oxygen",
+                        new QuestionSeed(34, "Note-Completion-Part-4", "deficiency of oxygen",
                             "- Items are well preserved in the bog because of a lack of [1].", "oxygen",
                             "Objects remain so well preserved in these conditions because of the acidity of the peat and the deficiency of oxygen."),
-                        new QuestionSeed(22, "Note-Completion-Part-4", "rectangular",
+                        new QuestionSeed(35, "Note-Completion-Part-4", "rectangular",
                             "## Neolithic farmers\n- Houses were [1] in shape and had a hole in the roof.", "rectangular",
                             "As they lived in permanent settlements, Neolithic farmers were able to build bigger houses. These weren’t round as people often assume, but rectangular with a small hole in the roof that allowed smoke to escape."),
-                        new QuestionSeed(23, "Note-Completion-Part-4", "served as lamps",
+                        new QuestionSeed(36, "Note-Completion-Part-4", "served as lamps",
                             "- Neolithic innovations include: cooking indoors; pots used for storage and to make [1].", "lamps",
                             "The pots were used for many things; as well as for storing food, pots were filled with a small amount of fat and when this was set alight, they served as lamps."),
-                        new QuestionSeed(24, "Note-Completion-Part-4", "extended family",
+                        new QuestionSeed(37, "Note-Completion-Part-4", "extended family",
                             "- Each field at Céide was large enough to support a big [1].", "family",
                             "Evidence from the Céide Fields suggests that each plot of land was of a suitable size to sustain an extended family."),
-                        new QuestionSeed(25, "Note-Completion-Part-4", "shelter in the winter",
+                        new QuestionSeed(38, "Note-Completion-Part-4", "shelter in the winter",
                             "- The fields were probably used to restrict the grazing of animals – no evidence of structures to house them during [1].", "winter",
                             "This must have been a year-round activity as no structures have been found which would have been used to shelter animals in the winter."),
-                        new QuestionSeed(26, "Note-Completion-Part-4", "soil less productive",
+                        new QuestionSeed(39, "Note-Completion-Part-4", "soil less productive",
                             "## Reasons for the decline in farming\n- a decline in [1] quality", "soil",
                             "The soil would have become less productive and led to the abandonment of farming."),
-                        new QuestionSeed(27, "Note-Completion-Part-4", "a lot more rain",
+                        new QuestionSeed(40, "Note-Completion-Part-4", "a lot more rain",
                             "- an increase in [1]", "rain",
                             "The farmers at Céide would have enjoyed a relatively dry period, but this began to change and the conditions became wetter as there was a lot more rain."),
                     ]),
@@ -527,7 +615,7 @@ public static class ListeningTestSeeder
                             "COLEMAN:   The only trouble is that he sometimes gets us to play one at a time – you know, alone."),
                     ]),
 
-                // -------------------- PART 2 (Q11–Q18) --------------------
+                // -------------------- PART 2 (Q11–Q20) --------------------
                 new ExerciseSeed(
                     22,
                     "Lifeboat Volunteer",
@@ -615,7 +703,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("D", "The casualty care activities were particularly challenging for him.", false),
                                 new OptionSeed("E", "The wave tank activities provided practice in survival techniques.", true),
                             ]),
-                        new QuestionSeed(18, "Multiple-Choice", "winter; like a family",
+                        new QuestionSeed(19, "Multiple-Choice", "winter; like a family",
                             "Which TWO things does David find most motivating about the work he does? (Choose TWO letters, A–E)", "A,B",
                             "They’re a great group – we’re like a family really, which helps when you’re dragging yourself out of bed on a cold stormy night. But actually, it’s the colder months that can be the most rewarding time. That’s when the incidents tend to be more serious, and you realise that you can make a huge difference to the outcome.",
                             [
@@ -627,7 +715,7 @@ public static class ListeningTestSeeder
                             ]),
                     ]),
 
-                // -------------------- PART 3 (Q19–Q24) --------------------
+                // -------------------- PART 3 (Q21–Q30) --------------------
                 new ExerciseSeed(
                     21,
                     "Recycling footwear",
@@ -715,7 +803,7 @@ public static class ListeningTestSeeder
                     BELLA:   Absolutely. So let’s discuss …
                     """,
                     [
-                        new QuestionSeed(19, "Multiple-Choice", "isn't enough to say",
+                        new QuestionSeed(21, "Multiple-Choice", "isn't enough to say",
                             "At first, Don thought the topic of recycling footwear might be too", "A",
                             "DON:   Well, before I started reading it, I thought recycling footwear, well, although it’s quite interesting, perhaps there isn’t enough to say about it, cos we put shoes in recycling bins, they go to charity shops and that’s about it.",
                             [
@@ -723,7 +811,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "hard to research.", false),
                                 new OptionSeed("C", "boring for listeners.", false),
                             ]),
-                        new QuestionSeed(20, "Multiple-Choice", "casual for school uniform",
+                        new QuestionSeed(22, "Multiple-Choice", "casual for school uniform",
                             "When discussing trainers, Bella and Don disagree about", "B",
                             "DON:   I know. I guess they are very hard-wearing, but don’t they look a bit casual for school uniform? I don’t think they’re right for that.\nBELLA:   Actually, I think some of them look quite smart on pupils … better than a scruffy old pair of shoes.",
                             [
@@ -731,7 +819,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "how suitable they are for school.", true),
                                 new OptionSeed("C", "how quickly they wear out.", false),
                             ]),
-                        new QuestionSeed(21, "Multiple-Choice", "don't look great on me",
+                        new QuestionSeed(23, "Multiple-Choice", "don't look great on me",
                             "Bella says that she sometimes recycles shoes because", "B",
                             "BELLA:   I must admit, I’ve recycled some perfectly good shoes, that haven’t gone out of fashion and still fit, just because they don’t look great on me any more. That’s awful isn’t it?",
                             [
@@ -739,7 +827,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "she no longer likes them.", true),
                                 new OptionSeed("C", "they are no longer in fashion.", false),
                             ]),
-                        new QuestionSeed(22, "Multiple-Choice", "fallen to 6 percent",
+                        new QuestionSeed(24, "Multiple-Choice", "fallen to 6 percent",
                             "What did the article say that confused Don?", "B",
                             "DON:   No. But then it said that the amount of recycled footwear has fallen: it’s 6 percent now compared to a previous level of 11 percent. That doesn’t seem to make sense.",
                             [
@@ -747,7 +835,39 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "Less footwear is recycled now than in the past.", true),
                                 new OptionSeed("C", "People dispose of more footwear than they used to.", false),
                             ]),
-                        new QuestionSeed(23, "Multiple-Choice", "pairs weren't identical",
+                        new QuestionSeed(25, "Multiple-Choice", "stained with mud and grass",
+                            "Why were the ladies’ high-heeled shoes rejected for recycling?", "A",
+                            "DON:   It looked like someone had only worn them once, but in a very wet field so the heels were too stained with mud and grass to re-sell them.",
+                            [
+                                new OptionSeed("A", "The heels were too dirty.", true),
+                                new OptionSeed("B", "The colour had faded.", false),
+                                new OptionSeed("C", "They were made of cheap material.", false),
+                            ]),
+                        new QuestionSeed(26, "Multiple-Choice", "a much lighter shade",
+                            "What was the problem with the leather ankle boots?", "C",
+                            "DON:   Apparently, the heels were worn – but that wasn’t the problem. One of the shoes was a much lighter shade than the other one – it had obviously been left in the sun.",
+                            [
+                                new OptionSeed("A", "The heels were badly worn.", false),
+                                new OptionSeed("B", "They were different sizes.", false),
+                                new OptionSeed("C", "One was a different shade from the other.", true),
+                            ]),
+                        new QuestionSeed(27, "Multiple-Choice", "easy to find the other",
+                            "Why could the red baby shoes not be re-sold?", "B",
+                            "DON:   Oh yes – we’re told to tie shoes together when we put them in a recycling bin, but people often don’t bother.\nBELLA:   You’d think it would have been easy to find the other, but it wasn’t.",
+                            [
+                                new OptionSeed("A", "They had been worn too much.", false),
+                                new OptionSeed("B", "One of the pair was missing.", true),
+                                new OptionSeed("C", "They were tied together too tightly.", false),
+                            ]),
+                        new QuestionSeed(28, "Multiple-Choice", "one of the soles was worn",
+                            "What was wrong with the trainers?", "A",
+                            "BELLA:   Yeah – weren’t they split?\nDON:   Not exactly. One of the soles was so worn under the foot that you could put your finger through it.",
+                            [
+                                new OptionSeed("A", "One of the soles was almost worn through.", true),
+                                new OptionSeed("B", "The sides had split.", false),
+                                new OptionSeed("C", "They were too old-fashioned.", false),
+                            ]),
+                        new QuestionSeed(29, "Multiple-Choice", "pairs weren't identical",
                             "Why did the project to make 'new' shoes out of old shoes fail?", "C",
                             "DON:   Well, people didn’t refuse them for that reason, did they? It was because the pairs of shoes weren’t identical.",
                             [
@@ -755,7 +875,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "There were not enough good parts to use in the old shoes.", false),
                                 new OptionSeed("C", "The shoes in the 'new' pairs were not completely alike.", true),
                             ]),
-                        new QuestionSeed(24, "Multiple-Choice", "very different approach",
+                        new QuestionSeed(30, "Multiple-Choice", "very different approach",
                             "Bella and Don agree that they can present their topic", "A",
                             "DON:   It’s not as simple as you first think, and we can show that by taking a very different approach to it.",
                             [
@@ -765,7 +885,7 @@ public static class ListeningTestSeeder
                             ]),
                     ]),
 
-                // -------------------- PART 4 (Q25–Q34) --------------------
+                // -------------------- PART 4 (Q31–Q40) --------------------
                 new ExerciseSeed(
                     20,
                     "Tardigrades",
@@ -791,34 +911,34 @@ public static class ListeningTestSeeder
                     Does anyone have any questions they’d like to ask?
                     """,
                     [
-                        new QuestionSeed(25, "Note-Completion-Part-4", "way they move",
+                        new QuestionSeed(31, "Note-Completion-Part-4", "way they move",
                             "## Tardigrades\n- more than 1,000 species, 0.05–1.2 millimetres long\n- also known as water 'bears' (due to how they [1]) and 'moss piglets'", "move",
                             "They are also sometimes called ‘water bears’: ‘water’ because that’s where they thrive best, and ‘bear’ because of the way they move."),
-                        new QuestionSeed(26, "Note-Completion-Part-4", "body is short",
+                        new QuestionSeed(32, "Note-Completion-Part-4", "body is short",
                             "## Physical appearance\n- a [1] round body and four pairs of legs", "short",
                             "They have a body which is short, and also rounded — a bit like a barrel — and the body comprises four segments."),
-                        new QuestionSeed(27, "Note-Completion-Part-4", "discs/disks",
+                        new QuestionSeed(33, "Note-Completion-Part-4", "discs/disks",
                             "- claws or [1] for gripping", "discs/disks",
                             "I should also say that some species don’t have any claws: what they have are discs, and these work by means of suction. They enable the tardigrade to cling to surfaces or to grip its prey."),
-                        new QuestionSeed(28, "Note-Completion-Part-4", "oxygen and blood",
+                        new QuestionSeed(34, "Note-Completion-Part-4", "oxygen and blood",
                             "- absence of respiratory organs\n- body filled with a liquid that carries both [1] and blood", "oxygen",
                             "Within the body, there are no lungs, or any organs for breathing at all. Instead, oxygen and also blood are transported in a fluid that fills the cavity of the body."),
-                        new QuestionSeed(29, "Note-Completion-Part-4", "kind of tube",
+                        new QuestionSeed(35, "Note-Completion-Part-4", "kind of tube",
                             "- mouth shaped like a [1] with teeth called stylets", "tube",
                             "The tardigrade’s mouth is a kind of tube that can open outwards to reveal teeth-like structures known as ‘stylets’."),
-                        new QuestionSeed(30, "Note-Completion-Part-4", "withstand temperatures",
+                        new QuestionSeed(36, "Note-Completion-Part-4", "withstand temperatures",
                             "## Habitat\n- often found at the bottom of a lake or on plants\n- very resilient and can exist in very low or high [1]", "temperatures",
                             "they’re also able to withstand temperatures as low as minus –200 degrees centigrade, or highs of more than 148 degrees centigrade, which is incredibly hot."),
-                        new QuestionSeed(31, "Note-Completion-Part-4", "produce a protein",
+                        new QuestionSeed(37, "Note-Completion-Part-4", "produce a protein",
                             "## Cryptobiosis\n- In dry conditions, they roll into a ball called a 'tun'.\n- They stay alive with a much lower metabolism than usual.\n- A type of [1] ensures their DNA is not damaged.", "protein",
                             "While in this state of cryptobiosis, tardigrades produce a protein that protects their DNA."),
-                        new QuestionSeed(32, "Note-Completion-Part-4", "survive in space",
+                        new QuestionSeed(38, "Note-Completion-Part-4", "survive in space",
                             "- Research is underway to find out how many days they can stay alive in [1].", "space",
                             "There are currently several tests taking place in space, to determine how long tardigrades might be able to survive there. I believe the record so far is 10 day."),
-                        new QuestionSeed(33, "Note-Completion-Part-4", "fluid from seaweed",
+                        new QuestionSeed(39, "Note-Completion-Part-4", "fluid from seaweed",
                             "## Feeding\n- consume liquids, e.g., those found in moss or [1]\n- may eat other tardigrades", "seaweed",
                             "They suck the juices from moss, or extract fluid from seaweed, but some species prey on other tardigrades, from other species or within their own."),
-                        new QuestionSeed(34, "Note-Completion-Part-4", "not on endangered list",
+                        new QuestionSeed(40, "Note-Completion-Part-4", "not on endangered list",
                             "## Conservation status\n- They are not considered to be [1].", "endangered",
                             "So, it will probably come as no surprise to you, that tardigrades have not been evaluated by the International Union for Conservation of Nature and are not on any endangered list."),
                     ]),
@@ -977,7 +1097,7 @@ public static class ListeningTestSeeder
                             "LEON: Well – not that, but they have a whole range of tarts and the best are the strawberry ones."),
                     ]),
 
-                // -------------------- PART 2 (Q11–Q12) --------------------
+                // -------------------- PART 2 (Q11–Q20) --------------------
                 new ExerciseSeed(
                     30,
                     "Children's book festival",
@@ -1013,7 +1133,55 @@ public static class ListeningTestSeeder
                     PRESENTER:   Well Jenny, I think that’s really useful… .
                     """,
                     [
-                        new QuestionSeed(11, "Multiple-Choice", "funny; important topic",
+                        new QuestionSeed(11, "Multiple-Choice", "a chance for deaf children",
+                            "The ‘Superheroes’ event is intended for children who", "B",
+                            "JENNY:   This is a chance for deaf children to share their reading experiences with author Madeleine Gordon, who is herself hearing impaired.",
+                            [
+                                new OptionSeed("A", "would like to become authors.", false),
+                                new OptionSeed("B", "are deaf.", true),
+                                new OptionSeed("C", "do not enjoy reading.", false),
+                            ]),
+                        new QuestionSeed(12, "Multiple-Choice", "do some role play",
+                            "In the ‘Just do it’ workshop, children will be able to", "C",
+                            "JENNY:   He’ll take participants on a magical journey to faraway lands with an opportunity for aspiring actors to do some role play.",
+                            [
+                                new OptionSeed("A", "learn how to illustrate a book.", false),
+                                new OptionSeed("B", "talk about journeys they have made.", false),
+                                new OptionSeed("C", "take part in role play.", true),
+                            ]),
+                        new QuestionSeed(13, "Multiple-Choice", "compare with own experiences",
+                            "In ‘Count on me’, teenagers will be asked to", "A",
+                            "JENNY:   It looks at some of the friendships described in popular books and asks participants to compare these with their own experiences.",
+                            [
+                                new OptionSeed("A", "compare friendships in books with their own.", true),
+                                new OptionSeed("B", "write a story about a friend.", false),
+                                new OptionSeed("C", "recommend a book to a friend.", false),
+                            ]),
+                        new QuestionSeed(14, "Multiple-Choice", "experience loneliness",
+                            "What will children write about in the ‘Speak up’ workshop?", "B",
+                            "JENNY:   This is a creative writing workshop encouraging children to describe situations where young people experience loneliness.",
+                            [
+                                new OptionSeed("A", "family holidays", false),
+                                new OptionSeed("B", "feeling lonely", true),
+                                new OptionSeed("C", "learning to speak in public", false),
+                            ]),
+                        new QuestionSeed(15, "Multiple-Choice", "writing a poem",
+                            "What will children do in the ‘Jump for joy’ event?", "A",
+                            "JENNY:   Nina will get children to celebrate the word ‘joy’ by writing a poem.",
+                            [
+                                new OptionSeed("A", "write a poem", true),
+                                new OptionSeed("B", "learn a traditional dance", false),
+                                new OptionSeed("C", "design a medal", false),
+                            ]),
+                        new QuestionSeed(16, "Multiple-Choice", "bound to be very popular",
+                            "Why should people book early for the ‘Sticks and stones’ event?", "C",
+                            "JENNY:   This will be a musical event where children will have the chance to play steel drums. This is bound to be very popular, so please book as soon as possible.",
+                            [
+                                new OptionSeed("A", "There are only a few steel drums.", false),
+                                new OptionSeed("B", "It will take place in a small room.", false),
+                                new OptionSeed("C", "A lot of people will want to attend.", true),
+                            ]),
+                        new QuestionSeed(17, "Multiple-Choice", "funny; important topic",
                             "Which TWO reasons does the speaker give for recommending Alive and Kicking? (Choose TWO letters, A–E)", "D,E",
                             "JENNY:   It deals with the serious issue of immigration and all the challenges the boy has to face at school and with the language barrier, etc. Usually, books like this are quite sad, but this one actually made me cry with laughter.",
                             [
@@ -1023,7 +1191,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("D", "It is funny.", true),
                                 new OptionSeed("E", "It deals with an important topic.", true),
                             ]),
-                        new QuestionSeed(12, "Multiple-Choice", "audio books; librarians",
+                        new QuestionSeed(19, "Multiple-Choice", "audio books; librarians",
                             "Which TWO pieces of advice does the speaker give to parents about reading? (Choose TWO letters, A–E)", "B,C",
                             "JENNY:   If you don’t have time for this, then let them listen to audio books. Often, they’ll want to read books they’ve listened to for themselves. ... You can introduce new authors and genres to them. Librarians should be able to help you with this.",
                             [
@@ -1035,7 +1203,7 @@ public static class ListeningTestSeeder
                             ]),
                     ]),
 
-                // -------------------- PART 3 (Q13–Q17) --------------------
+                // -------------------- PART 3 (Q21–Q30) --------------------
                 new ExerciseSeed(
                     26,
                     "Science experiment with mice",
@@ -1127,7 +1295,7 @@ public static class ListeningTestSeeder
                     JAKE:   Yes. One thing…
                     """,
                     [
-                        new QuestionSeed(13, "Multiple-Choice", "no real engagement",
+                        new QuestionSeed(21, "Multiple-Choice", "no real engagement",
                             "How does Clare feel about the students in her Year 12 science class?", "C",
                             "CLARE:   Well, I don’t have discipline problems as such. It’s just that they don’t seem to think that science has anything to do with their lives. It’s depressing. They listen to what I say, and I gave them a test last week and the results weren’t too bad, but there’s no real engagement.",
                             [
@@ -1135,7 +1303,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "challenged by their poor behaviour in class", false),
                                 new OptionSeed("C", "frustrated at their lack of interest in the subject", true),
                             ]),
-                        new QuestionSeed(14, "Multiple-Choice", "medical records secret",
+                        new QuestionSeed(22, "Multiple-Choice", "medical records secret",
                             "How does Jake react to Clare's suggestion about an experiment based on children's diet?", "B",
                             "JAKE:   OK, but you’d also need to have access to the children’s medical records and I don’t think people would be happy about that; confidentiality would be an issue. If you could get the right data, the conclusions might be significant, but I suspect it’s just not going to be easy.",
                             [
@@ -1143,7 +1311,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "He feels some of the data might be difficult to obtain.", true),
                                 new OptionSeed("C", "He suspects that the conclusions might be upsetting.", false),
                             ]),
-                        new QuestionSeed(15, "Multiple-Choice", "not true for people",
+                        new QuestionSeed(23, "Multiple-Choice", "not true for people",
                             "What problem do they agree may be involved in an experiment involving animals?", "A",
                             "CLARE:   But if we found out that, say, a particular diet affects the health of animals, the same thing wouldn’t necessarily be true for people, would it?\nJAKE:   No that’s true, but the findings for any experiment are going to be limited. It’s inevitable.",
                             [
@@ -1151,7 +1319,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "It may be complicated to get permission.", false),
                                 new OptionSeed("C", "Students may not be happy about animal experiments.", false),
                             ]),
-                        new QuestionSeed(16, "Multiple-Choice", "control their own diet",
+                        new QuestionSeed(24, "Multiple-Choice", "control their own diet",
                             "What question do they decide the experiment should address?", "A",
                             "CLARE:   In fact, maybe the focus could be on whether mice can control their own diet.\nJAKE:   So, what happens when they have access to more sugar, that they don’t really need?\nCLARE:   Exactly. Do they eat it or do they decide to leave it?",
                             [
@@ -1159,7 +1327,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "Does an increase in sugar lead to health problems?", false),
                                 new OptionSeed("C", "How much do supplements of different kinds affect health?", false),
                             ]),
-                        new QuestionSeed(17, "Multiple-Choice", "more active, wheel",
+                        new QuestionSeed(25, "Multiple-Choice", "more active, wheel",
                             "Clare might also consider doing another experiment involving", "C",
                             "JAKE:   Great. Then later on, you could do a follow-up experiment adding another variable. Like, you could give some of the mice the chance to be more active, running on a wheel or something, and the others just sit around and don’t do much.\nCLARE:   ... But I think your idea would be more interesting, I might think about that some more.",
                             [
@@ -1167,9 +1335,49 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "different genetic strains of mice.", false),
                                 new OptionSeed("C", "varying amounts of exercise.", true),
                             ]),
+                        new QuestionSeed(26, "Multiple-Choice", "all young ones",
+                            "Jake says that the mice used in the experiment should all be", "A",
+                            "JAKE:   I’d say about 12. And all young ones, not a mixture of old and young.",
+                            [
+                                new OptionSeed("A", "young.", true),
+                                new OptionSeed("B", "male.", false),
+                                new OptionSeed("C", "the same weight.", false),
+                            ]),
+                        new QuestionSeed(27, "Multiple-Choice", "use food colouring",
+                            "How will Clare tell the two groups of mice apart?", "B",
+                            "JAKE:   You could use food colouring, that wouldn’t hurt them.\nCLARE:   Perfect.",
+                            [
+                                new OptionSeed("A", "by putting a tag on each mouse", false),
+                                new OptionSeed("B", "by using food colouring", true),
+                                new OptionSeed("C", "by choosing mice of different colours", false),
+                            ]),
+                        new QuestionSeed(28, "Multiple-Choice", "just ordinary mouse food",
+                            "What will the mice in Group A be given to eat?", "C",
+                            "CLARE:   Then each group would go into a separate cage, and one group, let’s call them group A, would be the control group. So they’d just have ordinary mouse food.",
+                            [
+                                new OptionSeed("A", "cereal with sugar", false),
+                                new OptionSeed("B", "mouse food with extra sugar", false),
+                                new OptionSeed("C", "ordinary mouse food only", true),
+                            ]),
+                        new QuestionSeed(29, "Multiple-Choice", "once a week",
+                            "How often does Jake think the mice should be weighed?", "B",
+                            "JAKE:   Hmm. Then you’d need to weigh the mice, I should think once a week.",
+                            [
+                                new OptionSeed("A", "every day", false),
+                                new OptionSeed("B", "once a week", true),
+                                new OptionSeed("C", "only at the end of the experiment", false),
+                            ]),
+                        new QuestionSeed(30, "Multiple-Choice", "just use a plastic box",
+                            "What does Jake say about the weighing chamber?", "A",
+                            "JAKE:   So you need something called a weighing chamber to stop the mice from running away. It sounds complicated, but actually you can just use a plastic box with holes in the top.",
+                            [
+                                new OptionSeed("A", "A simple plastic box can be used.", true),
+                                new OptionSeed("B", "It must be bought from a special shop.", false),
+                                new OptionSeed("C", "It may frighten the mice.", false),
+                            ]),
                     ]),
 
-                // -------------------- PART 4 (Q18–Q27) --------------------
+                // -------------------- PART 4 (Q31–Q40) --------------------
                 new ExerciseSeed(
                     21,
                     "Microplastics",
@@ -1199,34 +1407,34 @@ public static class ListeningTestSeeder
                     The conclusions of the study make for very interesting reading – I’ve included the reference in the notes to give you at the end of this session. To summarise, the authors proposed the idea that we need to regard soil as we would regard any other process in nature. This means we should accept the implications of soil being dependent on decaying and dead matter constantly being passed through the bodies of earthworms. That is, when soil becomes impoverished by the presence of microplastics, not only ecosystems but also the whole of society are negatively impacted.
                     """,
                     [
-                        new QuestionSeed(18, "Note-Completion-Part-4", "synthetic clothing",
+                        new QuestionSeed(31, "Note-Completion-Part-4", "synthetic clothing",
                             "## Microplastics\n## Where microplastics come from\n- fibres from some [1] during washing", "clothing/clothes",
                             "Threads and microfibres detach from synthetic clothing every time they’re put in a washing machine, and these find their way into the water system."),
-                        new QuestionSeed(19, "Note-Completion-Part-4", "damaging their mouths",
+                        new QuestionSeed(32, "Note-Completion-Part-4", "damaging their mouths",
                             "## Effects of microplastics\n- They cause injuries to the [1] of wildlife and affect their digestive systems.", "mouths",
                             "There is evidence that microplastics harm small creatures in a variety of ways, such as by damaging their mouths, or by impairing their ability to feed, for example when microplastics get lodged in their digestive system."),
-                        new QuestionSeed(20, "Note-Completion-Part-4", "salt and seafood",
+                        new QuestionSeed(33, "Note-Completion-Part-4", "salt and seafood",
                             "- They enter the food chain, e.g., in bottled and tap water, [1] and seafood.", "salt",
                             "What’s more, salt and many kinds of seafood have also been found to contain microplastics."),
-                        new QuestionSeed(21, "Note-Completion-Part-4", "cleansers toothpaste",
+                        new QuestionSeed(34, "Note-Completion-Part-4", "cleansers toothpaste",
                             "- They may not affect human health, but they are already banned in skin cleaning products and [1] in some countries.", "toothpaste",
                             "In many countries, including here in the UK, there is legislation which prevents manufacturers from adding plastic microbeads to shower gels, facial cleansers and toothpaste."),
-                        new QuestionSeed(22, "Note-Completion-Part-4", "fertilisers/fertilizers",
+                        new QuestionSeed(35, "Note-Completion-Part-4", "fertilisers/fertilizers",
                             "- Microplastics enter the soil through the air, rain and [1].", "fertilisers/fertilizers",
                             "What’s more, many of the fertilisers used by both farmers and gardeners contain microplastics."),
-                        new QuestionSeed(23, "Note-Completion-Part-4", "mix nutrients into it",
+                        new QuestionSeed(36, "Note-Completion-Part-4", "mix nutrients into it",
                             "## Microplastics in the soil – a study by Anglia Ruskin University\n- Earthworms are important because they add [1] to the soil.", "nutrients",
                             "By feeding on soil, they mix nutrients into it, thereby making it more fertile."),
-                        new QuestionSeed(24, "Note-Completion-Part-4", "inhibit plant growth",
+                        new QuestionSeed(37, "Note-Completion-Part-4", "inhibit plant growth",
                             "- The study aimed to find whether microplastics in earthworms affect the [1] of plants.", "growth",
                             "The researchers set out to discover whether the introduction of microplastics into the soil – and the subsequent ingestion of these by earthworms – would impact soil quality and ultimately inhibit plant growth."),
-                        new QuestionSeed(25, "Note-Completion-Part-4", "lost weight rapidly",
+                        new QuestionSeed(38, "Note-Completion-Part-4", "lost weight rapidly",
                             "- The study found that microplastics caused: [1] loss in earthworms", "weight",
                             "The result was that the worms lost weight rapidly."),
-                        new QuestionSeed(26, "Note-Completion-Part-4", "amount of acid",
+                        new QuestionSeed(39, "Note-Completion-Part-4", "amount of acid",
                             "- fewer seeds to germinate\n- a rise in the level of [1] in the soil.", "acid",
                             "The team also discovered that there was an increase in the amount of acid found in the soil, and this was attributed mainly to the microplastic particles from conventional HDPE plastic."),
-                        new QuestionSeed(27, "Note-Completion-Part-4", "ecosystems; society",
+                        new QuestionSeed(40, "Note-Completion-Part-4", "ecosystems; society",
                             "- The study concluded: soil should be seen as an important natural process; changes to soil damage both ecosystems and [1].", "society",
                             "That is, when soil becomes impoverished by the presence of microplastics, not only ecosystems but also the whole of society are negatively impacted."),
                     ]),
@@ -1381,7 +1589,7 @@ public static class ListeningTestSeeder
                             "KAEDEN:   But make sure you put on thermal gloves when you take anything out of the cold-room. The temperature’s low enough in there to get frostbite from touching things."),
                     ]),
 
-                // -------------------- PART 2 (Q11–Q14) --------------------
+                // -------------------- PART 2 (Q11–Q20) --------------------
                 new ExerciseSeed(
                     17,
                     "Compton Park Runners Club",
@@ -1423,7 +1631,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("D", "It is difficult to stay motivated.", false),
                                 new OptionSeed("E", "There is a lack of individual support.", true),
                             ]),
-                        new QuestionSeed(12, "Multiple-Choice", "twice a week; music",
+                        new QuestionSeed(13, "Multiple-Choice", "twice a week; music",
                             "Which TWO tips does Liz recommend for new runners? (Choose TWO letters, A–E)", "A,D",
                             "Listening to music can be very helpful – it takes your mind off things and helps your body get into a rhythm. ... but you need to be consistent, so aim to train regularly -twice a week is enough to begin with.",
                             [
@@ -1433,7 +1641,39 @@ public static class ListeningTestSeeder
                                 new OptionSeed("D", "listening to music during runs", true),
                                 new OptionSeed("E", "running very slowly", false),
                             ]),
-                        new QuestionSeed(13, "Multiple-Choice", "support of the spectators",
+                        new QuestionSeed(15, "Multiple-Choice", "being the slowest runner",
+                            "Before she joined the club, Ceri was worried that she would", "A",
+                            "She was worried about being left behind and being the slowest runner.",
+                            [
+                                new OptionSeed("A", "be slower than everyone else.", true),
+                                new OptionSeed("B", "be older than everyone else.", false),
+                                new OptionSeed("C", "get injured.", false),
+                            ]),
+                        new QuestionSeed(16, "Multiple-Choice", "a friend encouraged him",
+                            "James first came to the club because", "C",
+                            "James had always hated the idea of running but a friend encouraged him to come along for a taster session and he hasn’t looked back.",
+                            [
+                                new OptionSeed("A", "he had a stressful job.", false),
+                                new OptionSeed("B", "he had always enjoyed running.", false),
+                                new OptionSeed("C", "a friend persuaded him to try it.", true),
+                            ]),
+                        new QuestionSeed(17, "Multiple-Choice", "feels much more relaxed",
+                            "How has running helped Leo?", "B",
+                            "But after experiencing a lot of stress at work he came along to us and gave it a go. Now he says he feels much more relaxed and he looks forward to his weekly run.",
+                            [
+                                new OptionSeed("A", "He has more free time.", false),
+                                new OptionSeed("B", "He feels less stressed.", true),
+                                new OptionSeed("C", "He sleeps better at night.", false),
+                            ]),
+                        new QuestionSeed(18, "Multiple-Choice", "when he retired",
+                            "When did Mark decide to take up running?", "A",
+                            "He’s never considered himself to be a sporty person and it was only when he retired that he decided to take up the challenge of trying to run 5 kilometres.",
+                            [
+                                new OptionSeed("A", "after he stopped working", true),
+                                new OptionSeed("B", "after he had been ill", false),
+                                new OptionSeed("C", "after watching a race", false),
+                            ]),
+                        new QuestionSeed(19, "Multiple-Choice", "support of the spectators",
                             "What does Liz say about running her first marathon?", "C",
                             "I managed to complete it in four hours, but I felt like giving up halfway through -it was only the support of the spectators that kept me going.",
                             [
@@ -1441,7 +1681,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "Her husband persuaded her to do it.", false),
                                 new OptionSeed("C", "She nearly gave up before the end.", true),
                             ]),
-                        new QuestionSeed(14, "Multiple-Choice", "a few weeks of training",
+                        new QuestionSeed(20, "Multiple-Choice", "a few weeks of training",
                             "Liz says new runners should sign up for a race", "B",
                             "But after you’ve been training for a few weeks, it’s worth putting your name down for a 5K – some people find they only need a few practice runs before taking part in a race, but I’d give yourself a couple of months at least.",
                             [
@@ -1451,7 +1691,7 @@ public static class ListeningTestSeeder
                             ]),
                     ]),
 
-                // -------------------- PART 3 (Q15–Q19) --------------------
+                // -------------------- PART 3 (Q21–Q30) --------------------
                 new ExerciseSeed(
                     30,
                     "Books and bookshops",
@@ -1583,7 +1823,7 @@ public static class ListeningTestSeeder
                     KIERAN:   Pretty central then. You’ll have to take me there some time!
                     """,
                     [
-                        new QuestionSeed(15, "Multiple-Choice", "support the spine",
+                        new QuestionSeed(21, "Multiple-Choice", "support the spine",
                             "Kieran thinks the packing advice given by Jane's grandfather is", "A",
                             "JANE:   He says you have to support the spine otherwise the paper can come away from the cover.\nKIERAN:   Yeah – that’s obvious.",
                             [
@@ -1591,7 +1831,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "hard to follow.", false),
                                 new OptionSeed("C", "over-protective.", false),
                             ]),
-                        new QuestionSeed(16, "Multiple-Choice", "remind me of him",
+                        new QuestionSeed(22, "Multiple-Choice", "remind me of him",
                             "How does Jane feel about the books her grandfather has given her?", "C",
                             "JANE:   I should dump them really if they’re going to deteriorate further, but I’d feel bad. They’ll always remind me of him. He’s quite a collector, you know.",
                             [
@@ -1599,7 +1839,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "They should go to a collector.", false),
                                 new OptionSeed("C", "They have sentimental value for her.", true),
                             ]),
-                        new QuestionSeed(17, "Multiple-Choice", "colorful book on a table",
+                        new QuestionSeed(23, "Multiple-Choice", "colorful book on a table",
                             "Jane and Kieran agree that hardback books should be", "A",
                             "KIERAN:   That’s such a pity. When I visit someone – if they have, say, a colorful book on a table, it’s the first thing I’m drawn to.\nJANE:   I agree – and book covers can be a work of art in themselves. Some are really eye-catching.",
                             [
@@ -1607,7 +1847,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "given as gifts to visitors.", false),
                                 new OptionSeed("C", "more attractively designed.", false),
                             ]),
-                        new QuestionSeed(18, "Multiple-Choice", "pull a heavy book; fell",
+                        new QuestionSeed(24, "Multiple-Choice", "pull a heavy book; fell",
                             "While talking about taking a book from a shelf, Jane", "B",
                             "JANE:   He watched me pull a heavy book off the shelf when I was small, and it fell on the floor and broke apart. ... I can still remember it!",
                             [
@@ -1615,7 +1855,7 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "reflects on a significant childhood experience.", true),
                                 new OptionSeed("C", "explains why some books are easier to remove than others.", false),
                             ]),
-                        new QuestionSeed(19, "Multiple-Choice", "new books aren't cheap",
+                        new QuestionSeed(25, "Multiple-Choice", "new books aren't cheap",
                             "What do Jane and Kieran suggest about new books?", "C",
                             "KIERAN:   New books aren’t cheap, though, are they?\nJANE:   I guess we’re lucky we can buy them.",
                             [
@@ -1623,9 +1863,49 @@ public static class ListeningTestSeeder
                                 new OptionSeed("B", "They would like to buy more of them.", false),
                                 new OptionSeed("C", "Not everyone can afford them.", true),
                             ]),
+                        new QuestionSeed(26, "Multiple-Choice", "you need a ladder",
+                            "Where does Jane’s grandfather keep his rare books?", "B",
+                            "JANE:   Yeah. But he likes people to know that he has them. So, he puts them out in the shop but makes sure you need a ladder to get them.",
+                            [
+                                new OptionSeed("A", "in the attic", false),
+                                new OptionSeed("B", "in the shop, but out of easy reach", true),
+                                new OptionSeed("C", "in a locked cupboard", false),
+                            ]),
+                        new QuestionSeed(27, "Multiple-Choice", "spend time reading to them",
+                            "What can parents do in the children’s area of the shop?", "A",
+                            "JANE:   Not exactly – he’s got a dedicated area on the ground floor with cushions so that parents can enter with their toddlers, go there and spend some time reading to them.",
+                            [
+                                new OptionSeed("A", "read to their children", true),
+                                new OptionSeed("B", "leave their pushchairs", false),
+                                new OptionSeed("C", "buy drinks and snacks", false),
+                            ]),
+                        new QuestionSeed(28, "Multiple-Choice", "for customers to take",
+                            "What does Jane’s grandfather do with books he does not want?", "C",
+                            "JANE:   He hardly ever throws anything away – he just leaves unwanted books by the front door for customers to take.",
+                            [
+                                new OptionSeed("A", "He stores them behind the shop.", false),
+                                new OptionSeed("B", "He sells them at a lower price.", false),
+                                new OptionSeed("C", "He lets customers have them.", true),
+                            ]),
+                        new QuestionSeed(29, "Multiple-Choice", "out of main shopping area",
+                            "Books that people or institutions have ordered are kept", "B",
+                            "JANE:   Yeah – and books people or institutions have requested, they all go at the far end.\nJANE:   He thinks it’s best to keep these out of the main shopping area as they’re boxed and new.",
+                            [
+                                new OptionSeed("A", "by the front door.", false),
+                                new OptionSeed("B", "away from the main shopping area.", true),
+                                new OptionSeed("C", "on the first floor.", false),
+                            ]),
+                        new QuestionSeed(30, "Multiple-Choice", "to attract the students",
+                            "Why were the coursebooks moved downstairs?", "A",
+                            "JANE:   He used to keep these books on the first floor, but now there’s a new university in my hometown, he’s moved them downstairs to attract the students.",
+                            [
+                                new OptionSeed("A", "to attract students from the new university", true),
+                                new OptionSeed("B", "to make room for a café on the first floor", false),
+                                new OptionSeed("C", "to protect them from damage", false),
+                            ]),
                     ]),
 
-                // -------------------- PART 4 (Q20–Q29) --------------------
+                // -------------------- PART 4 (Q31–Q40) --------------------
                 new ExerciseSeed(
                     21,
                     "Tree planting",
@@ -1653,34 +1933,34 @@ public static class ListeningTestSeeder
                     One other important point to consider ...
                     """,
                     [
-                        new QuestionSeed(20, "Note-Completion-Part-4", "in competition",
+                        new QuestionSeed(31, "Note-Completion-Part-4", "in competition",
                             "## Tree planting\n## Reforestation projects should:\n- include a range of tree species\n- not include invasive species because of possible [1] with native species", "competition",
                             "Invasive species are a significant contributor to the current global biodiversity crisis and are often in competition with native species and may threaten their long-term survival."),
-                        new QuestionSeed(21, "Note-Completion-Part-4", "availability of food",
+                        new QuestionSeed(32, "Note-Completion-Part-4", "availability of food",
                             "- aim to capture carbon, protect the environment and provide sustainable sources of [1] for local people", "food",
                             "These could include selecting trees that can contribute to wildlife conservation, improve the availability of food for the local community and maintain the stability of soil systems."),
-                        new QuestionSeed(22, "Note-Completion-Part-4", "vulnerable to disease",
+                        new QuestionSeed(33, "Note-Completion-Part-4", "vulnerable to disease",
                             "- use tree seeds with a high genetic diversity to increase resistance to [1] and climate change", "disease",
                             "Using seeds with low genetic diversity generally lowers the resilience of restored forests, which can make them vulnerable to disease and unable to adapt to climate change."),
-                        new QuestionSeed(23, "Note-Completion-Part-4", "exploited for agriculture",
+                        new QuestionSeed(34, "Note-Completion-Part-4", "exploited for agriculture",
                             "- plant trees on previously forested land which is in a bad condition, not select land which is being used for [1]", "agriculture",
                             "Reforesting areas which are currently exploited for agriculture should be avoided as this often leads to other areas being deforested."),
-                        new QuestionSeed(24, "Note-Completion-Part-4", "detailed maps",
+                        new QuestionSeed(35, "Note-Completion-Part-4", "detailed maps",
                             "## Large-scale reforestation projects\n- Base planning decisions on information from accurate [1].", "maps",
                             "Having detailed and up-to-date maps identifying high-prioritv areas for intervention is essential."),
-                        new QuestionSeed(25, "Note-Completion-Part-4", "rearing cattle",
+                        new QuestionSeed(36, "Note-Completion-Part-4", "rearing cattle",
                             "- Drones are useful for identifying areas in Brazil which are endangered by keeping [1] and illegal logging.", "cattle",
                             "In Brazil, it’s being used to identify and quantify how parts of the Amazon are being devastated by human activities such as rearing cattle and illegal logging."),
-                        new QuestionSeed(26, "Note-Completion-Part-4", "accelerate the speed",
+                        new QuestionSeed(37, "Note-Completion-Part-4", "accelerate the speed",
                             "## Lampang Province, Northern Thailand\n- A variety of native fig trees were planted, which are important for supporting many wildlife species and increasing the [1] of recovery by attracting animals and birds", "speed",
                             "They are central to tropical reforestation projects as they accelerate the speed of the recovery process by attracting animals and birds which act as natural seed dispersers."),
-                        new QuestionSeed(27, "Note-Completion-Part-4", "monkeys started visiting",
+                        new QuestionSeed(38, "Note-Completion-Part-4", "monkeys started visiting",
                             "- e.g., [1] were soon attracted to the area.", "monkeys",
                             "At this site, for example, after only three rainy seasons, monkeys started visiting to eat the fig fruits, naturally dispersing seeds through defecation."),
-                        new QuestionSeed(28, "Note-Completion-Part-4", "fishing industry",
+                        new QuestionSeed(39, "Note-Completion-Part-4", "fishing industry",
                             "## Involving local communities\n- Destruction of mangrove forests in Madagascar made it difficult for people to make a living from [1].", "fishing",
                             "Destruction of the mangrove forests had a terrible impact on plant and animal life, and also badly affected the fishing industry, which was a major source of employment for local people living in coastal areas."),
-                        new QuestionSeed(29, "Note-Completion-Part-4", "threat of flooding",
+                        new QuestionSeed(40, "Note-Completion-Part-4", "threat of flooding",
                             "- The mangrove reforestation project provided employment for local people, restored a healthy ecosystem and protects against the higher risk of [1].", "flooding",
                             "The mangroves also act as a defence against the increased threat of flooding caused by climate change."),
                     ]),
@@ -1691,56 +1971,10 @@ public static class ListeningTestSeeder
     {
         foreach (var testSeed in Tests)
         {
-            await DeleteTestIfExistsAsync(context, testSeed.Title, cancellationToken);
+            // Không tạo lại đề đã có: id đề sẽ đổi, bài làm của học viên và chỉnh sửa của admin bị mất.
+            if (await context.ListeningTests.IgnoreQueryFilters().AnyAsync(t => t.Title == testSeed.Title, cancellationToken)) continue;
             await SeedTestAsync(context, testSeed, cancellationToken);
         }
-    }
-
-    private static async Task DeleteTestIfExistsAsync(
-        AppDbContext context,
-        string title,
-        CancellationToken cancellationToken)
-    {
-        var existing = await context.ListeningTests
-            .FirstOrDefaultAsync(t => t.Title == title, cancellationToken);
-
-        if (existing == null) return;
-
-        var exerciseIds = await context.ListeningExercises
-            .Where(e => e.ListeningTestId == existing.Id)
-            .Select(e => e.Id)
-            .ToListAsync(cancellationToken);
-
-        var questionIds = await context.ListeningQuestions
-            .Where(q => exerciseIds.Contains(q.ExerciseId))
-            .Select(q => q.Id)
-            .ToListAsync(cancellationToken);
-
-        if (questionIds.Count > 0)
-        {
-            var fillBlanks = await context.ListeningFillBlankAnswers
-                .Where(a => questionIds.Contains(a.QuestionId))
-                .ToListAsync(cancellationToken);
-            context.ListeningFillBlankAnswers.RemoveRange(fillBlanks);
-
-            var options = await context.ListeningQuestionOptions
-                .Where(o => questionIds.Contains(o.QuestionId))
-                .ToListAsync(cancellationToken);
-            context.ListeningQuestionOptions.RemoveRange(options);
-        }
-
-        var questions = await context.ListeningQuestions
-            .Where(q => exerciseIds.Contains(q.ExerciseId))
-            .ToListAsync(cancellationToken);
-        context.ListeningQuestions.RemoveRange(questions);
-
-        var exercises = await context.ListeningExercises
-            .Where(e => e.ListeningTestId == existing.Id)
-            .ToListAsync(cancellationToken);
-        context.ListeningExercises.RemoveRange(exercises);
-
-        context.ListeningTests.Remove(existing);
-        await context.SaveChangesAsync(cancellationToken);
     }
 
     private static async Task SeedTestAsync(

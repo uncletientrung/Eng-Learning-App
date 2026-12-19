@@ -1,4 +1,4 @@
-import { Routes, Route, Outlet } from 'react-router-dom'
+import { Routes, Route, Outlet, useLocation } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
 
 import Home from './pages/Home'
@@ -23,7 +23,7 @@ import ReadingResultRedirect from "./pages/Reading/ReadingResultRedirect.jsx";
 import ReviewPage from "./pages/Reading/ReviewPage.jsx";
 import RequireAuth from './components/layout/RequireAuth';
 import RequireSubscription from './components/layout/RequireSubscription';
-import ListeningResultPage from "./components/sections/listening/Result/ListeningResultPage.jsx";
+import ListeningResultPage from "./pages/Listening/ListeningResultPage.jsx";
 import ListeningExamPage from "./pages/Listening/ListeningExamPage.jsx";
 import RequireAdmin from "./components/layout/RequireAdmin";
 import QuickNavigation from "./components/layout/QuickNavigation";
@@ -40,7 +40,9 @@ import AdminListeningQuestionFormPage from "./pages/admin/listening/AdminListeni
 import AdminListeningExerciseDetailPage from "./pages/admin/listening/AdminListeningExerciseDetailPage.jsx";
 import AdminListeningQuestionEditPage from "./pages/admin/listening/AdminListeningQuestionEditPage.jsx";
 import AdminReadingSubmissionsPage from "./pages/admin/reading/AdminReadingSubmissionsPage.jsx";
+import AdminReadingSubmissionDetailPage from "./pages/admin/reading/AdminReadingSubmissionDetailPage.jsx";
 import AdminListeningSubmissionsPage from "./pages/admin/listening/AdminListeningSubmissionsPage.jsx";
+import AdminListeningSubmissionDetailPage from "./pages/admin/listening/AdminListeningSubmissionDetailPage.jsx";
 import ForgotPasswordPage from "./pages/Login/ForgotPasswordPage.jsx";
 import ResetPasswordPage from "./pages/Login/ResetPasswordPage.jsx";
 import AdminLoginPage from "./pages/Login/AdminLoginPage.jsx";
@@ -84,6 +86,16 @@ const AdminReadingExerciseDetailPage = lazy(() => import("./pages/admin/reading/
 const AdminReadingExerciseFormPage = lazy(() => import("./pages/admin/reading/AdminReadingExerciseFormPage.jsx"));
 const AdminReadingQuestionFormPage = lazy(() => import("./pages/admin/reading/AdminReadingQuestionFormPage.jsx"));
 const AdminReadingQuestionEditPage = lazy(() => import("./pages/admin/reading/AdminReadingQuestionEditPage"))
+
+// Mascot chuyển nhanh chỉ hiện ở trang chính của từng kỹ năng, không hiện ở trang con (làm bài, kết quả...).
+const QUICK_NAVIGATION_PATHS = ['/writing', '/speaking', '/grammar', '/reading', '/listening', '/translation'];
+
+function LearningLayout() {
+  const { pathname } = useLocation();
+  const showQuickNavigation = QUICK_NAVIGATION_PATHS.includes(pathname.replace(/\/+$/, ''));
+  return <><Outlet />{showQuickNavigation && <QuickNavigation />}</>;
+}
+
 function App() {
   return (
     <Routes>
@@ -139,6 +151,7 @@ function App() {
             <Route path="topics/:id" element={<AdminTopicDetailPage />} />
             <Route path="reading" element={<AdminReadingPage />} />
             <Route path="reading/submissions" element={<AdminReadingSubmissionsPage/>}/>
+            <Route path="reading/submissions/:id" element={<AdminReadingSubmissionDetailPage/>}/>
             <Route path="grammar" element={<AdminGrammarPage />} />
             <Route path="grammar/lessons/new" element={<AdminGrammarLessonPage />} />
             <Route path="grammar/lessons/:id" element={<AdminGrammarLessonPage />} />
@@ -151,6 +164,7 @@ function App() {
             <Route path="reading/:testId/exercises/:exerciseId/questions/:questionId/edit" element={<AdminReadingQuestionEditPage/>} />
             <Route path="listening" element={<AdminListeningExercisePage />} />
             <Route path="listening/submissions" element={<AdminListeningSubmissionsPage/>}/>
+            <Route path="listening/submissions/:id" element={<AdminListeningSubmissionDetailPage/>}/>
             <Route path="listening/create" element={<AdminListeningTestFormPage/>}/>
             <Route path="listening/:testId" element={<AdminListeningTestDetailPage/>}/>
             <Route path="listening/:testId/exercises/create" element={<AdminListeningExerciseFormPage/>}/>
@@ -161,7 +175,7 @@ function App() {
           </Route>
         </Route>
       </Route>
-      <Route element={<><Outlet /><QuickNavigation /></>}>
+      <Route element={<LearningLayout />}>
         <Route element={<RequireSubscription skill="WRITING" />}>
           <Route path="/writing" element={<WritingLibrary />} />
           <Route path="/writing/:id" element={<WritingTest />} />

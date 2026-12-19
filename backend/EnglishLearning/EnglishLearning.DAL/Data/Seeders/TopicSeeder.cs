@@ -95,8 +95,10 @@ public static class TopicSeeder
         bool includeVocabulary = true)
     {
         var existingTopics = await context.Topics
+            .IgnoreQueryFilters()
             .Where(topic => topic.CreateByUserId == null)
-            .OrderBy(topic => topic.Id)
+            .OrderBy(topic => topic.DeletedAt != null)
+            .ThenBy(topic => topic.Id)
             .ToListAsync(cancellationToken);
         var known = existingTopics
             .GroupBy(topic => (Normalize(topic.ModuleType), Normalize(topic.Name)))

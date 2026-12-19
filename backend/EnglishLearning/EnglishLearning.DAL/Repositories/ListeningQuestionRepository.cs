@@ -36,6 +36,24 @@ public class ListeningQuestionRepository : IListeningQuestionRepository
             .FirstOrDefaultAsync(a => a.Id == id);
     }
 
+    public async Task<(int Others, int Current)> CountTestQuestionsAsync(int exerciseId, int? questionId = null)
+    {
+        var testId = questionId == null
+            ? _context.ListeningExercises.Where(e => e.Id == exerciseId).Select(e => e.ListeningTestId)
+            : _context.ListeningQuestions.Where(q => q.Id == questionId).Select(q => q.Exercise.ListeningTestId);
+        var counts = await _context.ListeningQuestions
+            .Where(q => testId.Contains(q.Exercise.ListeningTestId))
+            .Select(q => new
+            {
+                q.Id,
+                Blanks = q.FillinBlanksAnswers.Count,
+                Correct = q.ListeningQuestionOptions.Count(o => o.IsCorrect)
+            })
+            .ToListAsync();
+        var points = counts.ToLookup(q => q.Id == questionId, q => Math.Max(1, q.Blanks > 0 ? q.Blanks : q.Correct));
+        return (points[false].Sum(), points[true].Sum());
+    }
+
     public async Task<ListeningQuestion> AddAsync(ListeningQuestion listeningQuestion)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync();
@@ -168,7 +186,7 @@ public class ListeningQuestionRepository : IListeningQuestionRepository
             return null;
         }
 
-        _context.ListeningQuestions.Remove(result);
+        _context.SoftDelete(result);
         await _context.SaveChangesAsync();
 
         return result;

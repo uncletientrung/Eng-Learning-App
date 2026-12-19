@@ -9,6 +9,8 @@ import {
 import {
     getTopics
 } from "../../../services/topicAPI.js"
+import ReadingBreadcrumb from "./ReadingBreadcrumb.jsx";
+import { useEnsureReadingTest } from "./readingStore.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
 
 const field =
@@ -20,6 +22,7 @@ const label =
 export default function AdminReadingExerciseEditPage() {
     const navigate = useNavigate();
     const { testId, exerciseId } = useParams();
+    useEnsureReadingTest(testId);
 
     const [form, setForm] = useState({
         passage: "",
@@ -143,31 +146,14 @@ export default function AdminReadingExerciseEditPage() {
         }
     };
 
-    // ================= LOADING =================
-
-    if (loading) {
-        return (
-            <div className="flex h-[50vh] w-full flex-col items-center justify-center text-slate-500">
-                <Loader2 className="mb-3 h-8 w-8 animate-spin text-[#4f7cf7]" />
-
-                <p className="text-base font-bold">
-                    Đang tải dữ liệu Passage...
-                </p>
-            </div>
-        );
-    }
-
     return (
         <div>
 
             {/* HEADER */}
-            <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+            <ReadingBreadcrumb testId={testId} exerciseId={exerciseId} current="Chỉnh sửa" />
+            <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <AdminPageTitle title="Chỉnh sửa Reading Exercise" />
-
-                    <p className="mt-1 text-[15px] text-[#6b7080]">
-                        Cập nhật Passage #{exerciseId} của Reading Test #{testId}.
-                    </p>
+                    <AdminPageTitle title="Chỉnh sửa Passage" />
                 </div>
 
                 <Link
@@ -180,6 +166,15 @@ export default function AdminReadingExerciseEditPage() {
             </div>
 
             {/* FORM */}
+            {loading ? (
+                <div className="flex h-[50vh] w-full flex-col items-center justify-center text-slate-500">
+                    <Loader2 className="mb-3 h-8 w-8 animate-spin text-[#4f7cf7]" />
+
+                    <p className="text-base font-bold">
+                        Đang tải dữ liệu Passage...
+                    </p>
+                </div>
+            ) : (
             <form onSubmit={handleSubmit}>
                 <div className="admin-detail-card">
 
@@ -228,7 +223,7 @@ export default function AdminReadingExerciseEditPage() {
                         {/* TOPIC */}
                         <div>
                             <label className={label}>
-                                Topic
+                                Chủ đề
                             </label>
 
                             <select
@@ -238,7 +233,7 @@ export default function AdminReadingExerciseEditPage() {
                                 disabled={saving}
                                 className={field}
                             >
-                                <option value="">Chọn Topic</option>
+                                <option value="">Chọn chủ đề</option>
 
                                 {topics.map(topic => (
                                     <option
@@ -266,7 +261,7 @@ export default function AdminReadingExerciseEditPage() {
                             disabled={!loaded || saving}
                             value={form.content}
                             onChange={handleChange}
-                            placeholder="Nhập nội dung Reading Passage..."
+                            placeholder="Nhập nội dung bài đọc..."
                             className="admin-field leading-6"
                         />
                     </div>
@@ -305,6 +300,7 @@ export default function AdminReadingExerciseEditPage() {
                     </div>
                 </div>
             </form>
+            )}
         </div>
     );
 }

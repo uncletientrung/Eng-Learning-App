@@ -4,13 +4,15 @@ import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminPagination from "../../../components/admin/AdminPagination";
 import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Eye, Pencil, Plus, RefreshCw, Trash2, X, Headphones, Search } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, Pencil, Plus, Trash2, X, Headphones, Search } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import {
   getListeningExercise,
   getListeningQuestions,
+  deleteListeningQuestion,
 } from "../../../services/listeningAdminApi.js";
-import * as listeningAdminApi from "../../../services/listeningAdminApi.js";
+import ListeningBreadcrumb from "./ListeningBreadcrumb.jsx";
+import { findPart, rememberPart, useEnsureListeningTest } from "./listeningStore.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 
 const QUESTION_TYPES = [
@@ -41,10 +43,16 @@ function QuestionTypeName({ value }) {
 
 export default function AdminListeningExerciseDetailPage() {
   const { testId, exerciseId } = useParams();
+  return <AdminListeningExerciseDetailPageContent key={`${testId}-${exerciseId}`} />;
+}
+
+function AdminListeningExerciseDetailPageContent() {
+  const { testId, exerciseId } = useParams();
+  useEnsureListeningTest(testId);
   const location = useLocation();
 
-  const [exercise, setExercise] = useState(null);
-  const [questions, setQuestions] = useState([]);
+  const [exercise, setExercise] = useState(() => findPart(testId, exerciseId));
+  const [questions, setQuestions] = useState(() => findPart(testId, exerciseId)?.listeningQuestions ?? []);
   const [selectedId, setSelectedId] = useState(null); // Dùng cho Dialog Chi tiết
   const [deletingId, setDeletingId] = useState(null); // Dùng cho Dialog Xóa
   const [search, setSearch] = useState("");
@@ -54,7 +62,7 @@ export default function AdminListeningExerciseDetailPage() {
   const [pageSize, setPageSize] = useState(10);
   const sorting = useAdminTableSort(() => { setPage(1); });
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !findPart(testId, exerciseId));
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice ?? "");
@@ -65,9 +73,6 @@ export default function AdminListeningExerciseDetailPage() {
   useEffect(() => {
     let active = true;
     const fetchData = async () => {
-      setLoading(true);
-      setExercise(null);
-      setQuestions([]);
       setError("");
       try {
         const [exerciseData, questionData] = await Promise.all([
@@ -76,7 +81,9 @@ export default function AdminListeningExerciseDetailPage() {
         ]);
         if (!active) return;
         setExercise(exerciseData);
-        setQuestions(Array.isArray(questionData) ? questionData : questionData?.items ?? []);
+        const loaded = Array.isArray(questionData) ? questionData : questionData?.items ?? [];
+        setQuestions(loaded);
+        rememberPart(testId, { ...exerciseData, listeningQuestions: loaded });
       } catch (err) {
         if (active) setError(err.message || "Không tải được dữ liệu.");
       } finally {
@@ -140,11 +147,9 @@ export default function AdminListeningExerciseDetailPage() {
     setNotice("");
 
     try {
-      if (typeof listeningAdminApi.deleteListeningQuestion !== "function") {
-        throw new Error("Chưa có hàm deleteListeningQuestion trong listeningAdminApi.");
-      }
-      await listeningAdminApi.deleteListeningQuestion(exerciseId, deletingId);
+      await deleteListeningQuestion(exerciseId, deletingId);
       setNotice("Đã xóa câu hỏi thành công.");
+      setQuestions((prev) => prev.filter((item) => item.id !== deletingId));
       setDeletingId(null);
       reload();
     } catch (err) {
@@ -156,24 +161,17 @@ export default function AdminListeningExerciseDetailPage() {
 
   return (
       <div>
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <Link to={`/admin/listening/${testId}`} className="admin-button is-icon">
-              <ArrowLeft size={18} />
-            </Link>
-            <div>
-              <AdminPageTitle title={exercise?.title || `Listening Exercise #${exerciseId}`} />
-              <p className="mt-1 text-[15px] text-slate-500">
-                Test #{testId} · Part {exercise?.part || "—"} · Quản lý Question và đáp án
-              </p>
-            </div>
+        <ListeningBreadcrumb testId={testId} exerciseId={exerciseId} />
+        <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <AdminPageTitle title={exercise?.title || `Listening Exercise #${exerciseId}`} />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={reload} className="admin-button">
-              <RefreshCw size={14} /> Làm mới
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to={`/admin/listening/${testId}`} className="admin-button">
+              <ArrowLeft size={15} /> Danh sách Part
+            </Link>
             {exercise && <Link to={`/admin/listening/${testId}/exercises/${exerciseId}/questions/create`} className="admin-list-create">
-              <Plus size={16} /> Thêm Question
+              <Plus size={16} /> Thêm câu hỏi
             </Link>}
           </div>
         </div>
@@ -192,15 +190,15 @@ export default function AdminListeningExerciseDetailPage() {
               {exercise.transcript && <details className="mt-3 text-[15px] text-slate-600"><summary className="cursor-pointer font-bold">Xem transcript</summary><p className="mt-2 whitespace-pre-wrap leading-6">{exercise.transcript}</p></details>}
             </section>
         )}
-        <h2 className="admin-section-title">Danh sách Question ({filtered.length})</h2>
-        <p>Quản lý câu hỏi, xem chi tiết hoặc chỉnh sửa nội dung.</p>
+        <h2 className="admin-section-title">Danh sách câu hỏi ({filtered.length})</h2>
         <div className="admin-list-filters">
             <label>
               <Search size={16} />
               <input
                   value={search}
                   onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-                  placeholder="Tìm kiếm tên đề Listening..."
+                  placeholder="Tìm số câu hoặc nội dung câu hỏi..."
+                  aria-label="Tìm kiếm câu hỏi"
               />
             </label>
             <select
@@ -253,18 +251,14 @@ export default function AdminListeningExerciseDetailPage() {
                     {/* Render mảng đã phân trang: paginatedQuestions */}
                     {paginatedQuestions.map((question) => (
                         <tr key={question.id}>
-                          <td className="admin-list-id">
-                            #{question.id}
-                          </td>
+                          <td>#{question.id}</td>
                           <td className="font-extrabold">
                             {questionNumberLabel(question)}
                           </td>
                           <td>
                             <div className="line-clamp-3 whitespace-pre-line">{question.questionText}</div>
                             {question.explanation && (
-                                <div className="mt-1.5 border-t border-slate-100 pt-1.5 text-[13px] text-slate-500 italic line-clamp-1">
-                                  <strong className="font-bold not-italic">Giải thích:</strong> {question.explanation}
-                                </div>
+                                <span className="admin-list-sub line-clamp-1">Giải thích: {question.explanation}</span>
                             )}
                           </td>
                           <td><QuestionTypeName value={question.questionType} /></td>
@@ -274,7 +268,7 @@ export default function AdminListeningExerciseDetailPage() {
                                   type="button"
                                   onClick={() => setSelectedId(question.id)}
                               >
-                                <Eye size={13} /> Chi tiết
+                                Xem chi tiết <ArrowUpRight size={14} />
                               </button>
                               <Link
                                   to={`/admin/listening/${testId}/exercises/${exerciseId}/questions/${question.id}/edit`}
@@ -396,7 +390,7 @@ export default function AdminListeningExerciseDetailPage() {
 
                   {/* Explanation */}
                   <div>
-                    <h3 className="text-[14px] font-black uppercase tracking-wider text-slate-500 mb-2">Giải thích (Explanation)</h3>
+                    <h3 className="text-[14px] font-black uppercase tracking-wider text-slate-500 mb-2">Giải thích</h3>
                     {selectedQuestion.explanation ? (
                         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-base text-slate-800 whitespace-pre-line leading-relaxed">
                           {selectedQuestion.explanation}
@@ -432,7 +426,7 @@ export default function AdminListeningExerciseDetailPage() {
                   <h3 className="text-lg font-black text-slate-900">Xóa câu hỏi?</h3>
                 </div>
                 <p className="text-base text-slate-500 mb-6 leading-relaxed">
-                  Bạn có chắc chắn muốn xóa câu hỏi này không? Hành động này có thể ảnh hưởng đến đáp án liên quan và <strong className="text-slate-700">không thể hoàn tác</strong>.
+                  Bạn có chắc chắn muốn xóa câu hỏi này không? Câu hỏi sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.
                 </p>
                 <div className="flex justify-end gap-2">
                   <button

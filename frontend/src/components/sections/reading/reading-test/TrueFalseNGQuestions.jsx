@@ -1,4 +1,4 @@
-import QuestionReview from "./QuestionReview.jsx";
+import QuestionReview from "../../shared/review/QuestionReview.jsx";
 
 const OPTIONS = ['TRUE', 'FALSE', 'NOT GIVEN'];
 

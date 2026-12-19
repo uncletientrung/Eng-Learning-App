@@ -52,7 +52,7 @@ export default function AdminWritingExerciseDetailPage() {
   }
 
   async function removeExercise() {
-    if (!window.confirm(`Xóa đề "${exercise.title}"? Đề đã có bài nộp sẽ không thể xóa.`)) return;
+    if (!window.confirm(`Xóa đề "${exercise.title}"? Đề sẽ không còn hiển thị với quản trị viên và học viên, bài nộp cũ vẫn được giữ lại.`)) return;
     setError("");
     try {
       await deleteAdminWritingExercise(id);

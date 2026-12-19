@@ -92,7 +92,7 @@ export default function AdminWritingExercisesPage() {
   }
 
   async function removeExercise(exercise) {
-    if (!window.confirm(`Xóa đề "${exercise.title}"? Đề đã có bài nộp sẽ không thể xóa.`)) return;
+    if (!window.confirm(`Xóa đề "${exercise.title}"? Đề sẽ không còn hiển thị với quản trị viên và học viên, bài nộp cũ vẫn được giữ lại.`)) return;
     setBusyId(exercise.id);
     setLoading(true);
     setError("");
@@ -309,10 +309,7 @@ export default function AdminWritingExercisesPage() {
                           </button>
                           <button
                             type="button"
-                            disabled={busyId === exercise.id || exercise.submissionCount > 0}
-                            title={exercise.submissionCount
-                              ? "Không thể xóa đề đã có bài nộp"
-                              : undefined}
+                            disabled={busyId === exercise.id}
                             onClick={() => removeExercise(exercise)}
                           >
                             <Trash2 size={13} />

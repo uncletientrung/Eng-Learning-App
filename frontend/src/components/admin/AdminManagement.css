@@ -45,6 +45,11 @@
   .admin-page-title { margin: 0; color: var(--am-ink); font-size: clamp(30px, 3vw, 40px); font-weight: 800; line-height: 1.15; letter-spacing: -.025em; overflow-wrap: anywhere; }
   :is(.admin-page-title + p, .admin-page-note, .av-page-description) { margin: 10px 0 0 !important; color: var(--am-on-sky); font-size: 17px; font-weight: 700; }
   .admin-page-note:has(+ .admin-page-title) { margin: 0 0 8px !important; font-size: 15px; }
+  .admin-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 14px; color: var(--am-on-sky); font-size: 15px; font-weight: 700; line-height: 1.4; }
+  .admin-breadcrumb a { color: inherit; text-decoration: none; }
+  .admin-breadcrumb a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .admin-breadcrumb svg { flex-shrink: 0; opacity: .6; }
+  .admin-breadcrumb [aria-current="page"] { color: var(--am-ink); font-weight: 800; overflow-wrap: anywhere; }
   .admin-section-title { margin: 28px 0 14px; font-size: 24px; font-weight: 800; line-height: 1.3; }
   .admin-section-title + p { margin: -8px 0 0; color: var(--am-on-sky); font-size: 16px; font-weight: 700; }
 

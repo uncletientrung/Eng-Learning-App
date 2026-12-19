@@ -458,9 +458,9 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
 
         if (attempt is null)
             throw new KeyNotFoundException("Không tìm thấy lượt làm Speaking.");
-        if (attempt.Status != GradingFailed && attempt.Status != Graded)
+        if (attempt.Status != GradingFailed)
             throw new InvalidOperationException(
-                "Chỉ có thể chấm lại lượt bị lỗi hoặc đã có kết quả.");
+                "Chỉ có thể chấm lại lượt chấm bị lỗi.");
 
         attempt.Status = Submitted;
         await _repository.SaveAttemptAsync(attempt, cancellationToken);

@@ -12,6 +12,7 @@ public static class IdiomSeeder
         CancellationToken cancellationToken = default)
     {
         var existingIdioms = await context.Idioms
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Select(idiom => new { idiom.Id, idiom.IdiomText, idiom.TopicId })
             .ToListAsync(cancellationToken);

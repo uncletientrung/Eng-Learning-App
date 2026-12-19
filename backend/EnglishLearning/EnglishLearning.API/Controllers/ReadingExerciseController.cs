@@ -13,23 +13,28 @@ public class ReadingExerciseController : ControllerBase
 {
     public readonly IReadingExerciseService _readingExerciseService;
 
-    public ReadingExerciseController(IReadingExerciseService readingExerciseService)
+    private readonly IReadingTestService _tests;
+
+    public ReadingExerciseController(IReadingExerciseService readingExerciseService, IReadingTestService tests)
     {
+        _tests = tests;
         _readingExerciseService = readingExerciseService;
     }
 
     [HttpGet]
     public async Task<IActionResult> GetAll(int testid)
     {
+        if (!await _tests.CanViewTestAsync(User, testid)) return NotFound();
         var results = await _readingExerciseService.GetAllAsync(testid);
-        return Ok(results);
+        return Ok(results.Select(e => e.HideAnswersFor(User)));
     }
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById( int id)
     {
+        if (!await _tests.CanViewExerciseAsync(User, id)) return NotFound();
         var results = await _readingExerciseService.GetByIdAsync(id);
-        return Ok(results);
+        return Ok(results?.HideAnswersFor(User));
     }
 
     [HttpPost()]
@@ -53,6 +58,10 @@ public class ReadingExerciseController : ControllerBase
             return BadRequest(ModelState);
         }
         var result = await _readingExerciseService.UpdateAsync(id, readingExercise);
+        if (result == null)
+        {
+            return NotFound();
+        }
         return Ok(result);
     }
 

@@ -2,8 +2,8 @@ import Toast from "../../components/ui/Toast";
 import { useMemo, useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
-import SpeakingHeader from '../../components/sections/speaking/SpeakingHeader'
-import SpeakingTopicFilters from '../../components/sections/speaking/SpeakingTopicFilters'
+import LibraryHeader from '../../components/sections/shared/library/LibraryHeader'
+import QuestionTypeFilter from '../../components/sections/shared/library/QuestionTypeFilter'
 import SpeakingTestList from '../../components/sections/speaking/SpeakingTestList'
 import SpeakingHistoryList from '../../components/sections/speaking/SpeakingHistoryList'
 import MainLayout from '../../components/layout/MainLayout'
@@ -22,9 +22,16 @@ import { getAuthenticatedToken } from '../../services/authApi.js'
 
 const PAGE_SIZE = 6
 
+const SPEAKING_PARTS = [
+  { id: 'INTRODUCTION_INTERVIEW', label: 'Introduction & Interview' },
+  { id: 'TOPIC', label: 'Topic' },
+  { id: 'TOPIC_DISCUSS', label: 'Topic Discussion' },
+]
+
 function SpeakingLibrary() {
   const [activeTopicGroups, setActiveTopicGroups] = useState([])
   const [activePart, setActivePart] = useState('ALL')
+  const [search, setSearch] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedStatus = searchParams.get('status')
@@ -133,9 +140,26 @@ function SpeakingLibrary() {
     };
   }, [practiceStatus, navigate]);
 
+  // Chỉ hiện chủ đề đang có đề, kèm số đề như Reading và Listening.
+  const topicOptions = useMemo(
+    () =>
+      topics
+        .map((topic) => ({
+          id: Number(topic.id),
+          name: topic.name,
+          count: tests.filter((test) => Number(test.topicId) === Number(topic.id)).length,
+        }))
+        .filter((topic) => topic.count > 0),
+    [topics, tests]
+  )
+
+  const keyword = search.trim().toLowerCase()
+
   // Lọc bộ câu hỏi theo nhóm chủ đề và Part
   const filteredTests = useMemo(() => {
-    let result = tests
+    let result = tests.filter((test) =>
+      (test.title ?? '').toLowerCase().includes(keyword)
+    )
 
     if (activeTopicGroups.length > 0) {
       result = result.filter(
@@ -156,11 +180,12 @@ function SpeakingLibrary() {
     }
 
     return result
-  }, [activeTopicGroups, activePart, attemptedExerciseIds, practiceStatus, tests])
+  }, [activeTopicGroups, activePart, attemptedExerciseIds, practiceStatus, tests, keyword])
 
   const filteredHistory = useMemo(
     () =>
       history.filter((attempt) => {
+        if (!(attempt.exerciseTitle ?? '').toLowerCase().includes(keyword)) return false
         if (
           activeTopicGroups.length > 0 &&
           !activeTopicGroups.includes(Number(attempt.topicId))
@@ -169,7 +194,7 @@ function SpeakingLibrary() {
         }
         return activePart === 'ALL' || attempt.speakingType === activePart
       }),
-    [activePart, activeTopicGroups, history]
+    [activePart, activeTopicGroups, history, keyword]
   )
 
   const displayedItems =
@@ -191,14 +216,13 @@ function SpeakingLibrary() {
     )
   }, [displayedItems, currentPage])
 
-  const handleTopicGroupChange = (group) => {
-    setActiveTopicGroups((selected) => {
-      if (group === 'ALL') return []
-      const topicId = Number(group)
-      return selected.includes(topicId)
-        ? selected.filter((id) => id !== topicId)
-        : [...selected, topicId]
-    })
+  const handleTopicGroupChange = (topicIds) => {
+    setActiveTopicGroups(topicIds)
+    setCurrentPage(1)
+  }
+
+  const handleSearchChange = (value) => {
+    setSearch(value)
     setCurrentPage(1)
   }
 
@@ -301,6 +325,8 @@ function SpeakingLibrary() {
     }
   }
 
+  const statusNotReady = practiceStatus !== 'ALL' && (attemptStatusLoading || attemptStatusError)
+
   return (
     <MainLayout>
       <section className="relative flex min-h-[101vh] w-full flex-col overflow-hidden bg-brand">
@@ -329,17 +355,28 @@ function SpeakingLibrary() {
             border-4 border-[#111]
           "
         >
-          <SpeakingHeader
-            practiceStatus={practiceStatus}
-            onPracticeStatusChange={handlePracticeStatusChange}
+          <LibraryHeader
+            skillName="Speaking"
+            description="Luyện nói tiếng Anh với bộ câu hỏi theo chủ đề, rèn luyện phản xạ và phát triển khả năng diễn đạt."
           />
 
-          <SpeakingTopicFilters
-            topics={topics}
-            activePart={activePart}
-            onPartChange={handlePartChange}
-            activeTopicGroups={activeTopicGroups}
-            onTopicGroupChange={handleTopicGroupChange}
+          <QuestionTypeFilter
+            skillName="Speaking"
+            searchPlaceholder="Tìm đề Speaking..."
+            search={search}
+            onSearchChange={handleSearchChange}
+            typeLabel="Loại bài"
+            singleType
+            types={SPEAKING_PARTS}
+            selectedTypes={activePart === 'ALL' ? [] : [activePart]}
+            onTypesChange={([part = 'ALL']) => handlePartChange(part)}
+            topics={topicOptions}
+            selectedTopics={activeTopicGroups}
+            onTopicsChange={handleTopicGroupChange}
+            status={practiceStatus}
+            onStatusChange={handlePracticeStatusChange}
+            resultCount={loading || error || statusNotReady ? null : displayedItems.length}
+            resultUnit={practiceStatus === 'PRACTICED' ? 'lượt làm' : 'đề'}
           />
           {openingExercise && !draftChoice && (
             <p role="status" className="py-2 text-sm text-slate-600">

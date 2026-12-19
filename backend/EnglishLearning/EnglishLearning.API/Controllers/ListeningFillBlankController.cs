@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using EnglishLearning.API.Services;
 using EnglishLearning.BLL.DTOs;
 using EnglishLearning.BLL.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EnglishLearning.API.Controllers;
 
 [ApiController]
 [Route("api/listening-questions/{questionId:int}/listening-fill-blank")]
+[Authorize(Policy = PremiumAccessPolicies.Listening)]
 public class ListeningFillBlankController : ControllerBase
 {
     private readonly IListeningFillBlankService _service;
@@ -19,6 +22,7 @@ public class ListeningFillBlankController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> GetAll([FromRoute] int questionId)
     {
         var result = await _service.GetAllAsync(questionId);
@@ -26,6 +30,7 @@ public class ListeningFillBlankController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> GetById(int questionId, int id)
     {
         var result = await _service.GetById(id);
@@ -34,6 +39,7 @@ public class ListeningFillBlankController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> Add(int questionId, [FromBody] ListeningFillBlankDTO request)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -43,6 +49,7 @@ public class ListeningFillBlankController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> Update(int questionId, int id, [FromBody] ListeningFillBlankDTO request)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -55,6 +62,7 @@ public class ListeningFillBlankController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> Delete(int questionId, int id)
     {
         var existing = await _service.GetById(id);

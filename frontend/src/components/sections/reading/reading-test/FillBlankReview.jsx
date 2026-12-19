@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { formatReviewAnswer } from "./QuestionReview.jsx";
+import { formatReviewAnswer } from "../../shared/review/QuestionReview.jsx";
 
 // Pass the review object for the specific blank if a question has several blanks.
 export default function FillBlankReview({ review, questionNumber }) {

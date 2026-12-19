@@ -110,6 +110,6 @@ export default function AdminVocabularySetDetailPage() {
         <VocabularyPagination {...data.words} disabled={refreshing} onChange={(nextPage, nextSize) => update({ page: nextPage, pageSize: nextSize })} />
       </div>
     </>}
-    {deleting && <VocabularyDeleteDialog item={{ type: "từ vựng", name: deleting.word, description: "Từ đã có tiến độ học sẽ không thể xóa." }} onCancel={() => setDeleting(null)} onDelete={remove} />}
+    {deleting && <VocabularyDeleteDialog item={{ type: "từ vựng", name: deleting.word, description: "Từ này sẽ không còn hiển thị với quản trị viên và học viên." }} onCancel={() => setDeleting(null)} onDelete={remove} />}
   </section>;
 }
