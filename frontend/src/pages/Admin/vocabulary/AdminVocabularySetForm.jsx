@@ -1,11 +1,12 @@
 import Toast from "../../../components/ui/Toast";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Save } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { getAdminImageSrc } from "../../../components/admin/adminUtils";
 import AdminImageUpload from "../../../components/admin/AdminImageUpload";
 import { VocabularyErrorBox, VocabularySubHeader } from "./AdminVocabularyUi";
 import { vocabularyFieldClass } from "./useAdminVocabulary";
+import { useUnsavedForm } from "../../../components/admin/useUnsavedWarning";
 
 // Form tên, mô tả và ảnh, dùng chung cho bộ từ vựng và chủ đề thành ngữ.
 export default function AdminVocabularySetForm({ initial, id, listUrl, returnTo, config }) {
@@ -18,6 +19,7 @@ export default function AdminVocabularySetForm({ initial, id, listUrl, returnTo,
   const [imageError, setImageError] = useState("");
   const [previewFailed, setPreviewFailed] = useState(false);
   const imageInput = useRef(null);
+  const markDirty = useUnsavedForm();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const title = id ? config.editTitle : config.createTitle;
@@ -33,12 +35,14 @@ export default function AdminVocabularySetForm({ initial, id, listUrl, returnTo,
     if (file.size === 0 || file.size > 5 * 1024 * 1024) {
       setImageError("Ảnh phải có dung lượng lớn hơn 0 và không quá 5 MB."); return;
     }
+    markDirty();
     setImageFile(file);
     setImagePreview(URL.createObjectURL(file));
     setImageError("");
     setPreviewFailed(false);
   };
   const removeImage = () => {
+    markDirty();
     setImageURL("");
     setImageFile(null);
     setImagePreview("");
@@ -68,16 +72,15 @@ export default function AdminVocabularySetForm({ initial, id, listUrl, returnTo,
       navigate(destination, { state: { listUrl, notice: id ? config.updatedNotice : config.createdNotice }, replace: true });
     } catch (failure) { setError(failure.message); setSaving(false); }
   };
-  const goTo = (url) => navigate(url, { state: { listUrl } });
   return <>
     <VocabularySubHeader title={title}>
-      <button type="button" className="admin-button" disabled={saving} onClick={() => goTo(listUrl)}><ArrowLeft size={15} /> Danh sách {config.label}</button>
+      <Link className="admin-button" to={listUrl}><ArrowLeft size={15} /> Danh sách {config.label}</Link>
     </VocabularySubHeader>
     <VocabularyErrorBox message={error} />
-    <form className="admin-detail-card" onSubmit={save}>
+    <form className="admin-detail-card" onSubmit={save} onInput={markDirty}>
       <fieldset disabled={saving}>
         <div className="grid grid-cols-2 gap-[18px] max-[760px]:grid-cols-1">
-          <label className={vocabularyFieldClass}>Tên {config.label}
+          <label className={vocabularyFieldClass}>Tên {config.label} *
             <input className="admin-field" value={name} onChange={(event) => setName(event.target.value)} placeholder={`Nhập tên ${config.label}`} required maxLength={255} autoFocus />
           </label>
           <label className={vocabularyFieldClass}
@@ -102,7 +105,7 @@ export default function AdminVocabularySetForm({ initial, id, listUrl, returnTo,
           <button type="button" className="admin-button mt-2" onClick={removeImage}>{previewSrc ? "Xóa ảnh" : "Bỏ chọn ảnh"}</button>
         </div>}
         <div className="mt-[18px] flex flex-wrap justify-end gap-2">
-          <button type="button" className="admin-button" onClick={() => goTo(returnTo)}>Hủy</button>
+          <Link className="admin-button" to={returnTo} state={{ listUrl }}>Hủy</Link>
           <button type="submit" className="admin-button is-primary"><Save size={15} /> {saving ? "Đang lưu..." : id ? "Lưu thay đổi" : `Tạo ${config.label}`}</button>
         </div>
       </fieldset>

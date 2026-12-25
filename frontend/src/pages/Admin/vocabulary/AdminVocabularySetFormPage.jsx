@@ -5,6 +5,7 @@ import { createAdminVocabularySet, createAdminVocabularySetWithImage, getAdminVo
 import { useAdminVocabularyData, vocabularyReturnTo } from "./useAdminVocabulary";
 import { VocabularyLoadState, VocabularySubHeader } from "./AdminVocabularyUi";
 import AdminVocabularySetForm from "./AdminVocabularySetForm";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
 
 const config = {
   basePath: "/admin/vocabulary",
@@ -27,6 +28,7 @@ export default function AdminVocabularySetFormPage() {
   const load = useCallback(() => id ? getAdminVocabularySet(id) : Promise.resolve({}), [id]);
   const { data, loading, error, reload } = useAdminVocabularyData(load, id || "create");
   return <section className="av-page">
+    <AdminBreadcrumb items={[{ label: "Bộ từ vựng", to: listUrl }, ...(id ? [{ label: data?.name, to: `/admin/vocabulary/${id}`, state: { listUrl } }, { label: "Chỉnh sửa" }] : [{ label: "Thêm bộ từ" }])]} />
     {loading || error ? <>
       <VocabularySubHeader title={id ? config.editTitle : config.createTitle}><Link to={returnTo} state={{ listUrl }} className="admin-button"><ArrowLeft size={15} /> Quay lại</Link></VocabularySubHeader>
       <div className="av-card"><VocabularyLoadState loading={loading} error={error} onRetry={reload} /></div>

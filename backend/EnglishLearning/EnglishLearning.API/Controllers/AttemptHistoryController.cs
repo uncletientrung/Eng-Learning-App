@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using EnglishLearning.BLL.Services;
 using EnglishLearning.DAL.Data;
 using Microsoft.AspNetCore.Authorization;
@@ -55,6 +57,7 @@ public sealed class AttemptHistoryController(AppDbContext db) : ControllerBase
                 .Select(q => new
                 {
                     q.Id, q.QuestionText, q.Explanation, q.CorrectAnswer,
+                    Options = q.ListeningQuestionOptions.Where(o => o.IsCorrect).Select(o => o.OptionText).ToList(),
                     Blanks = q.FillinBlanksAnswers!.OrderBy(b => b.BlankNumber).Select(b => b.CorrectAnswer).ToList()
                 }).ToDictionaryAsync(q => q.Id, cancellationToken);
             foreach (var answer in item.Questions)
@@ -62,7 +65,8 @@ public sealed class AttemptHistoryController(AppDbContext db) : ControllerBase
                 {
                     answer.Text = question.QuestionText;
                     answer.Explanation = question.Explanation;
-                    answer.CorrectAnswers = question.Blanks.Count > 0 ? question.Blanks : [question.CorrectAnswer];
+                    answer.CorrectAnswers = question.Blanks.Count > 0 ? question.Blanks
+                        : question.Options.Count > 0 ? question.Options : [question.CorrectAnswer];
                 }
         }
         else if (skill == "writing")
@@ -73,13 +77,22 @@ public sealed class AttemptHistoryController(AppDbContext db) : ControllerBase
                 .SingleAsync(cancellationToken);
             item.Prompt = detail.QuestionText;
             item.Response = detail.UserResponse;
-            item.Feedback = detail.LlmRawResponse;
+            var scores = await db.UserWritingCriterionScores.AsNoTracking()
+                .Where(s => s.AttemptId == attemptId).OrderBy(s => s.Id)
+                .Select(s => new CriterionScore(s.CriterionCode, s.Score, s.Feedback, s.Strengths, s.Weaknesses, s.Suggestions, s.Issues))
+                .ToListAsync(cancellationToken);
+            item.Feedback = WithCurrentScores(detail.LlmRawResponse, item.Band, scores);
         }
         else
         {
-            item.Feedback = await db.UserSpeakingAttempts.IgnoreQueryFilters().AsNoTracking()
+            var gradingResult = await db.UserSpeakingAttempts.IgnoreQueryFilters().AsNoTracking()
                 .Where(a => a.UserId == userId && a.Id == attemptId)
                 .Select(a => a.GradingResult).SingleAsync(cancellationToken);
+            var scores = await db.SpeakingCriterionScores.AsNoTracking()
+                .Where(s => s.AttemptId == attemptId).OrderBy(s => s.Id)
+                .Select(s => new CriterionScore(s.CriterionCode, s.Score, s.Feedback, s.Strengths, s.Weaknesses, s.Suggestions, s.Issues))
+                .ToListAsync(cancellationToken);
+            item.Feedback = WithCurrentScores(gradingResult, item.Band, scores);
             item.Questions = await db.UserSpeakingAnswers.IgnoreQueryFilters().AsNoTracking()
                 .Where(a => a.Attempt.UserId == userId && a.AttemptId == attemptId)
                 .OrderBy(a => a.Question.QuestionNumber)
@@ -90,6 +103,33 @@ public sealed class AttemptHistoryController(AppDbContext db) : ControllerBase
                 }).ToListAsync(cancellationToken);
         }
         return Ok(item);
+    }
+
+    private sealed record CriterionScore(string CriterionCode, decimal Score, string? Feedback, string? Strengths,
+        string? Weaknesses, string? Suggestions, string Issues);
+
+    // Giáo viên có thể đã sửa điểm và nhận xét sau khi AI chấm: thay phần đó trong kết quả gốc của AI.
+    private static string? WithCurrentScores(string? json, decimal? band, List<CriterionScore> scores)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return json;
+        try
+        {
+            if (JsonNode.Parse(json, new JsonNodeOptions { PropertyNameCaseInsensitive = true }) is not JsonObject result)
+                return json;
+            if (band is not null) result["overallScore"] = band;
+            if (scores.Count > 0)
+                result["criteria"] = new JsonArray(scores.Select(s => (JsonNode)new JsonObject
+                {
+                    ["criterionCode"] = s.CriterionCode, ["score"] = s.Score, ["feedback"] = s.Feedback,
+                    ["strengths"] = s.Strengths, ["weaknesses"] = s.Weaknesses, ["suggestions"] = s.Suggestions,
+                    ["issues"] = string.IsNullOrWhiteSpace(s.Issues) ? new JsonArray() : JsonNode.Parse(s.Issues)
+                }).ToArray());
+            return result.ToJsonString();
+        }
+        catch (JsonException)
+        {
+            return json;
+        }
     }
 
     private async Task<List<HistoryAttempt>> ReadHistory(int userId, string? skill, int? attemptId,

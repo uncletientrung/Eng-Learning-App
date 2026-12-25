@@ -1,5 +1,3 @@
-import Toast from "../../../components/ui/Toast";
-
 import {useEffect, useState} from "react";
 import { ArrowLeft, Save } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -7,6 +5,10 @@ import { createListeningTest } from "../../../services/listeningAdminApi.js";
 import { uploadTestImage } from "../../../services/testImageUpload.js";
 import ListeningBreadcrumb from "./ListeningBreadcrumb.jsx";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
+import { useUnsavedForm } from "../../../components/admin/useUnsavedWarning";
+import { listUrl } from "../../../components/admin/useUrlState";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import { pageHeaderClass } from "../../../components/admin/adminUtils";
 
 export default function AdminListeningTestFormPage() {
   const navigate = useNavigate();
@@ -15,6 +17,7 @@ export default function AdminListeningTestFormPage() {
   const [level, setLevel] = useState("");
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState("");
+  const markDirty = useUnsavedForm();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -24,7 +27,11 @@ export default function AdminListeningTestFormPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!title.trim() || !level || saving) return;
+    if (saving) return;
+    if (!title.trim() || !level) {
+      setError("Vui lòng nhập tiêu đề và chọn độ khó.");
+      return;
+    }
 
     setSaving(true);
     setError("");
@@ -53,7 +60,7 @@ export default function AdminListeningTestFormPage() {
       navigate(`/admin/listening/${createdTest.id}`, {
         replace: true,
         state: {
-          notice: "Đã tạo Listening Test. Hãy thêm Part cho đề.",
+          notice: "Đã tạo đề Listening. Hãy thêm Part cho đề.",
         },
       });
     } catch (err) {
@@ -68,13 +75,13 @@ export default function AdminListeningTestFormPage() {
 
         {/* HEADER */}
         <ListeningBreadcrumb current="Tạo đề" />
-        <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
+        <div className={pageHeaderClass}>
           <div>
             <AdminPageTitle title="Tạo đề Listening" />
           </div>
 
           <Link
-              to="/admin/listening"
+              to={listUrl("/admin/listening")}
               className="admin-button"
           >
             <ArrowLeft size={16} />
@@ -83,7 +90,7 @@ export default function AdminListeningTestFormPage() {
         </div>
 
         {/* FORM */}
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} onInput={markDirty}>
           <div className="admin-detail-card">
 
             {/* TÊN ĐỀ */}
@@ -93,7 +100,7 @@ export default function AdminListeningTestFormPage() {
                   className="mb-2 block text-[14px] font-extrabold text-[#1b1d22]"
               >
                 Tiêu đề
-                <span className="ml-1 text-red-500">*</span>
+                <span className="ml-1 text-(--am-danger)">*</span>
               </label>
 
               <input
@@ -112,7 +119,7 @@ export default function AdminListeningTestFormPage() {
                     className="mb-2 block text-[14px] font-extrabold text-[#1b1d22]"
                 >
                   Độ khó
-                  <span className="ml-1 text-red-500">*</span>
+                  <span className="ml-1 text-(--am-danger)">*</span>
                 </label>
 
                 <select
@@ -131,7 +138,7 @@ export default function AdminListeningTestFormPage() {
             </div>
             {/* IMAGE */}
             <div className="mb-5">
-              <label className="mb-2 block text-[14px] font-extrabold text-[#1b1d22]">
+              <label htmlFor="listening-test-image" className="mb-2 block text-[14px] font-extrabold text-[#1b1d22]">
                 Hình ảnh đề thi
               </label>
 
@@ -151,25 +158,34 @@ export default function AdminListeningTestFormPage() {
               </div>
 
               <input
+                  id="listening-test-image"
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   disabled={saving}
                   onChange={(e) => {
                     const file = e.target.files?.[0];
 
+                    setImageFile(null);
+                    setPreviewUrl("");
+                    setError("");
                     if (!file) return;
 
+                    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                      setError("Chỉ hỗ trợ ảnh JPG, PNG và WEBP.");
+                      e.target.value = "";
+                      return;
+                    }
+
                     if (file.size > 5 * 1024 * 1024) {
-                      setError("Hình ảnh không được vượt quá 5MB");
+                      setError("Hình ảnh không được vượt quá 5MB.");
                       e.target.value = "";
                       return;
                     }
 
                     setImageFile(file);
                     setPreviewUrl(URL.createObjectURL(file));
-                    setError("");
                   }}
-                  className="w-full rounded-xl border border-[#e4e7ed] p-3 text-[15px] file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-bold file:text-[#355fc8] cursor-pointer"
+                  className="admin-file"
               />
 
               <p className="mt-2 text-[14px] text-[#6b7080]">
@@ -177,19 +193,12 @@ export default function AdminListeningTestFormPage() {
               </p>
             </div>
             {/* ERROR */}
-            {error && (
-                <div
-                    role="alert"
-                    className="mb-4 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-4 py-3 text-[15px] text-[#a63240]"
-                ><Toast message={error} type="error" />
-                  {error}
-                </div>
-            )}
+            <AdminErrorBox message={error} />
 
             {/* ACTION BUTTONS */}
             <div className="flex flex-wrap justify-end gap-3 border-t border-[#e4e7ed] pt-5">
               <Link
-                  to="/admin/listening"
+                  to={listUrl("/admin/listening")}
                   className="admin-button"
               >
                 Hủy
@@ -197,7 +206,7 @@ export default function AdminListeningTestFormPage() {
 
               <button
                   type="submit"
-                  disabled={saving || !title.trim() || !level}
+                  disabled={saving}
                   className="admin-button is-primary"
               >
                 <Save size={15} />

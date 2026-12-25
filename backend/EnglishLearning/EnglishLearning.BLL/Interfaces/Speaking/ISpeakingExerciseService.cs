@@ -9,4 +9,6 @@ public interface ISpeakingExerciseService
     Task<List<SpeakingExerciseDto>> GetAllWithQuestionsAsync();
 
     Task<SpeakingExerciseDto?> GetByIdAsync(int id);
+
+    Task<bool> CanLearnerViewAsync(int id, int userId);
 }

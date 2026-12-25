@@ -1,11 +1,14 @@
 import Toast from "../../../components/ui/Toast";
 import useAdminConfirm from "../../../components/admin/useAdminConfirm";
 import { useEffect, useState } from "react";
-import { ArrowLeft, CalendarDays, Flame, Mail, Pencil, Phone, RefreshCw, ShieldCheck, ShieldOff, UserRound } from "lucide-react";
+import { ArrowLeft, CalendarDays, Flame, Mail, Pencil, Phone, ShieldCheck, ShieldOff, UserRound } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { getCurrentUser } from "../../../services/authApi";
 import { getAdminUser, updateAdminUserStatus } from "../../../services/adminApi";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
+import { listUrl } from "../../../components/admin/useUrlState";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
 
 function formatDate(value) {
   if (!value) return "Chưa ghi nhận";
@@ -103,10 +106,8 @@ export default function AdminUserDetailPage() {
 
   return (
     <div>
-      {error && <div className="
-        mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
-        py-[13px] text-[15px] text-[#a63240]
-      " role="alert"><Toast message={error} type="error" /><p className="mb-2 mt-0">{error}</p><button type="button" className="admin-button" onClick={reload}><RefreshCw size={14} /> Thử lại</button></div>}
+      <AdminBreadcrumb items={[{ label: "Users", to: "/admin/users" }, { label: user?.name }]} />
+      <AdminErrorBox message={error} onRetry={reload} />
       <Toast message={notice} onClose={() => setNotice("")} />
       {!user && !error ? (
         <div className="admin-detail-card admin-list-empty">Không tìm thấy người dùng.</div>
@@ -115,10 +116,9 @@ export default function AdminUserDetailPage() {
           <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
             <div>
               <AdminPageTitle title={user.name} highlight={false} />
-              <p className="m-0">Hồ sơ người dùng #{user.id} · @{user.username}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link className="admin-button" to="/admin/users"><ArrowLeft size={15} /> Danh sách</Link>
+              <Link className="admin-button" to={listUrl("/admin/users")}><ArrowLeft size={15} /> Danh sách</Link>
               <Link className="admin-button is-primary" to={`/admin/users/${user.id}/edit`}><Pencil size={14} /> Chỉnh sửa</Link>
               {user.id !== currentUserId && <button type="button" className={`admin-button ${user.isActive ? "is-danger" : ""}`} disabled={busy} onClick={changeStatus}>{user.isActive ? <><ShieldOff size={14} /> Khóa tài khoản</> : <><ShieldCheck size={14} /> Mở khóa</>}</button>}
             </div>
@@ -132,13 +132,13 @@ export default function AdminUserDetailPage() {
                   inline-flex size-14 shrink-0 items-center justify-center rounded-xl bg-[#e7edff]
                   text-2xl font-black text-[#355fc8]
                 ">{user.name.trim().charAt(0).toUpperCase() || "U"}</span>
-                <div className="min-w-0"><strong className="block truncate text-xl">{user.name}</strong><span className="mt-0.5 block text-[15px] text-[#6b7080]">@{user.username}</span></div>
+                <div className="min-w-0"><strong className="block truncate text-xl">{user.name}</strong><span className="mt-0.5 block text-[15px] text-[#6b7080]">@{user.username} · #{user.id}</span></div>
               </div>
               <dl className="admin-detail-list">
                 <div className="flex items-start gap-3"><Mail size={20} className="mt-0.5 shrink-0 text-[#6b7080]" /><div><dt>Email</dt><dd>{user.email}</dd></div></div>
                 <div className="flex items-start gap-3"><Phone size={20} className="mt-0.5 shrink-0 text-[#6b7080]" /><div><dt>Điện thoại</dt><dd>{user.phone}</dd></div></div>
                 <div className="flex items-start gap-3"><UserRound size={20} className="mt-0.5 shrink-0 text-[#6b7080]" /><div><dt>Vai trò</dt><dd>{user.role}</dd></div></div>
-                <div><dt>Trạng thái</dt><dd><span className={`admin-badge ${user.isActive ? "admin-badge-green" : "admin-badge-red"}`}>{user.isActive ? "Đang hoạt động" : "Đã khóa"}</span></dd></div>
+                <div className="flex items-start gap-3"><ShieldCheck size={20} className="mt-0.5 shrink-0 text-[#6b7080]" /><div><dt>Trạng thái</dt><dd><span className={`admin-badge ${user.isActive ? "admin-badge-green" : "admin-badge-red"}`}>{user.isActive ? "Đang hoạt động" : "Đã khóa"}</span></dd></div></div>
                 <div className="flex items-start gap-3"><Flame size={20} className="mt-0.5 shrink-0 text-[#a76a00]" /><div><dt>Chuỗi ngày học</dt><dd>{user.currentStreak} ngày</dd></div></div>
                 <div className="flex items-start gap-3"><CalendarDays size={20} className="mt-0.5 shrink-0 text-[#6b7080]" /><div><dt>Ngày học gần nhất</dt><dd>{formatDate(user.lastStudyDate)}</dd></div></div>
               </dl>
@@ -162,20 +162,19 @@ export default function AdminUserDetailPage() {
 
           <section className="admin-detail-card mt-5 overflow-hidden">
             <h3>Gói Premium</h3>
-            <p>Các gói còn hạn của người dùng.</p>
+            <p>Các kỹ năng còn hạn, tính từ những gói người dùng đã mua.</p>
             {user.role?.toUpperCase() === "ADMIN" ? (
               <p className="m-0 py-6 text-center text-[#6b7080]">Toàn quyền (Admin), không cần mua gói.</p>
-            ) : !user.activePackages?.length ? (
-              <p className="m-0 py-6 text-center text-[#6b7080]">Chưa có gói đang hoạt động.</p>
+            ) : !user.activeSkills?.length ? (
+              <p className="m-0 py-6 text-center text-[#6b7080]">Chưa có kỹ năng nào còn hạn.</p>
             ) : (
               <div className="admin-detail-table-scroll">
                 <table className="admin-data-table admin-detail-table">
-                  <thead><tr><th>Gói</th><th>Kỹ năng</th><th>Hạn đến</th><th>Trạng thái</th></tr></thead>
+                  <thead><tr><th scope="col">Kỹ năng</th><th scope="col">Hạn đến</th><th scope="col">Trạng thái</th></tr></thead>
                   <tbody>
-                    {user.activePackages.map((item) => (
-                      <tr key={item.planCode}>
-                        <td className="whitespace-nowrap font-extrabold">{item.planName}</td>
-                        <td>{item.includedSkills.map(skillName).join(" + ")}</td>
+                    {user.activeSkills.map((item) => (
+                      <tr key={item.skillCode}>
+                        <td className="whitespace-nowrap font-extrabold">{skillName(item.skillCode)}</td>
                         <td className="whitespace-nowrap">{formatDateTime(item.expiresAtUtc)}</td>
                         <td><span className="admin-badge admin-badge-green">Đang hoạt động</span></td>
                       </tr>

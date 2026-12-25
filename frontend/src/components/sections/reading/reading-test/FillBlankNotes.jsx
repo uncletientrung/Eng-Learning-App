@@ -99,7 +99,7 @@ const FillBlanksNotes = ({
                     <p>
                         Choose{" "}
                         <strong className="text-black font-semibold">
-                            ONE WORD AND/OR A NUMBER
+                            NO MORE THAN THREE WORDS AND/OR A NUMBER
                         </strong>{" "}
                         from the passage for each answer.
                     </p>

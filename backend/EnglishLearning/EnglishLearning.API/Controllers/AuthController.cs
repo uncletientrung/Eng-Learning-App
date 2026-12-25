@@ -148,7 +148,7 @@ public class AuthController : ControllerBase
 
             return Ok(new
             {
-                message = "Nếu email tồn tại, hệ thống sẽ gửi mã OTP."
+                message = "Nếu email đã đăng ký, hệ thống sẽ gửi link đặt lại mật khẩu."
             });
         }
         catch (Exception ex)

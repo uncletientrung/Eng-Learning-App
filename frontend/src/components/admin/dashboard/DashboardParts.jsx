@@ -21,7 +21,7 @@ export function Mascot({ className, children }) {
 }
 
 export function CardLink({ to, children }) {
-  return <Link to={to} className="shrink-0 whitespace-nowrap rounded-lg text-[15px] font-extrabold! underline-offset-[3px] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">{children}</Link>;
+  return <Link to={to} className="shrink-0 whitespace-nowrap rounded-lg py-1.5 text-[15px] font-extrabold! underline-offset-[3px] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">{children}</Link>;
 }
 
 /** Huy hiệu răng cưa của trang học viên, chứa biểu tượng hoặc số hạng. */

@@ -1,4 +1,3 @@
-import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import {
   ArrowLeft,
@@ -25,6 +24,10 @@ import ListeningBreadcrumb from "./ListeningBreadcrumb.jsx";
 import { rememberTests } from "./listeningStore.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
 import {getTopics} from "../../../services/topicAPI.js";
+import { useUnsavedForm } from "../../../components/admin/useUnsavedWarning";
+import { listUrl } from "../../../components/admin/useUrlState";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import { pageHeaderClass } from "../../../components/admin/adminUtils";
 
 const field =
     "admin-field mt-2";
@@ -45,6 +48,7 @@ function AdminListeningExerciseFormPageContent() {
   const navigate = useNavigate();
 
   const backUrl = `/admin/listening/${testId}`;
+  const listPath = listUrl(backUrl);
 
   const [form, setForm] = useState({
     part: "",
@@ -58,12 +62,14 @@ function AdminListeningExerciseFormPageContent() {
   const [loading, setLoading] = useState(true);
 
   const [ready, setReady] = useState(false);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const markDirty = useUnsavedForm();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [audioError, setAudioError] = useState("");
   const [audioFile, setAudioFile] = useState(null);
   const [audioPreview, setAudioPreview] = useState("");
-  const [Topic,SetTopic] = useState([]);
+  const [topics, setTopics] = useState([]);
   // ================= LOAD DATA =================
 
 
@@ -72,7 +78,7 @@ function AdminListeningExerciseFormPageContent() {
 
       async function load() {
         try {
-          const [result, topics, current] = await Promise.all([
+          const [result, topicData, current] = await Promise.all([
             getListeningTests(),
             getTopics(),
             edit ? getListeningExercise(testId, exerciseId) : Promise.resolve(null)
@@ -91,8 +97,8 @@ function AdminListeningExerciseFormPageContent() {
               .map(p => Number(p.part));
 
           setUsedParts(used);
-          SetTopic(
-              Array.isArray(topics) ? topics : topics?.items ?? []
+          setTopics(
+              Array.isArray(topicData) ? topicData : topicData?.items ?? []
           );
 
           setForm(
@@ -127,7 +133,7 @@ function AdminListeningExerciseFormPageContent() {
       return () => {
         active = false;
       };
-    }, [testId, exerciseId, edit]);
+    }, [testId, exerciseId, edit, refreshVersion]);
   useEffect(() => {
     return () => { if (audioPreview) URL.revokeObjectURL(audioPreview); };
   }, [audioPreview]);
@@ -155,13 +161,11 @@ function AdminListeningExerciseFormPageContent() {
 
   // ================= VALIDATION =================
 
-  const valid =
-      ready &&
-      [1, 2, 3, 4].includes(Number(form.part)) &&
-      !usedParts.includes(Number(form.part)) &&
-      form.title.trim() &&
-      form.topicId &&
-      (audioFile || form.audioUrl.trim());
+  const invalidMessage =
+      !form.title.trim() ? "Vui lòng nhập tiêu đề Part."
+          : ![1, 2, 3, 4].includes(Number(form.part)) || usedParts.includes(Number(form.part)) ? "Vui lòng chọn Part chưa được tạo."
+              : !form.topicId ? "Vui lòng chọn chủ đề."
+                  : !audioFile && !form.audioUrl.trim() ? "Vui lòng chọn file âm thanh." : "";
 
   // ================= SUBMIT =================
 
@@ -169,7 +173,11 @@ function AdminListeningExerciseFormPageContent() {
 
     e.preventDefault();
 
-    if (!valid || saving) return;
+    if (saving) return;
+    if (invalidMessage) {
+      setError(invalidMessage);
+      return;
+    }
 
     setSaving(true);
     setError("");
@@ -202,7 +210,6 @@ function AdminListeningExerciseFormPageContent() {
         audioUrl: audioUrl,
         transcript: form.transcript.trim()
       };
-    console.log(payload);
       const result = edit
           ? await updateListeningExercise(
               testId,
@@ -250,7 +257,7 @@ function AdminListeningExerciseFormPageContent() {
 
         <ListeningBreadcrumb testId={testId} exerciseId={exerciseId} current={edit ? "Chỉnh sửa" : "Tạo Part"} />
 
-        <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
+        <div className={pageHeaderClass}>
 
           <div>
             <AdminPageTitle
@@ -263,7 +270,7 @@ function AdminListeningExerciseFormPageContent() {
           </div>
 
           <Link
-              to={backUrl}
+              to={listPath}
               className="admin-button"
           >
             <ArrowLeft size={16} />
@@ -275,27 +282,21 @@ function AdminListeningExerciseFormPageContent() {
         {/* LOADING */}
 
         {loading && (
-            <p className="p-6 text-center text-[15px] text-slate-500">
+            <p className="admin-list-empty admin-detail-card" role="status">
               Đang tải dữ liệu...
             </p>
         )}
 
         {/* ERROR */}
 
-        {error && (
-            <p
-                role="alert"
-                className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-[15px] text-red-700"
-            ><Toast message={error} type="error" />
-              {error}
-            </p>
-        )}
+        {!ready && <AdminErrorBox message={error} onRetry={() => { setLoading(true); setError(""); setRefreshVersion((version) => version + 1); }} />}
 
         {/* FORM */}
 
         {ready && (
             <form
                 onSubmit={submit}
+                onInput={markDirty}
                 className="admin-detail-card"
             >
 
@@ -351,7 +352,7 @@ function AdminListeningExerciseFormPageContent() {
                       <option value="">
                         Chọn chủ đề
                       </option>
-                      {Topic.map(topic => (
+                      {topics.map(topic => (
                           <option key={topic.id} value={topic.id}>
                             {topic.name}
                           </option>
@@ -374,7 +375,7 @@ function AdminListeningExerciseFormPageContent() {
                                 File âm thanh *
                             </span>
 
-                  <label className="mt-2 flex cursor-pointer items-center gap-4 rounded-xl border border-dashed border-[#cbd5e1] bg-slate-50/50 p-5 transition-colors hover:border-[#4f7cf7] hover:bg-blue-50/30">
+                  <label className="mt-2 flex cursor-pointer items-center gap-4 rounded-xl border border-dashed border-(--am-field-line) bg-(--am-subtle) p-5 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--am-blue) hover:border-(--am-blue)">
 
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#4f7cf7]">
                       <Upload size={21} />
@@ -398,6 +399,7 @@ function AdminListeningExerciseFormPageContent() {
 
                     <input
                         type="file"
+                        aria-label="File âm thanh"
                         accept=".mp3,.wav,.m4a,.ogg"
                         onChange={handleAudioChange}
                         className="sr-only"
@@ -405,7 +407,7 @@ function AdminListeningExerciseFormPageContent() {
 
                   </label>
                   <p className="mt-2 text-[14px] text-slate-500">
-                    File âm thanh sẽ được tự động lưu khi tạo Part.
+                    File âm thanh được tải lên khi lưu Part.
                   </p>
 
                   {/* AUDIO INFORMATION */}
@@ -451,7 +453,7 @@ function AdminListeningExerciseFormPageContent() {
                         />
 
                         {audioError && (
-                            <p className="mt-2 text-[15px] text-red-500"><Toast message={audioError} type="error" />
+                            <p className="admin-field-error mt-2" role="alert">
                               {audioError}
                             </p>
                         )}
@@ -480,12 +482,15 @@ function AdminListeningExerciseFormPageContent() {
 
               </fieldset>
 
+              {/* ERROR */}
+              <div className="mt-5"><AdminErrorBox message={error} /></div>
+
               {/* ACTIONS */}
 
               <div className="mt-5 flex justify-end gap-3 border-t border-[#e4e7ed] pt-5">
 
                 <Link
-                    to={backUrl}
+                    to={listPath}
                     className="admin-button"
                 >
                   Hủy
@@ -493,7 +498,7 @@ function AdminListeningExerciseFormPageContent() {
 
                 <button
                     type="submit"
-                    disabled={!valid || saving}
+                    disabled={saving}
                     className="admin-button is-primary"
                 >
 

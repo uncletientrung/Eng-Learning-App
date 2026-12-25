@@ -90,19 +90,7 @@ public sealed class PaymentOrderRepository : IPaymentOrderRepository
     public Task<List<PaidPackageOrder>> GetPaidOrdersAsync(
         int userId,
         CancellationToken cancellationToken) =>
-        _context.PaymentOrders
-            .AsNoTracking()
-            .Where(order =>
-                order.UserId == userId &&
-                order.Status == PaymentOrder.PaidStatus &&
-                order.PaidAtUtc != null)
-            .Select(order => new PaidPackageOrder(
-                order.UserId,
-                order.PlanCode,
-                order.PlanName,
-                order.DurationDays,
-                order.PaidAtUtc!.Value))
-            .ToListAsync(cancellationToken);
+        _context.GetPaidPackageOrdersAsync(userId, cancellationToken);
 
     public async Task<List<PaymentOrderDto>> GetUserOrdersAsync(
         int userId,

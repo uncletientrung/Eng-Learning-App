@@ -11,7 +11,7 @@ import useSpeakingAnswerReview from '../../hooks/useSpeakingAnswerReview'
 import useSpeakingRecorder from '../../hooks/useSpeakingRecorder'
 import useSpeakingVoice from '../../hooks/useSpeakingVoice'
 import { getSpeakingExerciseById } from '../../services/speakingAPI'
-import { getSpeakingAnswerTime } from '../../utils/speakingTiming'
+import { getSpeakingAnswerTime, isSpeakingPartTimeUp } from '../../utils/speakingTiming'
 
 export default function SpeakingPart3() {
   const navigate = useNavigate()
@@ -80,6 +80,12 @@ export default function SpeakingPart3() {
   const allAnswersSaved =
     speakingQuestions.length > 0 &&
     conversationHistory.length === speakingQuestions.length
+  const isPartTimeUp = isSpeakingPartTimeUp(
+    speakingQuestions,
+    speakingAttempt.attempt?.answers,
+    300
+  )
+  const canSubmit = allAnswersSaved || isPartTimeUp
 
   useEffect(() => {
     let isCancelled = false
@@ -336,7 +342,6 @@ export default function SpeakingPart3() {
           answer={currentAnswer}
           recording={recorder.isRecording}
           recordingSeconds={recorder.recordingSeconds}
-          maxRecordingSeconds={maxRecordingSeconds}
           partSeconds={partSeconds}
           usedSeconds={usedSeconds}
           recordingLimitReached={recorder.recordingLimitReached}
@@ -360,17 +365,18 @@ export default function SpeakingPart3() {
             />
           ) : (
             <SpeakingReviewActions
-              isLastQuestion={allAnswersSaved}
+              isLastQuestion={canSubmit}
+              skippedQuestions={canSubmit ? speakingQuestions.length - conversationHistory.length : 0}
               isSubmitting={isActionBusy}
               onRerecord={review.beginRerecording}
-              onNext={allAnswersSaved ? handleSubmitAttempt : review.advance}
+              onNext={canSubmit ? handleSubmitAttempt : review.advance}
             />
           )
         )}
       {!isFinished && !isHistoryView && (
         <SpeakingAttemptActionFooter
           status={speakingAttempt.attempt?.status}
-          allAnswersSaved={allAnswersSaved && !review.reviewQuestionId && !isSavingAnswer}
+          allAnswersSaved={canSubmit && !review.reviewQuestionId && !isSavingAnswer}
           isSubmitting={isActionBusy}
           isRestarting={isActionBusy}
           onSubmit={handleSubmitAttempt}

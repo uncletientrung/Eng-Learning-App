@@ -135,4 +135,20 @@ public sealed class AdminTranslationServiceTests
 
         Assert.Equal("A clear translation.", result.Items[0].Feedback);
     }
+
+    [Fact]
+    public async Task GetSubmissionAsync_ExtractsReadableFeedbackFromStoredGradingJson()
+    {
+        _repository.Setup(repository => repository.GetSubmissionAsync(3, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AdminTranslationSubmissionDto
+            {
+                AttemptId = 3,
+                Feedback = "{\"Score\":80,\"Feedback\":\"A clear translation.\",\"Issues\":[],\"ImprovedVersion\":\"Hello.\"}"
+            });
+
+        var result = await _service.GetSubmissionAsync(3, CancellationToken.None);
+
+        Assert.Equal("A clear translation.", result?.Feedback);
+        Assert.Equal("Hello.", result?.ImprovedVersion);
+    }
 }

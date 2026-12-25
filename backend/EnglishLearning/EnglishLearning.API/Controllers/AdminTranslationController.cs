@@ -179,6 +179,22 @@ public sealed class AdminTranslationController(IAdminTranslationService service)
         }
     }
 
+    [HttpGet("submissions/{id:int}")]
+    public async Task<IActionResult> GetSubmission(int id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var submission = await service.GetSubmissionAsync(id, cancellationToken);
+            return submission is null
+                ? NotFound(new { message = "Không tìm thấy bài nộp." })
+                : Ok(submission);
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
+    }
+
     [HttpPut("submissions/{id:int}")]
     public async Task<IActionResult> UpdateSubmission(
         int id,

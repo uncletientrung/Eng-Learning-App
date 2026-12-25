@@ -37,9 +37,9 @@ export async function Register(fullname,email,password) {
     },
     body: JSON.stringify({fullname, email, password }),
   });
-  const data = await response.json();
+  const data = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(data?.message || `Lỗi HTTP: ${response.status}`);
+    throw new Error(data?.message || Object.values(data?.errors || {}).flat()[0] || `Lỗi HTTP: ${response.status}`);
   }
   return data
 

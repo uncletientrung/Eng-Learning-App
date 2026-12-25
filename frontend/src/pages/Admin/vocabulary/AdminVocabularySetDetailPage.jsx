@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { deleteAdminVocabularySet, deleteAdminVocabularyWord, getAdminVocabularySet, getAdminVocabularyWords, updateAdminVocabularySetStatus, updateAdminVocabularyWordStatus } from "../../../services/adminApi";
 import { partOfSpeechLabel, useAdminVocabularyData, useAdminVocabularyQuery, vocabularyReturnTo } from "./useAdminVocabulary";
 import { VocabularyDeleteDialog, VocabularyEmpty, VocabularyLoadState, VocabularyNotice, VocabularyOverview, VocabularySubHeader, VocabularyPagination, VocabularySearch, VocabularySortHeader, VocabularyStatusFilter, VocabularyVisibilityButton } from "./AdminVocabularyUi";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
 
 export default function AdminVocabularySetDetailPage() {
   const { id } = useParams();
@@ -52,6 +53,7 @@ export default function AdminVocabularySetDetailPage() {
     navigate(listUrl, { replace: true, state: { notice: "Đã xóa bộ từ vựng." } });
   };
   return <section className="av-page">
+    <AdminBreadcrumb items={[{ label: "Bộ từ vựng", to: listUrl }, { label: set?.name }]} />
     <VocabularySubHeader title={data?.set.name || "Chi tiết bộ từ vựng"}>
       {!data && <Link className="admin-button" to={listUrl}><ArrowLeft size={15} /> Danh sách</Link>}
     </VocabularySubHeader>

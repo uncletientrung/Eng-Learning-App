@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router-dom";
 import { deleteAdminIdiomTopic, getAdminIdiomTopics, updateAdminIdiomTopicStatus } from "../../../services/adminApi";
 import { useAdminVocabularyData, useAdminVocabularyQuery } from "../vocabulary/useAdminVocabulary";
 import { VocabularyDeleteDialog, VocabularyEmpty, VocabularyLoadState, VocabularyNotice, VocabularyPageHeader, VocabularyPagination, VocabularySearch, VocabularySortHeader, VocabularyStatusFilter, VocabularyVisibilityButton } from "../vocabulary/AdminVocabularyUi";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
 
 export default function AdminIdiomTopicsPage() {
   const { page, pageSize, search, isActive, sortBy, sortDirection, sort, update } = useAdminVocabularyQuery("idiomTopics");
@@ -35,6 +36,7 @@ export default function AdminIdiomTopicsPage() {
     reload();
   };
   return <section className="av-page">
+    <AdminBreadcrumb items={[{ label: "Chủ đề thành ngữ" }]} />
     <VocabularyPageHeader title="Quản lý Idioms">
       <Link className="av-button av-primary" to="/admin/idioms/create" state={{ listUrl }}><Plus size={17} />Thêm chủ đề</Link>
     </VocabularyPageHeader>

@@ -71,6 +71,7 @@ public sealed class AdminTranslationSubmissionQueryDto
     public string? Search { get; set; }
     public string? UserSearch { get; set; }
     public string? ResponseSearch { get; set; }
+    public int? UserId { get; set; }
     public int? ExerciseId { get; set; }
     public int? ContentId { get; set; }
     public int? MinScore { get; set; }

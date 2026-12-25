@@ -81,8 +81,16 @@ public class ListeningExerciseService: IListeningExerciseService
         }
     }
 
+    // Mỗi đề chỉ có một Part cho mỗi số thứ tự.
+    private async Task EnsurePartIsFreeAsync(int testId, string part)
+    {
+        if (await _listeningExerciseRepository.PartExistsAsync(testId, part))
+            throw new InvalidOperationException($"Đề này đã có Part {part}. Hãy chọn Part khác.");
+    }
+
     public async Task<ListeningExerciseDTO> AddAsync(ListeningExerciseDTO listeningExerciseDTO)
     {
+        await EnsurePartIsFreeAsync(listeningExerciseDTO.ListeningTestId, listeningExerciseDTO.Part);
         var result = new ListeningExercise
         {
             Title = listeningExerciseDTO.title,
@@ -115,6 +123,11 @@ public class ListeningExerciseService: IListeningExerciseService
 
     public async Task<ListeningExerciseDTO> UpdateAsync(int id, ListeningExerciseDTO listeningExerciseDTO)
     {
+        var current = await _listeningExerciseRepository.GetByIdAsync(id);
+        // Chỉ kiểm tra khi đổi số, để Part trùng tạo từ trước vẫn sửa được nội dung.
+        if (current != null && current.Passage != listeningExerciseDTO.Part)
+            await EnsurePartIsFreeAsync(current.ListeningTestId, listeningExerciseDTO.Part);
+
         var test = new ListeningExercise
         {
             Id = listeningExerciseDTO.Id,

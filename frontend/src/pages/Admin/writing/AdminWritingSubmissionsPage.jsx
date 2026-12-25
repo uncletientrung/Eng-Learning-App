@@ -4,13 +4,16 @@ import AdminSortHeader from "../../../components/admin/AdminSortHeader";
 import AdminPagination from "../../../components/admin/AdminPagination";
 import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowUpRight, Pencil, RefreshCw, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { ArrowUpRight, Pencil, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   deleteAdminWritingSubmission,
   getAdminWritingSubmissions,
 } from "../../../services/adminApi";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import { pageHeaderClass } from "../../../components/admin/adminUtils";
 import { SearchFilter, ScoreDateFilters } from "../../../components/admin/AdminSubmissionFilters";
 import { getTopicByModule } from "../../../services/topicAPI";
 import { getWritingTaskLabel, writingTaskOptions } from "../../../constant/writingConstant";
@@ -175,11 +178,8 @@ export default function AdminWritingSubmissionsPage() {
 
   return (
     <div>
-      <div className="
-        mb-[22px] flex items-start justify-between gap-4 [&_p]:mt-[5px] [&_p]:mb-0 [&_p]:text-[15px]
-        [&_p]:text-[#6b7080] max-[760px]:mb-4 max-[760px]:items-stretch
-        max-[760px]:flex-col
-      ">
+      <AdminBreadcrumb items={[{ label: "Bài nộp Writing" }]} />
+      <div className={pageHeaderClass}>
         <div>
           <AdminPageTitle title="Bài nộp Writing" />
         </div>
@@ -189,10 +189,7 @@ export default function AdminWritingSubmissionsPage() {
         </div>
       </div>
       <Toast message={notice} onClose={() => setNotice("")} />
-      {error && <div className="
-        mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
-        py-[13px] text-[15px] text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
-      " role="alert"><Toast message={error} type="error" /><p>{error}</p><button type="button" className="admin-button" onClick={refresh}><RefreshCw size={14} /> Thử lại</button></div>}
+      <AdminErrorBox message={error} onRetry={refresh} />
       <div className="my-7">
         <div className="admin-list-filters m-0!">
           <SearchFilter key={searchReset} value={filters.search} onSearch={(search) => changeFilters({ search })} />
@@ -203,11 +200,11 @@ export default function AdminWritingSubmissionsPage() {
         </div>
         {filtersOpen && <>
           <button type="button" className="fixed inset-0 z-[100] bg-black/50 min-[1000px]:hidden" aria-label="Đóng bộ lọc" tabIndex={-1} onClick={() => setFiltersOpen(false)} />
-          <div ref={panel} id="writing-filters" role={isMobile ? "dialog" : "region"} aria-modal={isMobile ? true : undefined} aria-label="Bộ lọc bài nộp Writing" className="fixed inset-x-0 bottom-0 z-[101] max-h-[85dvh] overflow-y-auto rounded-t-2xl border border-[#d2d7e0] bg-white p-4 shadow-xl min-[1000px]:static min-[1000px]:mt-3 min-[1000px]:max-h-none min-[1000px]:rounded-xl min-[1000px]:shadow-none">
+          <div ref={panel} id="writing-filters" role={isMobile ? "dialog" : "region"} aria-modal={isMobile ? true : undefined} aria-label="Bộ lọc bài nộp Writing" className="fixed inset-x-0 bottom-0 z-[101] max-h-[85dvh] overflow-y-auto rounded-t-2xl border border-(--am-line) bg-(--am-surface) p-4 shadow-xl min-[1000px]:static min-[1000px]:mt-3 min-[1000px]:max-h-none min-[1000px]:rounded-xl min-[1000px]:shadow-none">
             <div className="mb-3 flex items-center justify-between min-[1000px]:hidden"><h2 className="m-0 text-base font-bold">Bộ lọc</h2><button type="button" className="rounded-lg p-2" aria-label="Đóng bộ lọc" onClick={() => setFiltersOpen(false)}><X size={18} /></button></div>
             <div className="mb-3 grid grid-cols-2 gap-2 min-[1000px]:hidden"><FilterSelects filters={filters} changeFilters={changeFilters} /></div>
             <div className="grid gap-3 min-[1101px]:grid-cols-[minmax(150px,1fr)_minmax(170px,1fr)_minmax(300px,1.5fr)]">
-              <label className="grid gap-1 text-[15px]! font-bold text-[#6b7080]">Chủ đề
+              <label className="grid gap-1 text-[15px]! font-bold text-(--am-muted)">Chủ đề
                 <select className="admin-field" value={filters.topicId} onChange={(event) => changeFilters({ topicId: event.target.value })}><option value="">Tất cả chủ đề</option>{topics.map((topic) => <option value={topic.id} key={topic.id}>{topic.name}</option>)}</select>
               </label>
               <ScoreDateFilters filters={filters} changeFilters={changeFilters} />
@@ -216,11 +213,11 @@ export default function AdminWritingSubmissionsPage() {
           </div>
         </>}
         {chips.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2">
-          {chips.map((chip) => <button key={chip.label} type="button" className="inline-flex items-center gap-1 rounded-full bg-[#edf0f5] px-3 py-1 text-[15px]! text-[#1b1d22]" aria-label={`Xóa lọc ${chip.label}`} onClick={() => { if ("search" in chip.clear) setSearchReset((value) => value + 1); changeFilters(chip.clear); }}>{chip.label}<X size={13} /></button>)}
-          <button type="button" className="text-[15px]! font-bold text-[#315fc5]" onClick={() => { setSearchReset((value) => value + 1); changeFilters(Object.fromEntries(filterKeys.map((key) => [key, ""]))); }}>Xóa tất cả</button>
+          {chips.map((chip) => <button key={chip.label} type="button" className="inline-flex items-center gap-1 rounded-full bg-(--am-surface) px-3 py-1 text-[15px]! text-(--am-ink)" aria-label={`Xóa lọc ${chip.label}`} onClick={() => { if ("search" in chip.clear) setSearchReset((value) => value + 1); changeFilters(chip.clear); }}>{chip.label}<X size={13} /></button>)}
+          <button type="button" className="text-[15px]! font-bold text-(--am-on-sky) underline underline-offset-3" onClick={() => { setSearchReset((value) => value + 1); changeFilters(Object.fromEntries(filterKeys.map((key) => [key, ""]))); }}>Xóa tất cả</button>
         </div>}
       </div>
-      <section className="admin-list-table-wrap">
+      {(loading || pageData) && <section className="admin-list-table-wrap">
         {loading && !pageData ? <div className="admin-list-empty" role="status">Đang tải bài nộp...</div> : pageData?.items?.length ? (
           <>
             <div className="w-full overflow-x-auto">
@@ -272,7 +269,7 @@ export default function AdminWritingSubmissionsPage() {
             <AdminPagination page={page} pageSize={pageSize} totalCount={(pageData?.totalCount || 0)} disabled={loading} onChange={changePage} />
           </>
         ) : <div className="admin-list-empty"><strong>Chưa có bài nộp phù hợp</strong>Hãy thử thay đổi điều kiện tìm kiếm hoặc bộ lọc.</div>}
-      </section>
+      </section>}
     </div>
   );
 }

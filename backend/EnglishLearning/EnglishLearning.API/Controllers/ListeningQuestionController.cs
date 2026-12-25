@@ -58,6 +58,10 @@ public class ListeningQuestionController : ControllerBase
             var result = await _service.AddAsync(exerciseId, request);
             return Ok(result);
         }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
         catch (ArgumentException ex)
         {
             return BadRequest(ex.Message);

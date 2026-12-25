@@ -24,6 +24,7 @@ public interface IAdminTranslationRepository
     Task<AdminPageDto<AdminTranslationSubmissionDto>> GetSubmissionsAsync(
         AdminTranslationSubmissionQueryDto query,
         CancellationToken cancellationToken);
+    Task<AdminTranslationSubmissionDto?> GetSubmissionAsync(int attemptId, CancellationToken cancellationToken);
     Task<AdminTranslationSubmissionDto?> UpdateSubmissionAsync(
         int attemptId,
         sbyte? score,

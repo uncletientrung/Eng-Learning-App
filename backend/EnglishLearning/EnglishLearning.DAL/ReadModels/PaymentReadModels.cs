@@ -54,6 +54,6 @@ public sealed class UserPaymentOverviewDto
     public bool IsAdmin { get; set; }
     public bool IsPremium { get; set; }
     public IReadOnlyList<string> AllowedSkills { get; set; } = [];
-    public IReadOnlyList<ActivePackageDto> ActivePackages { get; set; } = [];
+    public IReadOnlyList<ActiveSkillDto> ActiveSkills { get; set; } = [];
     public List<PaymentOrderDto> Orders { get; set; } = [];
 }

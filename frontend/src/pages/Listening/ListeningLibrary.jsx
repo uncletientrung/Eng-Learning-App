@@ -1,7 +1,7 @@
 import { Headphones } from 'lucide-react';
 import ExamLibrary from '../../components/sections/shared/library/ExamLibrary';
 
-const QUESTION_TYPES = ['Multiple-Choice', 'Note-Completion', 'Note-Completion-Part-4'];
+const QUESTION_TYPES = ['Multiple-Choice', 'Note-Completion'];
 
 function ListeningLibrary() {
   return (

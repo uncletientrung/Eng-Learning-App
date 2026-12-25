@@ -1,5 +1,7 @@
 const MAX_PART_SECONDS = 300
-const MIN_ANSWER_SECONDS = 10
+const MIN_PART_SECONDS = 10
+// File ghi âm thường ngắn hơn đồng hồ một chút, nên còn dưới 5 giây coi như đã hết giờ.
+const TIME_UP_TOLERANCE_SECONDS = 5
 
 // Tổng thời gian nói của cả part. Mọi câu trong đề lưu cùng một giá trị responseTime.
 export function getSpeakingPartTime(questions, fallbackSeconds) {
@@ -9,11 +11,11 @@ export function getSpeakingPartTime(questions, fallbackSeconds) {
       ? configuredSeconds
       : fallbackSeconds
 
-  return Math.min(MAX_PART_SECONDS, Math.max(MIN_ANSWER_SECONDS, partSeconds))
+  return Math.min(MAX_PART_SECONDS, Math.max(MIN_PART_SECONDS, partSeconds))
 }
 
-// Thời gian còn lại cho câu hiện tại: trừ các câu đã lưu và giữ phần tối thiểu
-// cho những câu chưa trả lời, để người học luôn làm đủ câu và nộp được bài.
+// Cả part dùng chung một quỹ thời gian: câu hiện tại được nói hết phần còn lại
+// sau khi trừ các câu đã lưu. Một câu có thể dùng hết giờ của cả part.
 export function getSpeakingAnswerTime(questions, answers, questionId, fallbackSeconds) {
   const partSeconds = getSpeakingPartTime(questions, fallbackSeconds)
   const otherAnswers = (answers ?? []).filter(
@@ -22,19 +24,24 @@ export function getSpeakingAnswerTime(questions, answers, questionId, fallbackSe
   const usedSeconds = Math.round(
     otherAnswers.reduce((total, answer) => total + (answer.durationSeconds ?? 0), 0)
   )
-  const answeredIds = new Set(otherAnswers.map((answer) => answer.questionId))
-  const remainingQuestions = (questions ?? []).filter(
-    (question) => question.id !== questionId && !answeredIds.has(question.id)
-  ).length
 
   return {
     partSeconds,
     usedSeconds,
-    maxRecordingSeconds: Math.max(
-      MIN_ANSWER_SECONDS,
-      partSeconds - usedSeconds - remainingQuestions * MIN_ANSWER_SECONDS
-    ),
+    maxRecordingSeconds: Math.max(0, partSeconds - usedSeconds),
   }
+}
+
+// Các câu đã lưu dùng hết giờ của part: không trả lời tiếp được, chỉ còn nộp bài.
+export function isSpeakingPartTimeUp(questions, answers, fallbackSeconds) {
+  if (!answers?.length) return false
+  const { maxRecordingSeconds } = getSpeakingAnswerTime(
+    questions,
+    answers,
+    null,
+    fallbackSeconds
+  )
+  return maxRecordingSeconds < TIME_UP_TOLERANCE_SECONDS
 }
 
 export function getSpeakingPreparationTime(question) {

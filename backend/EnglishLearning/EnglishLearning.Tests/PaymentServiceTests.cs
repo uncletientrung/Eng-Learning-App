@@ -214,20 +214,12 @@ public sealed class PaymentServiceTests
         string skillCode,
         bool expected)
     {
-        SetupPaidOrders(12, planCode);
-        _packageRepository
-            .Setup(repository => repository.GetPackageByCodeAsync(
-                planCode,
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new LearningPackage
-            {
-                Code = planCode,
-                IncludedSkillsJson = planCode == "WRITING_1M"
-                    ? """["WRITING","TRANSLATION"]"""
-                    : planCode == "READING_LISTENING_1M"
-                        ? """["READING","LISTENING"]"""
-                        : """["SPEAKING","WRITING","TRANSLATION","READING","LISTENING"]"""
-            });
+        SetupPaidOrders(12, planCode switch
+        {
+            "WRITING_1M" => """["WRITING","TRANSLATION"]""",
+            "READING_LISTENING_1M" => """["READING","LISTENING"]""",
+            _ => AllSkills
+        });
 
         Assert.Equal(
             expected,
@@ -240,19 +232,10 @@ public sealed class PaymentServiceTests
         _repository
             .Setup(repository => repository.GetUserOverviewAsync(12, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new UserPaymentOverviewDto());
-        SetupPaidOrders(12, "WRITING_1M");
+        SetupPaidOrders(12, """["WRITING","TRANSLATION"]""");
         _repository
             .Setup(repository => repository.GetUserOverviewAsync(5, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new UserPaymentOverviewDto { IsAdmin = true, IsPremium = true });
-        _packageRepository
-            .Setup(repository => repository.GetPackageByCodeAsync(
-                "WRITING_1M",
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new LearningPackage
-            {
-                Code = "WRITING_1M",
-                IncludedSkillsJson = """["WRITING","TRANSLATION"]"""
-            });
 
         var writingOverview = await _service.GetMyOverviewAsync(12, CancellationToken.None);
         var adminOverview = await _service.GetMyOverviewAsync(5, CancellationToken.None);
@@ -308,28 +291,49 @@ public sealed class PaymentServiceTests
         Assert.Empty(overview.AllowedSkills);
     }
 
+    private const string SpeakingOnly = """["SPEAKING"]""";
+    private const string AllSkills = """["SPEAKING","WRITING","TRANSLATION","READING","LISTENING"]""";
+
     [Fact]
-    public void ActivePackages_KeepSeparateExpiryPerPackageAndStackRenewals()
+    public void ActiveSkills_AddDaysOfEveryPackageContainingTheSkill()
     {
         var now = new DateTime(2026, 12, 14, 0, 0, 0, DateTimeKind.Utc);
-        var packages = ActivePackages.From(
+
+        // Thứ tự truyền vào không ảnh hưởng kết quả.
+        var skills = ActiveSkills.From(
             [
-                new PaidPackageOrder(1, "WRITING_1M", "Writing", 30, now.AddDays(-10)),
-                new PaidPackageOrder(1, "WRITING_1M", "Writing", 30, now.AddDays(-5)),
-                new PaidPackageOrder(1, "SPEAKING_1M", "Speaking", 30, now),
-                new PaidPackageOrder(1, "OLD_1M", "Old", 30, now.AddDays(-40))
+                new PaidPackageOrder(1, 30, now.AddDays(-5), AllSkills),
+                new PaidPackageOrder(1, 30, now.AddDays(-10), SpeakingOnly)
             ],
             now);
 
-        Assert.Equal(["SPEAKING_1M", "WRITING_1M"], packages.Select(package => package.PlanCode));
-        Assert.Equal(now.AddDays(30), packages[0].ExpiresAtUtc);
-        Assert.Equal(now.AddDays(50), packages[1].ExpiresAtUtc);
+        Assert.Equal(5, skills.Count);
+        Assert.Equal("SPEAKING", skills[^1].SkillCode);
+        Assert.Equal(now.AddDays(50), skills[^1].ExpiresAtUtc);
+        Assert.All(skills.SkipLast(1), skill => Assert.Equal(now.AddDays(25), skill.ExpiresAtUtc));
     }
 
-    private void SetupPaidOrders(int userId, params string[] planCodes) =>
+    [Fact]
+    public void ActiveSkills_RestartAfterExpiryAndDropExpiredSkills()
+    {
+        var now = new DateTime(2026, 12, 14, 0, 0, 0, DateTimeKind.Utc);
+
+        var skills = ActiveSkills.From(
+            [
+                new PaidPackageOrder(1, 30, now.AddDays(-60), AllSkills),
+                new PaidPackageOrder(1, 30, now.AddDays(-1), SpeakingOnly)
+            ],
+            now);
+
+        var skill = Assert.Single(skills);
+        Assert.Equal("SPEAKING", skill.SkillCode);
+        Assert.Equal(now.AddDays(29), skill.ExpiresAtUtc);
+    }
+
+    private void SetupPaidOrders(int userId, params string[] includedSkillsJson) =>
         _repository
             .Setup(repository => repository.GetPaidOrdersAsync(userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(planCodes
-                .Select(code => new PaidPackageOrder(userId, code, code, 30, DateTime.UtcNow))
+            .ReturnsAsync(includedSkillsJson
+                .Select(json => new PaidPackageOrder(userId, 30, DateTime.UtcNow, json))
                 .ToList());
 }

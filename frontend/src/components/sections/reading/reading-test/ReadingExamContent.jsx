@@ -394,17 +394,15 @@ const ReadingExamContent = ({ ReadingTest, part, userId, attemptMode, firstPart,
 
 
 
-    const groupedQuestions = currentquestion.reduce((acc, question) => {
-        const type = question.questionType;
-
-        if (!acc[type]) {
-            acc[type] = [];
-        }
-
-        acc[type].push(question);
-
-        return acc;
-    }, {});
+    // Mỗi nhóm là các câu liền nhau cùng dạng, để tiêu đề "Questions x–y" không gộp nhầm câu ở giữa.
+    const groupedQuestions = [...currentquestion]
+        .sort((a, b) => a.questionNumber - b.questionNumber)
+        .reduce((groups, question) => {
+            const last = groups.at(-1);
+            if (last?.type === question.questionType) last.questions.push(question);
+            else groups.push({ type: question.questionType, questions: [question] });
+            return groups;
+        }, []);
 
     const renderQuestionGroup = (type, questions) => {
         switch (type) {
@@ -522,8 +520,8 @@ const ReadingExamContent = ({ ReadingTest, part, userId, attemptMode, firstPart,
                                     fontSize: `${fontSize}px`}}>
                                     <div className="relative cursor-note select-text" style={{ zoom: reviewMode ? 1 : EXAM_ZOOM }}>
                                         <div className="flex flex-col gap-10 ml-0.5">
-                                            {Object.entries(groupedQuestions).map(([type, questions]) => (
-                                                <div key={type}>
+                                            {groupedQuestions.map(({ type, questions }) => (
+                                                <div key={questions[0].id}>
                                                     {renderQuestionGroup(type, questions)}
                                                 </div>
                                             ))}

@@ -4,12 +4,18 @@ import AdminSortHeader, { AdminSortButton } from "../../../components/admin/Admi
 import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminPagination from "../../../components/admin/AdminPagination";
 import AdminRowActions from "../../../components/admin/AdminRowActions";
-import { useEffect, useState } from "react";
-import { ArrowUpRight, Pencil, RefreshCw, Search, ShieldCheck, ShieldOff, UserPlus } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, Pencil, ShieldCheck, ShieldOff, UserPlus } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { getCurrentUser } from "../../../services/authApi";
 import { getAdminUsers, updateAdminUserStatus } from "../../../services/adminApi";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
+import useUrlState from "../../../components/admin/useUrlState";
+import useAdminQuery from "../../../components/admin/useAdminQuery";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import { SearchFilter } from "../../../components/admin/AdminSubmissionFilters";
+import { pageHeaderClass } from "../../../components/admin/adminUtils";
 
 
 function StatusBadge({ isActive }) {
@@ -32,57 +38,29 @@ export default function AdminUsersPage() {
   const ask = useAdminConfirm();
   const location = useLocation();
   const currentUserId = Number(getCurrentUser()?.id);
-  const [pageData, setPageData] = useState(null);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const [search, setSearch] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [role, setRole] = useState("");
-  const [status, setStatus] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [page, setPage] = useUrlState("page", 1);
+  const [pageSize, setPageSize] = useUrlState("pageSize", 10);
+  const [search, setSearch] = useUrlState("search", "");
+  const [role, setRole] = useUrlState("role", "");
+  const [status, setStatus] = useUrlState("status", "");
+  const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice || "");
   const [busyId, setBusyId] = useState(null);
-  const [refreshVersion, setRefreshVersion] = useState(0);
 
-  const sorting = useAdminTableSort(() => { setPage(1); setError(""); });
+  const sorting = useAdminTableSort(() => { setPage(1); setActionError(""); });
   const { sortBy, sortDirection } = sorting;
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSearchTerm(search.trim()), 250);
-    return () => window.clearTimeout(timer);
-  }, [search]);
+  const { data: pageData, error: loadError, loading, reload } = useAdminQuery(getAdminUsers, { sortBy, sortDirection, page, pageSize, search, role, status });
+  const error = actionError || loadError;
 
-  useEffect(() => {
-    let active = true;
-    getAdminUsers({ sortBy, sortDirection, page, pageSize, search: searchTerm, role, status })
-      .then((data) => {
-        if (active) {
-          setPageData(data);
-          setError("");
-        }
-      })
-      .catch((requestError) => {
-        if (active) setError(requestError.message);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
-  }, [page, pageSize, sortBy, sortDirection, searchTerm, role, status, refreshVersion]);
   const refresh = () => {
-    setLoading(true);
-    setError("");
-    setRefreshVersion((version) => version + 1);
+    setActionError("");
+    reload();
   };
   const changeFilter = (setter, value) => {
-    setLoading(true);
+    setActionError("");
     setter(value);
     setPage(1);
-  };
-  const changePage = (value) => {
-    setLoading(true);
-    setPage(value);
   };
 
   async function changeStatus(user) {
@@ -98,15 +76,14 @@ export default function AdminUsersPage() {
     })) return;
 
     setBusyId(user.id);
-    setError("");
+    setActionError("");
     setNotice("");
     try {
       await updateAdminUserStatus(user.id, nextIsActive);
       setNotice(`Đã ${action} tài khoản ${user.name}.`);
-      setLoading(true);
-      setRefreshVersion((version) => version + 1);
+      reload();
     } catch (requestError) {
-      setError(requestError.message);
+      setActionError(requestError.message);
     } finally {
       setBusyId(null);
     }
@@ -114,11 +91,8 @@ export default function AdminUsersPage() {
 
   return (
     <div>
-      <div className="
-        mb-[22px] flex items-start justify-between gap-4 [&_p]:mt-[5px] [&_p]:mb-0 [&_p]:text-[13px]
-        [&_p]:text-[#6b7080] max-[760px]:mb-4 max-[760px]:items-stretch
-        max-[760px]:flex-col
-      ">
+      <AdminBreadcrumb items={[{ label: "Users" }]} />
+      <div className={pageHeaderClass}>
         <div>
           <AdminPageTitle title="Quản lý Users" />
         </div>
@@ -126,30 +100,14 @@ export default function AdminUsersPage() {
       </div>
 
       <Toast message={notice} onClose={() => setNotice("")} />
-      {error && (
-        <div className="
-          mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
-          py-[13px] text-[15px] text-[#a63240]
-        " role="alert"><Toast message={error} type="error" />
-          <p className="mb-2 mt-0">{error}</p>
-          <button type="button" className="admin-button" onClick={refresh}><RefreshCw size={14} /> Thử lại</button>
-        </div>
-      )}
+      <AdminErrorBox message={error} onRetry={refresh} />
 
       <div className="
         admin-list-filters flex flex-wrap items-center
         [&>select]:max-[760px]:min-w-[calc(50%-5px)]
         [&>select]:max-[760px]:flex-[1_1_130px]
       ">
-        <label>
-          <Search size={20} />
-          <input
-            value={search}
-            onChange={(event) => { setLoading(true); setSearch(event.target.value); setPage(1); }}
-            placeholder="Tìm tên, username, email hoặc số điện thoại..."
-            aria-label="Tìm kiếm người dùng"
-          />
-        </label>
+        <SearchFilter label="Tìm kiếm người dùng" placeholder="Tìm tên, username, email hoặc số điện thoại..." value={search} onSearch={(value) => changeFilter(setSearch, value)} />
         <select value={role} onChange={(event) => changeFilter(setRole, event.target.value)} aria-label="Lọc theo vai trò">
           <option value="">Tất cả vai trò</option>
           {(pageData?.roles || []).map((item) => <option value={item} key={item}>{item}</option>)}
@@ -161,8 +119,8 @@ export default function AdminUsersPage() {
         </select>
       </div>
 
-      <section className="admin-list-table-wrap">
-        {loading ? (
+      {(loading || pageData) && <section className="admin-list-table-wrap">
+        {loading && !pageData ? (
           <div className="admin-list-empty" role="status">Đang tải người dùng...</div>
         ) : pageData?.items?.length ? (
           <>
@@ -223,7 +181,7 @@ export default function AdminUsersPage() {
                 </tbody>
               </table>
             </div>
-            <AdminPagination page={page} pageSize={pageSize} totalCount={(pageData?.totalCount || 0)} disabled={loading} onChange={(nextPage, nextSize) => { setPageSize(nextSize); changePage(nextPage); }} />
+            <AdminPagination page={page} pageSize={pageSize} totalCount={(pageData?.totalCount || 0)} disabled={loading} onChange={(nextPage, nextSize) => { setPageSize(nextSize); setPage(nextPage); }} />
           </>
         ) : (
           <div className="admin-list-empty">
@@ -231,7 +189,7 @@ export default function AdminUsersPage() {
             Thử thay đổi từ khóa hoặc bộ lọc.
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

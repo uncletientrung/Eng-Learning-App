@@ -62,6 +62,17 @@ var authentication = builder.Services
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30)
         };
+        options.Events = new JwtBearerEvents
+        {
+            // Token cũ của tài khoản đã bị khóa phải hết hiệu lực ngay.
+            OnTokenValidated = async context =>
+            {
+                var users = context.HttpContext.RequestServices.GetRequiredService<IUserRepository>();
+                if (!int.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ||
+                    !await users.IsActiveAsync(userId))
+                    context.Fail("Tài khoản đã bị khóa.");
+            }
+        };
     }).AddCookie("ExternalCookie", options =>
     {
         options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
@@ -94,6 +105,9 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(PremiumAccessPolicies.Writing, policy => policy
         .RequireAuthenticatedUser()
         .AddRequirements(new PremiumSkillRequirement(PremiumSkillCodes.Writing)));
+    options.AddPolicy(PremiumAccessPolicies.Translation, policy => policy
+        .RequireAuthenticatedUser()
+        .AddRequirements(new PremiumSkillRequirement(PremiumSkillCodes.Translation)));
     options.AddPolicy(PremiumAccessPolicies.Reading, policy => policy
         .RequireAuthenticatedUser()
         .AddRequirements(new PremiumSkillRequirement(PremiumSkillCodes.Reading)));

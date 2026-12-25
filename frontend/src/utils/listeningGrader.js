@@ -4,8 +4,7 @@ const normalize = (value) =>
         .replace(/\s+/g, " ")
         .toLowerCase();
 
-const NOTE_TYPES = ["Note-Completion", "Note-Completion-Part-4"];
-export const isNoteQuestion = (question) => NOTE_TYPES.includes(question.questionType);
+export const isNoteQuestion = (question) => question.questionType === "Note-Completion";
 
 const getBlanks = (question) => (
     question.listeningFillBlankAnswers ??

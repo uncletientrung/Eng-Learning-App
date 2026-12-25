@@ -91,8 +91,16 @@ public class ReadingExerciseService: IReadingExerciseService
         }
     }
 
+    // Mỗi đề chỉ có một Passage cho mỗi số thứ tự.
+    private async Task EnsurePassageIsFreeAsync(int testId, string passage)
+    {
+        if (await _readingExerciseRepository.PassageExistsAsync(testId, passage))
+            throw new InvalidOperationException($"Đề này đã có Passage {passage}. Hãy chọn Passage khác.");
+    }
+
     public async Task<ReadingExerciseDTO> AddAsync(ReadingExerciseDTO readingExerciseDTO)
     {
+        await EnsurePassageIsFreeAsync(readingExerciseDTO.ReadingTestId, readingExerciseDTO.Passage);
         var result = new ReadingExercise
         {
             Title = readingExerciseDTO.title,
@@ -119,6 +127,15 @@ public class ReadingExerciseService: IReadingExerciseService
 
     public async Task<ReadingExerciseDTO> UpdateAsync(int id, ReadingExerciseDTO readingExerciseDTO)
     {
+        var current = await _readingExerciseRepository.GetByIdAsync(id);
+        if (current == null)
+        {
+            return null;
+        }
+        // Chỉ kiểm tra khi đổi số, để Passage trùng tạo từ trước vẫn sửa được nội dung.
+        if (current.Passage != readingExerciseDTO.Passage)
+            await EnsurePassageIsFreeAsync(current.ReadingTestId, readingExerciseDTO.Passage);
+
         var test = new ReadingExercise
         {
             Id = readingExerciseDTO.Id,

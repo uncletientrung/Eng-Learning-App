@@ -109,6 +109,8 @@ public sealed class AdminTranslationService(IAdminTranslationRepository reposito
     {
         query.Page = Math.Max(1, query.Page);
         query.PageSize = Math.Clamp(query.PageSize, 1, 100);
+        if (query.UserId is <= 0)
+            throw new ArgumentException("ID học viên không hợp lệ.");
         if (query.ExerciseId is <= 0)
             throw new ArgumentException("ID bài dịch không hợp lệ.");
         if (query.ContentId is <= 0)
@@ -126,6 +128,18 @@ public sealed class AdminTranslationService(IAdminTranslationRepository reposito
         foreach (var submission in submissions.Items)
             HydrateGradingFeedback(submission);
         return submissions;
+    }
+
+    public async Task<AdminTranslationSubmissionDto?> GetSubmissionAsync(
+        int attemptId,
+        CancellationToken cancellationToken)
+    {
+        if (attemptId <= 0)
+            throw new ArgumentException("ID bài nộp không hợp lệ.");
+        var submission = await repository.GetSubmissionAsync(attemptId, cancellationToken);
+        if (submission is not null)
+            HydrateGradingFeedback(submission);
+        return submission;
     }
 
     public async Task<AdminTranslationSubmissionDto?> UpdateSubmissionAsync(
@@ -173,6 +187,8 @@ public sealed class AdminTranslationService(IAdminTranslationRepository reposito
 
     private static void HydrateGradingFeedback(AdminTranslationSubmissionDto submission)
     {
+        // Lưu theo giờ UTC, phải ghi rõ để trình duyệt đổi sang giờ địa phương.
+        submission.CreatedAt = DateTime.SpecifyKind(submission.CreatedAt, DateTimeKind.Utc);
         if (string.IsNullOrWhiteSpace(submission.Feedback))
             return;
 

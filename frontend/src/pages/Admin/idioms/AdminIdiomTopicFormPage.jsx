@@ -5,6 +5,7 @@ import { createAdminIdiomTopic, createAdminIdiomTopicWithImage, getAdminIdiomTop
 import { useAdminVocabularyData, idiomsReturnTo } from "../vocabulary/useAdminVocabulary";
 import { VocabularyLoadState, VocabularySubHeader } from "../vocabulary/AdminVocabularyUi";
 import AdminVocabularySetForm from "../vocabulary/AdminVocabularySetForm";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
 
 const config = {
   basePath: "/admin/idioms",
@@ -27,6 +28,7 @@ export default function AdminIdiomTopicFormPage() {
   const load = useCallback(() => id ? getAdminIdiomTopic(id) : Promise.resolve({}), [id]);
   const { data, loading, error, reload } = useAdminVocabularyData(load, id || "create");
   return <section className="av-page">
+    <AdminBreadcrumb items={[{ label: "Chủ đề thành ngữ", to: listUrl }, ...(id ? [{ label: data?.name, to: `/admin/idioms/${id}`, state: { listUrl } }, { label: "Chỉnh sửa" }] : [{ label: "Thêm chủ đề" }])]} />
     {loading || error ? <>
       <VocabularySubHeader title={id ? config.editTitle : config.createTitle}><Link to={returnTo} state={{ listUrl }} className="admin-button"><ArrowLeft size={15} /> Quay lại</Link></VocabularySubHeader>
       <div className="av-card"><VocabularyLoadState loading={loading} error={error} onRetry={reload} /></div>

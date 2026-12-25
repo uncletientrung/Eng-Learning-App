@@ -1,204 +1,165 @@
-import Toast from "../../../components/ui/Toast";
 import useAdminConfirm from "../../../components/admin/useAdminConfirm";
-import { useEffect, useState } from "react";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import { fieldLabelClass, pageHeaderClass } from "../../../components/admin/adminUtils";
+import { useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { AlertCircle, ArrowLeft, Bold, Heading2, Italic, List, ListOrdered, Save, Trash2 } from "lucide-react";
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import AdminPageTitle from "../../../components/admin/AdminPageTitle";
-import { createAdminGrammarLesson, deleteAdminGrammarLesson, getAdminGrammar, updateAdminGrammarLesson } from "../../../services/adminApi";
-import GrammarDeleteDialog from "./GrammarDeleteDialog";
+import { ArrowLeft, Bold, Heading2, Italic, List, ListOrdered, Save, Trash2 } from "lucide-react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { createAdminGrammarLesson, deleteAdminGrammarLesson, updateAdminGrammarLesson } from "../../../services/adminApi";
+import { categoryTrail, findCategory, getLessons, nextOrder, refreshGrammarCache, useGrammarData } from "./grammarData";
+import { useUnsavedForm } from "../../../components/admin/useUnsavedWarning";
+import { listUrl } from "../../../components/admin/useUrlState";
 
-const input = "admin-field";
-const tool = "grid h-9 w-9 place-items-center rounded-lg border border-[#dfe3ea] bg-white text-[#515866] transition hover:bg-[#f1f3f7] [.is-dark_&]:border-[#343944] [.is-dark_&]:bg-[#20242c] [.is-dark_&]:text-[#e5e7eb]";
-
-function EditorToolButton({ label, onClick, children }) {
-  return <button
-    type="button"
-    aria-label={label}
-    title={label}
-    onClick={onClick}
-    className={`${tool} group relative`}
-  >
-    {children}
-    <span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#20242c] px-2.5 py-1.5 text-[14px] font-bold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
-      {label}
-    </span>
-  </button>;
-}
+const tools = [
+  { label: "Đậm", icon: Bold, run: (chain) => chain.toggleBold() },
+  { label: "Nghiêng", icon: Italic, run: (chain) => chain.toggleItalic() },
+  { label: "Tiêu đề cấp 2", icon: Heading2, run: (chain) => chain.toggleHeading({ level: 2 }) },
+  { label: "Danh sách có dấu đầu dòng", icon: List, run: (chain) => chain.toggleBulletList() },
+  { label: "Danh sách đánh số", icon: ListOrdered, run: (chain) => chain.toggleOrderedList() },
+];
 
 export default function AdminGrammarLessonPage() {
-  const ask = useAdminConfirm();
-  const { id } = useParams(); const navigate = useNavigate();
-  const location = useLocation();
+  const { id } = useParams();
   const [searchParams] = useSearchParams();
-  const isCreate = id === "new" || location.pathname.endsWith("/new") || !id;
-  const requestedCategoryId = Number(searchParams.get("categoryId"));
-  const [lesson, setLesson] = useState(null); const [category, setCategory] = useState(null);
-  const [grammarData, setGrammarData] = useState(null);
-  const [title, setTitle] = useState(""); const [order, setOrder] = useState(0); const [initialOrder, setInitialOrder] = useState(1); const [active, setActive] = useState(true);
-  const [titleError, setTitleError] = useState(""); const [orderError, setOrderError] = useState("");
-  const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState("");
-  const [deleteOpen, setDeleteOpen] = useState(false); const [deleteBusy, setDeleteBusy] = useState(false);
-  const [deleteError, setDeleteError] = useState(""); const [deleteComplete, setDeleteComplete] = useState(false);
-  const [deletedGrammarData, setDeletedGrammarData] = useState(null);
-  const editor = useEditor({ extensions: [StarterKit], content: "", editorProps: { attributes: { class: "grammar-tiptap-editor h-auto min-h-full w-full px-5 py-4 text-base leading-7 outline-none prose max-w-none focus:outline-none", style: "height:auto;min-height:100%;width:100%;box-sizing:border-box;" } } });
-  useEffect(() => {
-    let alive = true;
-    getAdminGrammar().then((data) => {
-      if (!alive) return;
-      setGrammarData(data);
-      if (isCreate) {
-        const selectedCategory = data.categories.find((item) => item.id === requestedCategoryId && item.parentId != null);
-        const siblings = selectedCategory ? data.lessons.filter((item) => item.categoryId === selectedCategory.id) : [];
-        const nextOrder = siblings.length ? Math.max(...siblings.map((item) => item.displayOrder)) + 1 : 1;
-        setLesson(null); setCategory(selectedCategory || null); setTitle(""); setOrder(nextOrder); setInitialOrder(nextOrder); setActive(true); setError(""); setTitleError(""); setOrderError("");
-        editor?.commands.setContent("<p></p>");
-        return;
-      }
-      const found = data.lessons.find((item) => item.id === Number(id));
-      if (!found) { setError("Không tìm thấy bài học."); return; }
-      setLesson(found); setTitle(found.title); setOrder(found.displayOrder); setInitialOrder(found.displayOrder); setActive(found.isActive);
-      setCategory(data.categories.find((item) => item.id === found.categoryId)); editor?.commands.setContent(found.content || "");
-    }).catch((e) => alive && setError(e.message || "Không thể tải bài học." )).finally(() => alive && setLoading(false));
-    return () => { alive = false; };
-  }, [id, isCreate, requestedCategoryId, editor]);
-  const save = async () => {
-    if (!isCreate && !lesson) { setError("Không tìm thấy bài học."); return; }
-    if (!title.trim()) { setTitleError("Nhập tên bài học."); return; }
-    setTitleError("");
-    if (isCreate && !category) { setError("Chưa chọn chủ đề cho bài học."); return; }
-    const displayOrder = Number(order);
-    if (String(order).trim() === "" || !Number.isInteger(displayOrder) || displayOrder < 0) {
-      setOrderError("Nhập số nguyên từ 0 trở lên.");
+  const { data, error, reload } = useGrammarData({ fresh: true });
+  const lesson = id ? data?.lessons.find((item) => item.id === Number(id)) ?? null : null;
+  const requested = findCategory(data, lesson?.categoryId ?? searchParams.get("categoryId"));
+  const topic = requested?.parentId != null ? requested : null;
+  const missing = data && id && !lesson;
+
+  if (!data || missing) return (
+    <div>
+      <AdminBreadcrumb items={[{ label: "Grammar", to: "/admin/grammar" }, { label: id ? "" : "Thêm bài học" }]} />
+      {error || missing
+        ? <AdminErrorBox message={error || "Không tìm thấy bài học."} onRetry={reload}><Link className="admin-button" to={listUrl("/admin/grammar")}><ArrowLeft size={15} /> Danh sách</Link></AdminErrorBox>
+        : <div className="admin-list-empty admin-detail-card" role="status">Đang tải bài học...</div>}
+    </div>
+  );
+  return <LessonForm key={id ?? "new"} data={data} lesson={lesson} initialTopic={topic} />;
+}
+
+function LessonForm({ data, lesson, initialTopic }) {
+  const ask = useAdminConfirm();
+  const navigate = useNavigate();
+  const markDirty = useUnsavedForm();
+  const [topicId, setTopicId] = useState(String(initialTopic?.id ?? ""));
+  const [title, setTitle] = useState(lesson?.title ?? "");
+  const [order, setOrder] = useState(String(lesson?.displayOrder ?? (initialTopic ? nextOrder(getLessons(data, initialTopic.id)) : 1)));
+  const [active, setActive] = useState(String(lesson?.isActive ?? true));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const editor = useEditor({
+    extensions: [StarterKit],
+    content: lesson?.content || "<p></p>",
+    editorProps: { attributes: { "aria-label": "Nội dung bài học", class: "grammar-tiptap-editor prose min-h-full w-full max-w-none px-5 py-4 text-base leading-7 outline-none" } },
+  });
+
+  const backUrl = listUrl(topicId ? `/admin/grammar/${topicId}` : "/admin/grammar");
+  const selectTopic = (event) => {
+    setTopicId(event.target.value);
+    setOrder(String(nextOrder(getLessons(data, Number(event.target.value)))));
+  };
+
+  const finish = async (notice) => {
+    await refreshGrammarCache();
+    navigate(backUrl, { replace: true, state: { notice } });
+  };
+
+  const save = async (event) => {
+    event.preventDefault();
+    if (!title.trim()) {
+      setError("Vui lòng nhập tên bài học.");
       return;
     }
-    setOrderError("");
     if (!await ask({
-      title: isCreate ? "Tạo bài học?" : "Lưu thay đổi?",
-      message: isCreate
-        ? <>Bạn có chắc muốn tạo bài học <strong>{title.trim()}</strong> với thông tin này?</>
-        : <>Bạn có chắc muốn lưu các thay đổi của bài học <strong>{title.trim()}</strong>?</>,
+      title: lesson ? "Lưu thay đổi?" : "Tạo bài học?",
+      message: lesson
+        ? <>Bạn có chắc muốn lưu các thay đổi của bài học <strong>{title.trim()}</strong>?</>
+        : <>Bạn có chắc muốn tạo bài học <strong>{title.trim()}</strong> với thông tin này?</>,
       danger: false,
       icon: Save,
-      confirmLabel: isCreate ? "Tạo bài học" : "Lưu thay đổi",
+      confirmLabel: lesson ? "Lưu thay đổi" : "Tạo bài học",
     })) return;
-    setSaving(true); setError("");
+    setBusy(true);
+    setError("");
+    const payload = { title: title.trim(), displayOrder: Number(order), isActive: active === "true", content: editor.getHTML() };
     try {
-      const payload = { title: title.trim(), displayOrder, isActive: active, content: editor?.getHTML() || "" };
-      let returnData = grammarData;
-      if (isCreate) {
-        const created = await createAdminGrammarLesson({ ...payload, categoryId: category.id });
-        if (grammarData && created?.id) {
-          const lessons = grammarData.lessons.map((item) => item.categoryId === category.id && item.displayOrder >= displayOrder
-            ? { ...item, displayOrder: item.displayOrder + 1 }
-            : item);
-          lessons.push({ id: created.id, categoryId: category.id, ...payload });
-          returnData = { ...grammarData, lessons };
-        }
-      } else {
-        await updateAdminGrammarLesson(lesson.id, payload);
-        if (grammarData) {
-          const oldOrder = lesson.displayOrder;
-          const lessons = grammarData.lessons.map((item) => {
-            if (item.id === lesson.id) return { ...item, ...payload };
-            if (item.categoryId !== lesson.categoryId) return item;
-            if (displayOrder < oldOrder && item.displayOrder >= displayOrder && item.displayOrder < oldOrder)
-              return { ...item, displayOrder: item.displayOrder + 1 };
-            if (displayOrder > oldOrder && item.displayOrder > oldOrder && item.displayOrder <= displayOrder)
-              return { ...item, displayOrder: item.displayOrder - 1 };
-            return item;
-          });
-          returnData = { ...grammarData, lessons };
-        }
-      }
-      navigate("/admin/grammar", { state: { notice: isCreate ? "Đã tạo bài học ngữ pháp." : "Đã lưu bài học ngữ pháp.", ...(returnData ? { grammarAdminData: returnData } : {}) } });
-    } catch (e) { setError(e.message || "Không thể lưu bài học."); }
-    finally { setSaving(false); }
-  };
-  const confirmDelete = async () => {
-    if (!lesson) return false;
-    setDeleteBusy(true);
-    setDeleteError("");
-    try {
-      await deleteAdminGrammarLesson(lesson.id);
-      if (grammarData) {
-        setDeletedGrammarData({
-          ...grammarData,
-          lessons: grammarData.lessons
-            .filter((item) => item.id !== lesson.id)
-            .map((item) => item.categoryId === lesson.categoryId && item.displayOrder > lesson.displayOrder
-              ? { ...item, displayOrder: item.displayOrder - 1 }
-              : item),
-        });
-      }
-      setDeleteComplete(true);
-      return true;
-    } catch (e) {
-      setDeleteError(e.message || "Không thể xóa bài học.");
-      return false;
-    } finally {
-      setDeleteBusy(false);
+      if (lesson) await updateAdminGrammarLesson(lesson.id, payload);
+      else await createAdminGrammarLesson({ ...payload, categoryId: Number(topicId) });
+      await finish(lesson ? "Đã cập nhật bài học." : "Đã tạo bài học.");
+    } catch (requestError) {
+      setError(requestError.message);
+      setBusy(false);
     }
   };
-  return <section className="flex min-h-full flex-col">
-    <div className="mb-3 shrink-0"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><Link to="/admin/grammar" className="admin-button"><ArrowLeft size={15}/>Danh sách Grammar</Link>
-      {lesson && <button type="button" onClick={() => { setDeleteError(""); setDeleteOpen(true); }} disabled={saving || deleteBusy} className="admin-button is-danger"><Trash2 size={15}/>Xóa bài học</button>}
-    </div>
-      <p className="admin-page-note">{category?.name || "Grammar"}</p><AdminPageTitle title={isCreate ? "Thêm bài học" : "Chỉnh sửa bài học"} />
-    </div>
-    {error && <div className="mb-3 shrink-0 rounded-xl border border-[#f1c1c5] bg-[#fff4f5] p-3 text-base text-[#a63240]" role="alert"><Toast message={error} type="error" />{error}</div>}
-    {loading ? <div className="admin-detail-card admin-list-empty min-h-0 flex-1">Đang tải bài học…</div> : (lesson || isCreate) && <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className={`admin-detail-card grid shrink-0 gap-3 sm:grid-cols-[1fr_160px_200px] ${isCreate ? "lg:grid-cols-[1fr_220px_140px_180px]" : ""}`}>
-        <label className="grid gap-1.5 text-[15px] font-extrabold text-[#6b7080]">Tên bài học<input className={`${input} ${titleError ? "border-[#d64a56] focus:border-[#d64a56] focus:ring-[#d64a56]/15" : ""}`} value={title} onChange={(e) => { setTitle(e.target.value); setTitleError(""); }} maxLength={255} aria-invalid={Boolean(titleError)} aria-describedby={titleError ? "grammar-title-error" : undefined}/></label>
-        {isCreate && <label className="grid gap-1.5 text-[15px] font-extrabold text-[#6b7080]">Chủ đề con<select className={input} value={category?.id ?? ""} onChange={(event) => {
-          const selected = grammarData?.categories.find((item) => item.id === Number(event.target.value) && item.parentId != null) || null;
-          setCategory(selected);
-          const siblings = selected ? grammarData.lessons.filter((item) => item.categoryId === selected.id) : [];
-          const nextOrder = siblings.length ? Math.max(...siblings.map((item) => item.displayOrder)) + 1 : 1;
-          setOrder(nextOrder);
-          setInitialOrder(nextOrder);
-          setOrderError("");
-          setError("");
-        }}><option value="">Chọn chủ đề con…</option>{(grammarData?.categories || []).filter((item) => item.parentId != null).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
-        <label className="grid gap-1.5 text-[15px] font-extrabold text-[#6b7080]">Thứ tự hiển thị<input className={`${input} ${orderError ? "border-[#d64a56] focus:border-[#d64a56] focus:ring-[#d64a56]/15" : ""}`} type="number" min="0" step="1" value={order} placeholder={`Ban đầu: ${initialOrder}`} aria-invalid={Boolean(orderError)} aria-describedby={orderError ? "grammar-order-error" : undefined} onChange={(e) => { setOrder(e.target.value); setOrderError(""); }}/></label>
-        <label className="grid gap-1.5 text-[15px] font-extrabold text-[#6b7080]">Trạng thái<select className={input} value={active ? "true" : "false"} onChange={(e) => setActive(e.target.value === "true")}><option value="true">Đang hiển thị</option><option value="false">Đã ẩn</option></select></label>
-      </div>
-      <div className="admin-detail-card p-0! flex h-[75vh] shrink-0 flex-col overflow-hidden">
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#e4e7ed] bg-[#f7f8fa] p-3 [.is-dark_&]:border-[#2a2f39] [.is-dark_&]:bg-[#171a20]">
-          <EditorToolButton label="Đậm" onClick={() => editor?.chain().focus().toggleBold().run()}><Bold size={16}/></EditorToolButton>
-          <EditorToolButton label="Nghiêng" onClick={() => editor?.chain().focus().toggleItalic().run()}><Italic size={16}/></EditorToolButton>
-          <EditorToolButton label="Tiêu đề cấp 2" onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}><Heading2 size={17}/></EditorToolButton>
-          <EditorToolButton label="Danh sách có dấu đầu dòng" onClick={() => editor?.chain().focus().toggleBulletList().run()}><List size={16}/></EditorToolButton>
-          <EditorToolButton label="Danh sách đánh số" onClick={() => editor?.chain().focus().toggleOrderedList().run()}><ListOrdered size={16}/></EditorToolButton>
-          <span className="ml-auto text-[13px] font-bold text-[#8a909d]">TRÌNH SOẠN THẢO TIPTAP</span>
+
+  const remove = async () => {
+    if (!await ask({
+      title: "Xóa bài học?",
+      message: <>Bạn có chắc muốn xóa <strong>{lesson.title}</strong> (#{lesson.id})?</>,
+      note: "Thao tác này không thể hoàn tác.",
+    })) return;
+    setBusy(true);
+    setError("");
+    try {
+      await deleteAdminGrammarLesson(lesson.id);
+      await finish("Đã xóa bài học.");
+    } catch (requestError) {
+      setError(requestError.message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div>
+      <AdminBreadcrumb items={[{ label: "Grammar", to: "/admin/grammar" }, ...(topicId ? categoryTrail(data, topicId) : []), { label: lesson ? lesson.title : "Thêm bài học" }]} />
+      <div className={pageHeaderClass}>
+        <div><AdminPageTitle title={lesson ? "Chỉnh sửa bài học" : "Thêm bài học"} /></div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Link className="admin-button" to={backUrl}><ArrowLeft size={15} /> Danh sách bài học</Link>
+          {lesson && <button type="button" className="admin-button is-danger" disabled={busy} onClick={remove}><Trash2 size={15} /> Xóa</button>}
         </div>
-        <EditorContent editor={editor} className="min-h-0 flex-1 overflow-y-auto bg-white" />
       </div>
-      <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {titleError && <div id="grammar-title-error" className="flex min-w-0 items-center gap-2 rounded-lg border border-[#f1c1c5] bg-[#fff4f5] px-3 py-2 text-[15px] text-[#a63240] [.is-dark_&]:border-[#6b2630] [.is-dark_&]:bg-[#2e161b] [.is-dark_&]:text-[#fda4af]" role="alert">
-            <AlertCircle size={15} className="shrink-0" />
-            <span><strong className="font-black">Tên bài học:</strong> {titleError}</span>
-          </div>}
-          {orderError && <div id="grammar-order-error" className="flex min-w-0 items-center gap-2 rounded-lg border border-[#f1c1c5] bg-[#fff4f5] px-3 py-2 text-[15px] text-[#a63240] [.is-dark_&]:border-[#6b2630] [.is-dark_&]:bg-[#2e161b] [.is-dark_&]:text-[#fda4af]" role="alert">
-            <AlertCircle size={15} className="shrink-0" />
-            <span><strong className="font-black">Thứ tự hiển thị:</strong> {orderError}</span>
-          </div>}
+      <AdminErrorBox message={error} />
+      <form className="admin-detail-card" onSubmit={save} onInput={markDirty}>
+        <div className="grid grid-cols-2 gap-[14px] max-[760px]:grid-cols-1">
+          <label className={`${fieldLabelClass} col-span-full`}>Tên bài học *
+            <input className="admin-field" value={title} maxLength={255} required onChange={(event) => setTitle(event.target.value)} />
+          </label>
+          {!lesson && <label className={`${fieldLabelClass} col-span-full`}>Chủ đề *
+            <select className="admin-field" value={topicId} required onChange={selectTopic}>
+              <option value="">Chọn chủ đề</option>
+              {data.categories.filter((item) => item.parentId != null).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </label>}
+          <label className={fieldLabelClass}>Thứ tự hiển thị *
+            <input className="admin-field" type="number" min="0" step="1" required value={order} onChange={(event) => setOrder(event.target.value)} />
+          </label>
+          <label className={fieldLabelClass}>Trạng thái
+            <select className="admin-field" value={active} onChange={(event) => setActive(event.target.value)}>
+              <option value="true">Đang hiển thị</option>
+              <option value="false">Đã ẩn</option>
+            </select>
+          </label>
+          <div className={`${fieldLabelClass} col-span-full`}>Nội dung bài học
+            <div className="flex h-[60vh] flex-col overflow-hidden rounded-[13px] border border-[var(--am-field-line)] font-normal">
+              <div className="flex shrink-0 flex-wrap gap-2 border-b border-[var(--am-line)] bg-[var(--am-subtle)] p-3">
+                {tools.map(({ label, icon: Icon, run }) => (
+                  <button key={label} type="button" className="admin-button is-small is-icon" title={label} aria-label={label} onClick={() => { run(editor.chain().focus()).run(); markDirty(); }}><Icon size={16} /></button>
+                ))}
+              </div>
+              <EditorContent editor={editor} className="min-h-0 flex-1 overflow-y-auto bg-[var(--am-surface)]" />
+            </div>
+          </div>
         </div>
-        <button type="button" disabled={saving} onClick={save} className="admin-button is-primary ml-auto"><Save size={16}/>{saving ? "Đang lưu…" : isCreate ? "Tạo bài học" : "Lưu thay đổi"}</button>
-      </div>
-    </div>}
-    {deleteOpen && lesson && <GrammarDeleteDialog
-      target={{ kind: "lesson", item: lesson }}
-      details={{ childCount: 0, nestedCount: 0, lessonCount: 0 }}
-      busy={deleteBusy}
-      error={deleteError}
-      onClose={() => {
-        setDeleteOpen(false);
-        if (deleteComplete) navigate("/admin/grammar", { state: deletedGrammarData ? { grammarAdminData: deletedGrammarData } : undefined });
-      }}
-      onConfirm={confirmDelete}
-    />}
-  </section>;
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          <Link className="admin-button" to={backUrl}>Hủy</Link>
+          <button type="submit" className="admin-button is-primary" disabled={busy}><Save size={15} /> {busy ? "Đang lưu..." : lesson ? "Lưu thay đổi" : "Tạo bài học"}</button>
+        </div>
+      </form>
+    </div>
+  );
 }

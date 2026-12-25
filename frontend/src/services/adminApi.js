@@ -166,6 +166,8 @@ export const deleteAdminTranslationExercise = (id) =>
   request(`/translation/exercises/${id}`, { method: "DELETE" });
 export const getAdminTranslationSubmissions = (params) =>
   request(`/translation/submissions${queryString(params)}`);
+export const getAdminTranslationSubmission = (id) =>
+  request(`/translation/submissions/${id}`);
 export const updateAdminTranslationSubmission = (id, data) =>
   request(`/translation/submissions/${id}`, {
     method: "PUT",

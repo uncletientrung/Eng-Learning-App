@@ -13,7 +13,6 @@ import {
   Save,
   Search,
   Trash2,
-  X,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -23,8 +22,14 @@ import {
   updateReadingTest,
 } from "../../../services/readingAdminApi";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import ReadingBreadcrumb from "./ReadingBreadcrumb.jsx";
 import { getReadingState, rememberTest, rememberTests } from "./readingStore.js";
 import { uploadTestImage } from "../../../services/testImageUpload.js";
+import useUrlState from "../../../components/admin/useUrlState";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import AdminModal from "../../../components/admin/AdminModal";
+import AdminConfirmDialog from "../../../components/admin/AdminConfirmDialog";
+import { fieldLabelClass } from "../../../components/admin/adminUtils";
 
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
 const LEVELS = ["EASY", "MEDIUM", "HARD"];
@@ -37,12 +42,12 @@ export default function AdminReadingExercisePage() {
   const [loading, setLoading] = useState(() => !getReadingState().complete);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice ?? "");
-  const [search, setSearch] = useState("");
-  const [levelFilter, setLevelFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [search, setSearch] = useUrlState("search", "");
+  const [levelFilter, setLevelFilter] = useUrlState("level", "");
+  const [statusFilter, setStatusFilter] = useUrlState("status", "");
   const [busyId, setBusyId] = useState(null);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useUrlState("page", 1);
+  const [pageSize, setPageSize] = useUrlState("pageSize", 10);
   const sorting = useAdminTableSort(() => { setPage(1); });
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [imageFile, setImageFile] = useState(null);
@@ -58,17 +63,7 @@ export default function AdminReadingExercisePage() {
   const [deletingTest, setDeletingTest] = useState(null);
   const [deleteError, setDeleteError] = useState("");
   const [deleting, setDeleting] = useState(false);
-  useEffect(() => {
-    if (!imageFile) {
-      setPreviewUrl("");
-      return;
-    }
-
-    const url = URL.createObjectURL(imageFile);
-    setPreviewUrl(url);
-
-    return () => URL.revokeObjectURL(url);
-  }, [imageFile]);
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
   useEffect(() => {
     const controller = new AbortController();
     getReadingTests(controller.signal)
@@ -90,6 +85,12 @@ export default function AdminReadingExercisePage() {
 
     return () => controller.abort();
   }, [refreshVersion]);
+
+  const reload = () => {
+    setLoading(true);
+    setError("");
+    setRefreshVersion((version) => version + 1);
+  };
 
   const filtered = useMemo(() => {
     return tests.filter((test) => {
@@ -126,19 +127,21 @@ export default function AdminReadingExercisePage() {
     setEditError("");
     setError("");
     setImageFile(null);
+    setPreviewUrl("");
     setNotice("");
   };
 
   const closeEdit = () => {
-    if (saving) return;
     setEditingTest(null);
     setImageFile(null);
+    setPreviewUrl("");
     setEditError("");
   };
 
   const handleEditImageChange = (event) => {
     const file = event.target.files?.[0];
     setImageFile(null);
+    setPreviewUrl("");
     setEditError("");
     if (!file) return;
 
@@ -153,6 +156,7 @@ export default function AdminReadingExercisePage() {
       return;
     }
     setImageFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
   };
 
   const saveEdit = async (event) => {
@@ -192,6 +196,7 @@ export default function AdminReadingExercisePage() {
       setNotice(`Đã cập nhật đề Reading #${editingTest.id} thành công.`);
       setEditingTest(null);
       setImageFile(null);
+      setPreviewUrl("");
       setRefreshVersion((v) => v + 1);
     } catch (err) {
       setEditError(err.message || "Không thể cập nhật đề Reading.");
@@ -248,6 +253,7 @@ export default function AdminReadingExercisePage() {
 
   return (
       <div>
+        <ReadingBreadcrumb />
         <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
           <div>
             <AdminPageTitle title="Quản lý đề Reading" />
@@ -260,12 +266,8 @@ export default function AdminReadingExercisePage() {
           </Link>
         </div>
 
-        {notice && (
-            <Toast message={notice} onClose={() => setNotice("")} />
-        )}
-        {error && (
-            <Toast message={error} type="error" onClose={() => setError("")} />
-        )}
+        <Toast message={notice} onClose={() => setNotice("")} />
+        <AdminErrorBox message={error} onRetry={reload} />
 
         <div className="admin-list-filters">
           <label>
@@ -274,6 +276,7 @@ export default function AdminReadingExercisePage() {
                 value={search}
                 onChange={(event) => { setSearch(event.target.value); setPage(1); }}
                 placeholder="Tìm kiếm tên đề Reading..."
+                aria-label="Tìm kiếm đề Reading"
             />
           </label>
           <select
@@ -306,8 +309,8 @@ export default function AdminReadingExercisePage() {
           </select>
         </div>
 
-        <section className="admin-list-table-wrap">
-          {loading ? (
+        {(loading || !error || tests.length > 0) && <section className="admin-list-table-wrap">
+          {loading && !tests.length ? (
               <div role="status" className="admin-list-empty">
                 Đang tải đề Reading...
               </div>
@@ -408,37 +411,17 @@ export default function AdminReadingExercisePage() {
               </div>
           )}
           <AdminPagination page={currentPage} pageSize={pageSize} totalCount={filtered.length} disabled={loading} onChange={(nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize); }} />
-        </section>
+        </section>}
 
-        {/* Modal sửa Reading Test */}
         {editingTest && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-              <div
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby="edit-reading-test-title"
-                  className="admin-dialog max-h-[90vh] w-full max-w-lg overflow-y-auto"
-              >
-                <div className="mb-5 flex items-center justify-between gap-3">
-                  <div>
-                    <h2 id="edit-reading-test-title" className="text-base font-black text-[#1b1d22]">
-                      Sửa đề Reading #{editingTest.id}
-                    </h2>
-                    <p className="mt-1 text-[15px] text-[#6b7080]">Cập nhật tên đề, độ khó và hình ảnh.</p>
-                  </div>
-                  <button
-                      type="button"
-                      aria-label="Đóng"
-                      disabled={saving}
-                      onClick={closeEdit}
-                      className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-
-                <form onSubmit={saveEdit}>
-                  <label className="mb-4 block text-[15px] font-bold text-[#1b1d22]">
+            <AdminModal
+                title={`Sửa đề Reading #${editingTest.id}`}
+                busy={saving}
+                dirty={Boolean(imageFile) || editForm.title !== (editingTest.title ?? "") || editForm.level !== (editingTest.level ?? "")}
+                onClose={closeEdit}
+            >
+                <form className="grid gap-4" onSubmit={saveEdit}>
+                  <label className={fieldLabelClass}>
                     Tiêu đề *
                     <input
                         required
@@ -446,16 +429,17 @@ export default function AdminReadingExercisePage() {
                         value={editForm.title}
                         disabled={saving}
                         onChange={(event) => setEditForm((prev) => ({ ...prev, title: event.target.value }))}
-                        className="admin-field mt-2"
+                        className="admin-field"
                     />
                   </label>
-                  <label className="mb-5 block text-[15px] font-bold text-[#1b1d22]">
+                  <label className={fieldLabelClass}>
                     Độ khó *
                     <select
+                        required
                         value={editForm.level}
                         disabled={saving}
                         onChange={(event) => setEditForm((prev) => ({ ...prev, level: event.target.value }))}
-                        className="admin-field mt-2"
+                        className="admin-field"
                     >
                       <option value="">Chọn độ khó</option>
                       {editForm.level && !LEVELS.includes(editForm.level) && (
@@ -466,12 +450,9 @@ export default function AdminReadingExercisePage() {
                       ))}
                     </select>
                   </label>
-                  {/* Hình ảnh đề thi */}
-                  <div className="mb-5">
-                    <label htmlFor="edit-reading-test-image" className="mb-2 block text-[15px] font-bold text-[#1b1d22]">
-                      Hình ảnh đề thi
-                    </label>
-                    <div className="mb-3 flex items-center justify-center rounded-xl border border-[#e4e7ed] bg-slate-50 p-3">
+                  <div>
+                    <label htmlFor="edit-reading-test-image" className="mb-1.5 block font-extrabold">Hình ảnh đề thi</label>
+                    <div className="mb-3 flex items-center justify-center rounded-xl border border-(--am-line) bg-(--am-subtle) p-3">
                       {previewUrl || editForm.imageUrl ? (
                           <img
                               src={previewUrl || editForm.imageUrl}
@@ -479,9 +460,7 @@ export default function AdminReadingExercisePage() {
                               className="h-[160px] max-w-full rounded-lg object-contain"
                           />
                       ) : (
-                          <span className="flex h-[100px] items-center text-[15px] text-slate-400">
-                            Chưa có hình ảnh
-                          </span>
+                          <span className="flex h-[100px] items-center text-[15px] text-(--am-muted)">Chưa có hình ảnh</span>
                       )}
                     </div>
                     <input
@@ -490,15 +469,11 @@ export default function AdminReadingExercisePage() {
                         accept="image/jpeg,image/png,image/webp"
                         disabled={saving}
                         onChange={handleEditImageChange}
-                        className="w-full cursor-pointer rounded-xl border border-[#e4e7ed] p-3 text-[15px] file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-[15px] file:font-bold file:text-blue-600 disabled:opacity-50"
+                        className="admin-file"
                     />
-                    <p className="mt-2 text-[14px] text-[#6b7080]">
-                      Hỗ trợ JPG, PNG, WEBP. Tối đa 5MB. Không chọn ảnh mới nếu muốn giữ ảnh hiện tại.
-                    </p>
+                    <p className="mt-2 text-[14px] text-(--am-muted)">JPG, PNG hoặc WEBP, tối đa 5 MB. Không chọn ảnh mới thì giữ ảnh hiện tại.</p>
                   </div>
-                  {editError && (
-                      <Toast message={editError} type="error" onClose={() => setEditError("")} />
-                  )}
+                  <AdminErrorBox message={editError} />
                   <div className="flex justify-end gap-2">
                     <button
                         type="button"
@@ -510,58 +485,26 @@ export default function AdminReadingExercisePage() {
                     </button>
                     <button
                         type="submit"
-                        disabled={saving || !editForm.title.trim() || !editForm.level}
+                        disabled={saving}
                         className="admin-button is-primary"
                     >
                       <Save size={15} /> {saving ? "Đang lưu..." : "Lưu thay đổi"}
                     </button>
                   </div>
                 </form>
-              </div>
-            </div>
+            </AdminModal>
         )}
 
-        {/* Modal xác nhận xóa */}
         {deletingTest && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-              <div
-                  role="alertdialog"
-                  aria-modal="true"
-                  aria-labelledby="delete-reading-test-title"
-                  className="admin-dialog w-full max-w-md"
-              >
-                <h2 id="delete-reading-test-title" className="text-base font-black text-[#1b1d22]">
-                  Xóa đề Reading?
-                </h2>
-                <p className="mt-3 text-[15px] leading-6 text-slate-600">
-                  Bạn có chắc muốn xóa <strong>{deletingTest.title}</strong> (#{deletingTest.id})?
-                </p>
-                <p className="mt-2 rounded-lg bg-amber-50 p-3 text-[15px] leading-5 text-amber-800">
-                  Đề cùng {deletingTest.readingExercises?.length ?? 0} Passage bên trong sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.
-                </p>
-                {deleteError && (
-                    <Toast message={deleteError} type="error" onClose={() => setDeleteError("")} />
-                )}
-                <div className="mt-6 flex justify-end gap-2">
-                  <button
-                      type="button"
-                      disabled={deleting}
-                      onClick={() => setDeletingTest(null)}
-                      className="admin-button"
-                  >
-                    Hủy
-                  </button>
-                  <button
-                      type="button"
-                      disabled={deleting}
-                      onClick={confirmDelete}
-                      className="admin-button is-delete"
-                  >
-                    <Trash2 size={15} /> {deleting ? "Đang xóa..." : "Xác nhận xóa"}
-                  </button>
-                </div>
-              </div>
-            </div>
+            <AdminConfirmDialog
+                title="Xóa đề Reading?"
+                message={<>Bạn có chắc muốn xóa <strong>{deletingTest.title}</strong> (#{deletingTest.id})?</>}
+                note={`Đề cùng ${deletingTest.readingExercises?.length ?? 0} Passage bên trong sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.`}
+                pending={deleting}
+                error={deleteError}
+                onCancel={() => setDeletingTest(null)}
+                onConfirm={confirmDelete}
+            />
         )}
       </div>
   );

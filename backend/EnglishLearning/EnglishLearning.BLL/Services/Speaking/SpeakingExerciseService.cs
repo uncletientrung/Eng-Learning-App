@@ -118,4 +118,7 @@ public class SpeakingExerciseService : ISpeakingExerciseService
             }).ToList()
         };
     }
+
+    public Task<bool> CanLearnerViewAsync(int id, int userId) =>
+        _repository.CanLearnerViewAsync(id, userId);
 }

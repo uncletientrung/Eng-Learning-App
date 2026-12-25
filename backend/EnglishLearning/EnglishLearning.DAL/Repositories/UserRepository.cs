@@ -14,6 +14,11 @@ public class UserRepository: IUserRepository
         _dbContext = dbContext;
     }
 
+    public Task<bool> IsActiveAsync(int id)
+    {
+        return _dbContext.Users.AnyAsync(u => u.Id == id && u.Status != 0);
+    }
+
     public Task<User?> GetByEmailAsync(string email)
     {
         return _dbContext.Users

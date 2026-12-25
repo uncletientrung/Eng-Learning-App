@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { deleteAdminIdiomTopic, deleteAdminIdiom, getAdminIdiomTopic, getAdminIdioms, updateAdminIdiomStatus, updateAdminIdiomTopicStatus } from "../../../services/adminApi";
 import { idiomsReturnTo, useAdminVocabularyData, useAdminVocabularyQuery } from "../vocabulary/useAdminVocabulary";
 import { VocabularyDeleteDialog, VocabularyEmpty, VocabularyLoadState, VocabularyNotice, VocabularyOverview, VocabularySubHeader, VocabularyPagination, VocabularySearch, VocabularySortHeader, VocabularyStatusFilter, VocabularyVisibilityButton } from "../vocabulary/AdminVocabularyUi";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
 
 export default function AdminIdiomTopicDetailPage() {
   const { id } = useParams();
@@ -51,6 +52,7 @@ export default function AdminIdiomTopicDetailPage() {
     navigate(listUrl, { replace: true, state: { notice: "Đã xóa chủ đề thành ngữ." } });
   };
   return <section className="av-page">
+    <AdminBreadcrumb items={[{ label: "Chủ đề thành ngữ", to: listUrl }, { label: topic?.name }]} />
     <VocabularySubHeader title={data?.topic.name || "Chi tiết chủ đề thành ngữ"}>
       {!data && <Link className="admin-button" to={listUrl}><ArrowLeft size={15} /> Danh sách</Link>}
     </VocabularySubHeader>

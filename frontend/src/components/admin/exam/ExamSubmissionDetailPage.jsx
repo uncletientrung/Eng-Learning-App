@@ -1,24 +1,15 @@
-import Toast from "../../ui/Toast";
 import useAdminConfirm from "../useAdminConfirm";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import AdminPageTitle from "../AdminPageTitle";
-import { getAdminImageSrc } from "../adminUtils";
+import AdminBreadcrumb from "../AdminBreadcrumb";
+import { getAdminImageSrc, infoListClass, pageHeaderClass } from "../adminUtils";
 import { formatReviewAnswer } from "../../sections/shared/review/QuestionReview.jsx";
 import { deleteAdminExamSubmission, getAdminExamSubmission } from "../../../services/adminExamSubmissionApi";
 import { examModules, formatCorrect, formatDate, formatDuration, formatScore, getLearnerName, getPartsLabel, getTestTitle, hasScore, isInProgress, statusNames } from "./examSubmission";
-
-const errorClass = `
-  mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
-  py-[13px] text-[15px] text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
-`;
-const infoListClass = `
-  m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-[14px] gap-y-2
-  text-[14px] max-[760px]:grid-cols-1 max-[760px]:gap-y-[3px]
-  [&_dt]:text-[#6b7080] [&_dd]:m-0 [&_dd]:min-w-0
-  [&_dd]:[overflow-wrap:anywhere] [&_dd]:font-extrabold
-`;
+import AdminErrorBox from "../AdminErrorBox";
+import { listUrl } from "../useUrlState";
 
 // Câu chọn nhiều đáp án lưu thành mảng: mỗi đáp án một dòng.
 function formatAnswer(value) {
@@ -96,37 +87,32 @@ export default function ExamSubmissionDetailPage({ module }) {
     setError("");
     try {
       await deleteAdminExamSubmission(module, submission.userId, submission.id);
-      navigate(exam.path, { replace: true, state: { notice: `Đã xóa bài nộp ${exam.name}.` } });
+      navigate(listUrl(exam.path), { replace: true, state: { notice: `Đã xóa bài nộp ${exam.name}.` } });
     } catch (requestError) {
       setError(requestError.message);
       setDeleting(false);
     }
   }
 
-  if (loading) return <div><div className="admin-list-empty admin-detail-card" role="status">Đang tải bài làm...</div></div>;
-  if (!submission) return <div><div className={errorClass} role="alert">
-    <Toast message={error} type="error" /><p>{error}</p>
-    <div className="flex flex-wrap gap-2">
-      <button type="button" className="admin-button" onClick={retryLoad}><RefreshCw size={14} /> Thử lại</button>
-      <Link className="admin-button" to={exam.path}><ArrowLeft size={15} /> Danh sách bài nộp</Link>
-    </div>
-  </div></div>;
+  if (loading) return <div className="admin-list-empty admin-detail-card" role="status">Đang tải bài làm...</div>;
+  if (!submission) return (
+    <AdminErrorBox message={error} onRetry={retryLoad}>
+      <Link className="admin-button" to={listUrl(exam.path)}><ArrowLeft size={15} /> Danh sách bài nộp</Link>
+    </AdminErrorBox>
+  );
 
   return (
     <div>
-      <div className="
-        mb-[22px] flex items-start justify-between gap-4 [&_p]:mt-[5px] [&_p]:mb-0 [&_p]:text-[15px]
-        [&_p]:text-[#6b7080] max-[760px]:mb-4 max-[760px]:items-stretch
-        max-[760px]:flex-col
-      ">
-        <div><AdminPageTitle title={`Chi tiết bài nộp #${submission.id}`} /><p>{[getTestTitle(submission), getPartsLabel(submission, exam)].filter(Boolean).join(" · ")}</p></div>
+      <AdminBreadcrumb items={[{ label: `Bài nộp ${exam.name}`, to: exam.path }, { label: `Bài nộp #${submission.id}` }]} />
+      <div className={pageHeaderClass}>
+        <div><AdminPageTitle title={`Chi tiết bài nộp #${submission.id}`} /></div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="admin-button is-danger" onClick={deleteSubmission} disabled={deleting}><Trash2 size={14} /> {deleting ? "Đang xóa..." : "Xóa bài nộp"}</button>
           <Link className="admin-button" to={`${exam.path}?userId=${submission.userId}`}>Xem lịch sử học viên</Link>
-          <Link className="admin-button" to={exam.path}><ArrowLeft size={15} /> Danh sách bài nộp</Link>
+          <Link className="admin-button" to={listUrl(exam.path)}><ArrowLeft size={15} /> Danh sách bài nộp</Link>
         </div>
       </div>
-      {error && <div className={errorClass} role="alert"><Toast message={error} type="error" />{error}</div>}
+      <AdminErrorBox message={error} />
       <div className="mb-[14px] grid grid-cols-2 gap-[14px] max-[760px]:grid-cols-1">
         <section className="admin-detail-card">
           <h3>Thông tin học viên</h3>
@@ -144,7 +130,7 @@ export default function ExamSubmissionDetailPage({ module }) {
               block aspect-[500/677] w-[116px] shrink-0 rounded-xl border border-[#e4e7ed] object-cover
             " src={coverUrl} alt={`Ảnh đề ${getTestTitle(submission)}`} onError={() => setCoverFailed(true)} />}
             <dl className={`${infoListClass} min-w-0 flex-1`}>
-              <dt>Đề bài</dt><dd>{getTestTitle(submission)}</dd>
+              <dt>Đề bài</dt><dd>{[getTestTitle(submission), getPartsLabel(submission, exam)].filter(Boolean).join(" · ")}</dd>
               <dt>Bắt đầu</dt><dd>{formatDate(submission.startedAt)}</dd>
               <dt>Hoàn thành</dt><dd>{isInProgress(submission) ? "Chưa hoàn thành" : formatDate(submission.completedAt)}</dd>
               <dt>Thời gian làm</dt><dd>{formatDuration(submission)}</dd>

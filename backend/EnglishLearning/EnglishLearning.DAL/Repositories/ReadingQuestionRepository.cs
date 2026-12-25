@@ -53,60 +53,24 @@ public class ReadingQuestionRepository : IReadingQuestionRepository
         return (points[false].Sum(), points[true].Sum());
     }
 
+    public async Task<Dictionary<int, byte>?> GetTestQuestionNumbersAsync(int exerciseId)
+    {
+        var testId = await _context.ReadingExercises.Where(e => e.Id == exerciseId)
+            .Select(e => (int?)e.ReadingTestId).FirstOrDefaultAsync();
+        if (testId == null) return null;
+        return await _context.ReadingQuestions
+            .Where(q => q.Exercise.ReadingTestId == testId)
+            .ToDictionaryAsync(q => q.Id, q => q.QuestionNumber);
+    }
+
+    public Task<int?> GetExerciseIdAsync(int questionId) =>
+        _context.ReadingQuestions.Where(q => q.Id == questionId).Select(q => (int?)q.ExerciseId).FirstOrDefaultAsync();
+
     public async Task<ReadingQuestion> AddAsync(ReadingQuestion readingQuestion)
     {
-
-        await using var transaction = await _context.Database.BeginTransactionAsync();
-        try
-        {
-            var question = new ReadingQuestion
-            {
-                ExerciseId = readingQuestion.ExerciseId,
-                QuestionNumber = readingQuestion.QuestionNumber,
-                QuestionType = readingQuestion.QuestionType,
-                QuestionText = readingQuestion.QuestionText,
-                Explanation = readingQuestion.Explanation,
-
-            };
-            _context.ReadingQuestions.Add(question);
-            await _context.SaveChangesAsync();
-            int questionid = question.Id;
-            if (question.QuestionType == "Fill-in-Blank")
-            {
-                foreach (var option in readingQuestion.FillinBlanksAnswers)
-                {
-                    var fillblank = new ReadingFillBlankAnswer
-                    {
-                        BlankNumber = option.BlankNumber,
-                        QuestionId = questionid,
-                        CorrectAnswer = option.CorrectAnswer,
-                    };
-                    _context.ReadingFillBlankAnswers.Add(fillblank);
-                   
-                }
-            }
-
-            foreach (var option in readingQuestion.ReadingQuestionOptions)
-            {
-                var questionoption = new ReadingQuestionOption
-                {
-                    QuestionId = questionid,
-                    OptionKey = option.OptionKey,
-                    OptionText = option.OptionText,
-                    IsCorrect = option.IsCorrect,
-                };
-                _context.ReadingQuestionOptions.Add(questionoption);
-               
-            }
-            await _context.SaveChangesAsync();
-            await transaction.CommitAsync();
-            return question;
-        }
-        catch
-        {
-            await transaction.RollbackAsync();
-            throw;
-        }
+        _context.ReadingQuestions.Add(readingQuestion);
+        await _context.SaveChangesAsync();
+        return readingQuestion;
     }
 
     public async Task<ReadingQuestion> UpdateAsync(

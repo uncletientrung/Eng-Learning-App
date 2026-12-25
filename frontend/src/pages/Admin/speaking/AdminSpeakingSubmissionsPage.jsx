@@ -4,7 +4,7 @@ import AdminSortHeader from "../../../components/admin/AdminSortHeader";
 import AdminPagination from "../../../components/admin/AdminPagination";
 import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowUpRight, Pencil, RefreshCw, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { ArrowUpRight, Pencil, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   deleteAdminSpeakingSubmission,
@@ -12,7 +12,9 @@ import {
 } from "../../../services/adminApi";
 import { getTopicByModule } from "../../../services/topicAPI";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
 import { SearchFilter, ScoreDateFilters } from "../../../components/admin/AdminSubmissionFilters";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
 
 const typeNames = { INTRODUCTION_INTERVIEW: "Part 1", TOPIC: "Part 2", TOPIC_DISCUSS: "Part 3" };
 const statusNames = { IN_PROGRESS: "Đang làm dở", SUBMITTED: "Đã nộp", GRADING: "Đang chấm", GRADING_FAILED: "Chấm lỗi", GRADED: "Đã hoàn thành" };
@@ -182,11 +184,12 @@ export default function AdminSpeakingSubmissionsPage() {
 
   return (
     <div>
+      <AdminBreadcrumb items={[{ label: "Bài nộp Speaking" }]} />
       <header className="mb-5">
         <AdminPageTitle title="Bài nộp Speaking" />
       </header>
       <Toast message={notice} onClose={() => setNotice("")} />
-      {error && <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-base text-rose-800" role="alert"><Toast message={error} type="error" /><p>{error}</p><button className="admin-button" type="button" onClick={() => { setActionError(""); setTopicError(""); setRefresh((value) => value + 1); }}><RefreshCw size={14} /> Thử lại</button></div>}
+      <AdminErrorBox message={error} onRetry={() => { setActionError(""); setTopicError(""); setRefresh((value) => value + 1); }} />
       <div className="my-7">
         <div className="admin-list-filters m-0!">
           <SearchFilter key={searchReset} value={filters.search} onSearch={(search) => changeFilters({ search })} />
@@ -200,7 +203,7 @@ export default function AdminSpeakingSubmissionsPage() {
           <div ref={panel} id="speaking-filters" role={isMobile ? "dialog" : "region"} aria-modal={isMobile ? true : undefined} aria-label="Bộ lọc bài nộp Speaking" className="fixed inset-x-0 bottom-0 z-[101] max-h-[85dvh] overflow-y-auto rounded-t-2xl border border-[#d2d7e0] bg-white p-4 shadow-xl min-[1000px]:static min-[1000px]:mt-3 min-[1000px]:max-h-none min-[1000px]:rounded-xl min-[1000px]:shadow-none">
             <div className="mb-3 flex items-center justify-between min-[1000px]:hidden">
               <h2 className="m-0 text-base font-bold">Bộ lọc</h2>
-              <button type="button" className="rounded-lg p-2" aria-label="Đóng bộ lọc" onClick={() => setFiltersOpen(false)}><X size={18} /></button>
+              <button type="button" className="admin-dialog-close" aria-label="Đóng bộ lọc" onClick={() => setFiltersOpen(false)}><X size={18} /></button>
             </div>
             <div className="mb-3 grid grid-cols-2 gap-2 min-[1000px]:hidden"><FilterSelects filters={filters} changeFilters={changeFilters} /></div>
             <AdvancedFilters filters={filters} topics={topics} changeFilters={changeFilters} />
@@ -209,10 +212,10 @@ export default function AdminSpeakingSubmissionsPage() {
         </>}
         {chips.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2">
           {chips.map((chip) => <button key={chip.label} type="button" className="inline-flex items-center gap-1 rounded-full bg-[#edf0f5] px-3 py-1 text-[15px]! text-[#1b1d22]" aria-label={`Xóa lọc ${chip.label}`} onClick={() => { if ("search" in chip.clear) setSearchReset((value) => value + 1); changeFilters(chip.clear); }}>{chip.label}<X size={13} /></button>)}
-          <button type="button" className="text-[15px]! font-bold text-[#315fc5]" onClick={() => { setSearchReset((value) => value + 1); changeFilters(Object.fromEntries(filterKeys.map((key) => [key, ""]))); }}>Xóa tất cả</button>
+          <button type="button" className="min-h-9 text-[15px]! font-bold text-(--am-on-sky) underline underline-offset-3" onClick={() => { setSearchReset((value) => value + 1); changeFilters(Object.fromEntries(filterKeys.map((key) => [key, ""]))); }}>Xóa tất cả</button>
         </div>}
       </div>
-      <section className="admin-list-table-wrap">
+      {(loading || data) && <section className="admin-list-table-wrap">
         {loading && !data ? (
           <div className="admin-list-empty" role="status">Đang tải bài nộp...</div>
         ) : data?.items?.length ? (
@@ -261,7 +264,7 @@ export default function AdminSpeakingSubmissionsPage() {
         ) : (
           <div className="admin-list-empty"><strong className="mb-1 block text-[#1b1d22]">Chưa có bài nộp phù hợp</strong>Hãy thử thay đổi điều kiện tìm kiếm hoặc bộ lọc.</div>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

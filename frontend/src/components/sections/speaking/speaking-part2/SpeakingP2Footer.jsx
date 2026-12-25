@@ -14,7 +14,7 @@ export default function SpeakingP2Footer({
   isPreparationStarted,
   setIsPreparationStarted,
   recordingSeconds = 0,
-  maxRecordingSeconds = 240,
+  partSeconds = 240,
   recordingLimitReached = false,
   isSaving = false,
   isBusy = false,
@@ -80,7 +80,7 @@ export default function SpeakingP2Footer({
       answer={currentAnswer}
       recording={isRecording}
       recordingSeconds={recordingSeconds}
-      maxRecordingSeconds={maxRecordingSeconds}
+      partSeconds={partSeconds}
       recordingLimitReached={recordingLimitReached}
       onMicClick={onMicrophoneToggle}
       onRestartRecording={onRestartRecording}

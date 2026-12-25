@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Receipt, ShoppingBag, Users, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
-import Toast from "../../../components/ui/Toast";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
 import { getAdminStatistics } from "../../../services/paymentApi";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
 
 const PERIODS = [
   ["LAST_7_DAYS", "7 ngày gần nhất"],
@@ -135,6 +136,7 @@ export default function AdminStatisticsPage() {
   const [month, setMonth] = useState(TODAY.getMonth() + 1);
   const [year, setYear] = useState(TODAY.getFullYear());
   const [result, setResult] = useState({ key: null, data: null, error: "" });
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const [showTable, setShowTable] = useState(false);
 
   // Chỉ gửi những lựa chọn mà kỳ đang xem thực sự dùng.
@@ -142,16 +144,16 @@ export default function AdminStatisticsPage() {
   const needsMonth = period === "MONTH";
   const requestYear = needsYear ? year : undefined;
   const requestMonth = needsMonth ? month : undefined;
-  const requestKey = `${period}-${requestYear}-${requestMonth}`;
+  const requestKey = `${period}-${requestYear}-${requestMonth}-${refreshVersion}`;
 
   useEffect(() => {
     let active = true;
-    const key = `${period}-${requestYear}-${requestMonth}`;
+    const key = `${period}-${requestYear}-${requestMonth}-${refreshVersion}`;
     getAdminStatistics({ period, year: requestYear, month: requestMonth })
       .then((data) => { if (active) setResult({ key, data, error: "" }); })
       .catch((requestError) => { if (active) setResult((previous) => ({ key, data: previous.data, error: requestError.message })); });
     return () => { active = false; };
-  }, [period, requestYear, requestMonth]);
+  }, [period, requestYear, requestMonth, refreshVersion]);
 
   const loading = result.key !== requestKey;
   const data = result.data;
@@ -167,6 +169,7 @@ export default function AdminStatisticsPage() {
 
   return (
     <div>
+      <AdminBreadcrumb items={[{ label: "Thống kê" }]} />
       <div className="mb-6">
         <div>
           <AdminPageTitle title="Thống kê" />
@@ -174,8 +177,7 @@ export default function AdminStatisticsPage() {
         </div>
       </div>
 
-      <Toast message={result.error} type="error" />
-      {result.error && !loading && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-[15px] text-red-700">{result.error}</p>}
+      <AdminErrorBox message={loading ? "" : result.error} onRetry={() => setRefreshVersion((version) => version + 1)} />
 
       {!data ? (
         loading && <div role="status" className="admin-detail-card admin-list-empty">Đang tải thống kê...</div>

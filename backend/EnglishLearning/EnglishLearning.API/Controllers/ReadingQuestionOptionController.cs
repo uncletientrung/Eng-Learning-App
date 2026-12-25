@@ -25,12 +25,12 @@ public class ReadingQuestionOptionController: ControllerBase
         return Ok(result);
     }
 
-    [HttpGet("{id}")]
+    [HttpGet("{optionid:int}")]
     [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> GetByIdAsync(int optionid)
     {
         var result = await _readingQuestionOptionService.GetById(optionid);
-        return Ok(result);
+        return result == null ? NotFound() : Ok(result);
     }
 
     [HttpPost]
@@ -65,7 +65,7 @@ public class ReadingQuestionOptionController: ControllerBase
         return Ok();
     }
 
-    [HttpDelete("{id}")]
+    [HttpDelete("{optionid:int}")]
     [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> DeleteAsync(int optionid)
     {

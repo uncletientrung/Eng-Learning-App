@@ -4,13 +4,16 @@ import AdminSortHeader from "../AdminSortHeader";
 import AdminPagination from "../AdminPagination";
 import AdminRowActions from "../AdminRowActions";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowUpRight, RefreshCw, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { ArrowUpRight, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { deleteAdminExamSubmission, getAdminExamSubmissions } from "../../../services/adminExamSubmissionApi";
 import AdminPageTitle from "../AdminPageTitle";
+import AdminBreadcrumb from "../AdminBreadcrumb";
 import { SearchFilter, ScoreDateFilters } from "../AdminSubmissionFilters";
 import ExamStatusBadge from "./ExamStatusBadge";
 import { examModules, formatCorrect, formatDate, formatScore, getLearnerName, getPartsLabel, getSubmittedAt, getTestTitle, hasScore, isInProgress, statusNames } from "./examSubmission";
+import AdminErrorBox from "../AdminErrorBox";
+import { pageHeaderClass } from "../adminUtils";
 
 const filterKeys = ["search", "status", "testId", "minimumScore", "maximumScore", "from", "to", "userId"];
 const mobileQuery = "(max-width: 999px)";
@@ -194,23 +197,10 @@ export default function ExamSubmissionsPage({ module }) {
 
   return (
     <div>
-      <div className="
-        mb-[22px] flex items-start justify-between gap-4 [&_p]:mt-[5px] [&_p]:mb-0 [&_p]:text-[15px]
-        [&_p]:text-[#6b7080] max-[760px]:mb-4 max-[760px]:items-stretch
-        max-[760px]:flex-col
-      ">
-        <div>
-          <AdminPageTitle title={`Bài nộp ${exam.name}`} />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {filters.userId && <span className="admin-badge">Lịch sử làm bài của {learnerName}</span>}
-        </div>
-      </div>
+      <AdminBreadcrumb items={[{ label: `Bài nộp ${exam.name}` }]} />
+      <div className={pageHeaderClass}><AdminPageTitle title={`Bài nộp ${exam.name}`} /></div>
       <Toast message={notice} onClose={() => setNotice("")} />
-      {error && <div className="
-        mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
-        py-[13px] text-[15px] text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
-      " role="alert"><Toast message={error} type="error" /><p>{error}</p><button type="button" className="admin-button" onClick={refresh}><RefreshCw size={14} /> Thử lại</button></div>}
+      <AdminErrorBox message={error} onRetry={refresh} />
       <div className="my-7">
         <div className="admin-list-filters m-0!">
           <SearchFilter key={searchReset} value={filters.search} onSearch={(search) => changeFilters({ search })} />
@@ -222,7 +212,7 @@ export default function ExamSubmissionsPage({ module }) {
         {filtersOpen && <>
           <button type="button" className="fixed inset-0 z-[100] bg-black/50 min-[1000px]:hidden" aria-label="Đóng bộ lọc" tabIndex={-1} onClick={() => setFiltersOpen(false)} />
           <div ref={panel} id="submission-filters" role={isMobile ? "dialog" : "region"} aria-modal={isMobile ? true : undefined} aria-label={`Bộ lọc bài nộp ${exam.name}`} className="fixed inset-x-0 bottom-0 z-[101] max-h-[85dvh] overflow-y-auto rounded-t-2xl border border-[#d2d7e0] bg-white p-4 shadow-xl min-[1000px]:static min-[1000px]:mt-3 min-[1000px]:max-h-none min-[1000px]:rounded-xl min-[1000px]:shadow-none">
-            <div className="mb-3 flex items-center justify-between min-[1000px]:hidden"><h2 className="m-0 text-base font-bold">Bộ lọc</h2><button type="button" className="rounded-lg p-2" aria-label="Đóng bộ lọc" onClick={() => setFiltersOpen(false)}><X size={18} /></button></div>
+            <div className="mb-3 flex items-center justify-between min-[1000px]:hidden"><h2 className="m-0 text-base font-bold">Bộ lọc</h2><button type="button" className="admin-dialog-close" aria-label="Đóng bộ lọc" onClick={() => setFiltersOpen(false)}><X size={18} /></button></div>
             <div className="mb-3 grid grid-cols-2 gap-2 min-[1000px]:hidden"><FilterSelects tests={tests} filters={filters} changeFilters={changeFilters} /></div>
             <div className="grid gap-3 min-[1101px]:grid-cols-[minmax(170px,1fr)_minmax(300px,1.5fr)]">
               <ScoreDateFilters filters={filters} changeFilters={changeFilters} />
@@ -232,11 +222,11 @@ export default function ExamSubmissionsPage({ module }) {
         </>}
         {chips.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2">
           {chips.map((chip) => <button key={chip.label} type="button" className="inline-flex items-center gap-1 rounded-full bg-[#edf0f5] px-3 py-1 text-[15px]! text-[#1b1d22]" aria-label={`Xóa lọc ${chip.label}`} onClick={() => { if ("search" in chip.clear) setSearchReset((value) => value + 1); changeFilters(chip.clear); }}>{chip.label}<X size={13} /></button>)}
-          <button type="button" className="text-[15px]! font-bold text-[#315fc5]" onClick={() => { setSearchReset((value) => value + 1); changeFilters(Object.fromEntries(filterKeys.map((key) => [key, ""]))); }}>Xóa tất cả</button>
+          <button type="button" className="min-h-9 text-[15px]! font-bold text-(--am-on-sky) underline underline-offset-3" onClick={() => { setSearchReset((value) => value + 1); changeFilters(Object.fromEntries(filterKeys.map((key) => [key, ""]))); }}>Xóa tất cả</button>
         </div>}
       </div>
-      <section className="admin-list-table-wrap">
-        {!items ? loading && <div className="admin-list-empty" role="status">Đang tải bài nộp...</div> : rows.length ? (
+      {(loading || items) && <section className="admin-list-table-wrap">
+        {!items ? <div className="admin-list-empty" role="status">Đang tải bài nộp...</div> : rows.length ? (
           <>
             <div className="w-full overflow-x-auto">
               <table className="admin-data-table">
@@ -282,7 +272,7 @@ export default function ExamSubmissionsPage({ module }) {
             <AdminPagination page={page} pageSize={pageSize} totalCount={matched.length} disabled={loading} onChange={changePage} />
           </>
         ) : <div className="admin-list-empty"><strong>Chưa có bài nộp phù hợp</strong>Hãy thử thay đổi điều kiện tìm kiếm hoặc bộ lọc.</div>}
-      </section>
+      </section>}
     </div>
   );
 }

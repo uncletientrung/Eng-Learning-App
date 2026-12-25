@@ -1,11 +1,14 @@
-import { useState } from "react";
+import useUrlState from "./useUrlState";
 
 const collator = new Intl.Collator("vi", { numeric: true, sensitivity: "base" });
 
 export default function useAdminTableSort(onChange, initialColumn = "", initialDirection = "asc") {
-  const [sorting, setSorting] = useState({ sortBy: initialColumn, sortDirection: initialDirection });
+  const [sortBy, setSortBy] = useUrlState("sortBy", initialColumn);
+  const [sortDirection, setSortDirection] = useUrlState("sortDirection", initialDirection);
+  const sorting = { sortBy, sortDirection: sortDirection === "desc" ? "desc" : "asc" };
   const onSort = (column) => {
-    setSorting((current) => ({ sortBy: column, sortDirection: current.sortBy === column && current.sortDirection === "asc" ? "desc" : "asc" }));
+    setSortBy(column);
+    setSortDirection(sorting.sortBy === column && sorting.sortDirection === "asc" ? "desc" : "asc");
     onChange?.();
   };
   const sortRows = (rows, columns = {}) => {

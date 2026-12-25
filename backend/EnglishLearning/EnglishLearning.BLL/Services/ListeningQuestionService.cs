@@ -29,6 +29,9 @@ public class ListeningQuestionService : IListeningQuestionService
     public async Task<ListeningQuestionDTO> AddAsync(int exerciseId, ListeningQuestionDTO dto)
     {
         var question = BuildQuestion(dto, exerciseId);
+        var numbers = await _listeningQuestionRepository.GetTestQuestionNumbersAsync(exerciseId)
+            ?? throw new KeyNotFoundException("Không tìm thấy Part.");
+        ExamGrader.EnsureQuestionNumber(numbers, 0, question.QuestionNumber);
         ExamGrader.EnsureTestLimit(
             await _listeningQuestionRepository.CountTestQuestionsAsync(exerciseId), ExamGrader.Grade(question, null).MaxPoints);
         await _listeningQuestionRepository.AddAsync(question);
@@ -39,6 +42,9 @@ public class ListeningQuestionService : IListeningQuestionService
     {
         var question = BuildQuestion(dto, dto.ExerciseId);
         question.Id = questionId;
+        ExamGrader.EnsureQuestionNumber(
+            await _listeningQuestionRepository.GetTestQuestionNumbersAsync(dto.ExerciseId) ?? [],
+            questionId, question.QuestionNumber);
         ExamGrader.EnsureTestLimit(
             await _listeningQuestionRepository.CountTestQuestionsAsync(exerciseId: 0, questionId), ExamGrader.Grade(question, null).MaxPoints);
         var result = await _listeningQuestionRepository.UpdateAsync(questionId, question);
@@ -64,13 +70,11 @@ public class ListeningQuestionService : IListeningQuestionService
         };
 
         if (dto.QuestionType == "Note-Completion" ||
-            dto.QuestionType == "Note-Completion-Part-4" ||
             dto.QuestionType == "Fill-in-Blank")
         {
-            if (dto.ListeningFillBlankAnswers == null || dto.ListeningFillBlankAnswers.Count == 0)
-                throw new ArgumentException("Note Completion requires at least one answer.");
+            ExamGrader.EnsureBlankAnswers(dto.ListeningFillBlankAnswers?.Select(a => a.CorrectAnswer));
 
-            foreach (var answer in dto.ListeningFillBlankAnswers)
+            foreach (var answer in dto.ListeningFillBlankAnswers!)
             {
                 question.FillinBlanksAnswers.Add(new ListeningFillBlankAnswer
                 {
@@ -81,13 +85,9 @@ public class ListeningQuestionService : IListeningQuestionService
         }
         else if (dto.QuestionType == "Multiple Choice" || dto.QuestionType == "Multiple-Choice")
         {
-            if (dto.ListeningQuestionOptions == null || dto.ListeningQuestionOptions.Count == 0)
-                throw new ArgumentException("Multiple Choice requires at least one option.");
+            ExamGrader.EnsureOptions(dto.ListeningQuestionOptions?.Select(o => ((string?)o.OptionText, o.IsCorrect)));
 
-            if (!dto.ListeningQuestionOptions.Any(o => o.IsCorrect))
-                throw new ArgumentException("Multiple Choice requires at least one correct option.");
-
-            foreach (var option in dto.ListeningQuestionOptions)
+            foreach (var option in dto.ListeningQuestionOptions!)
             {
                 question.ListeningQuestionOptions.Add(new ListeningQuestionOption
                 {
@@ -99,7 +99,7 @@ public class ListeningQuestionService : IListeningQuestionService
         }
         else
         {
-            throw new ArgumentException("Unsupported listening question type.");
+            throw new ArgumentException("Dạng câu hỏi Listening không hợp lệ.");
         }
 
         return question;

@@ -12,6 +12,8 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
 {
     private const long MaxAudioFileBytes = 10 * 1024 * 1024;
     private const long MaxAttemptAudioBytes = 20 * 1024 * 1024;
+    private const int MaxPartSeconds = 300;
+    private const int TimeUpToleranceSeconds = 5;
     private const string InProgress = "IN_PROGRESS";
     private const string Submitted = "SUBMITTED";
     private const string Grading = "GRADING";
@@ -338,12 +340,18 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
             attemptId,
             cancellationToken);
 
+        var hasUnansweredQuestions = questionIds
+            .Except(answers.Select(answer => answer.QuestionId))
+            .Any();
+
         if (questionIds.Count == 0 ||
-            answers.Count != questionIds.Count ||
-            questionIds.Except(answers.Select(answer => answer.QuestionId)).Any() ||
+            answers.Count == 0 ||
             answers.Any(answer =>
+                !questionIds.Contains(answer.QuestionId) ||
                 string.IsNullOrWhiteSpace(answer.Transcript) ||
-                string.IsNullOrWhiteSpace(answer.AudioUrl)))
+                string.IsNullOrWhiteSpace(answer.AudioUrl)) ||
+            (hasUnansweredQuestions &&
+                !await IsPartTimeUpAsync(attempt.ExerciseId, answers, cancellationToken)))
         {
             throw new ArgumentException(
                 "Hãy ghi âm và lưu transcript cho tất cả câu hỏi trước khi nộp.");
@@ -352,6 +360,27 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
         attempt.Status = Submitted;
         attempt.CompletedAt = DateTime.UtcNow;
         await _repository.SaveAttemptAsync(attempt, cancellationToken);
+    }
+
+    // Cả part dùng chung một quỹ thời gian (khớp frontend/src/utils/speakingTiming.js).
+    // Các câu đã lưu dùng hết giờ thì được nộp dù còn câu chưa trả lời.
+    private async Task<bool> IsPartTimeUpAsync(
+        int exerciseId,
+        IEnumerable<UserSpeakingAnswer> answers,
+        CancellationToken cancellationToken)
+    {
+        var exercise = await _repository.GetExerciseWithQuestionsAsync(
+            exerciseId,
+            cancellationToken);
+        var configuredSeconds = exercise?.Questions
+            .OrderBy(question => question.QuestionNumber)
+            .FirstOrDefault()?.ResponseTime;
+        var partSeconds = configuredSeconds is > 0
+            ? Math.Clamp(configuredSeconds.Value, 10, MaxPartSeconds)
+            : MaxPartSeconds;
+
+        return answers.Sum(answer => GetAudioDuration(answer.AudioUrl)) >=
+            partSeconds - TimeUpToleranceSeconds;
     }
 
     public async Task<SpeakingAttemptStatusDto?> GetAttemptAsync(
@@ -563,7 +592,8 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
                 .OrderBy(answer => answer.Question.QuestionNumber)
                 .ToList();
 
-            if (orderedAnswers.Count != attempt.Exercise.Questions.Count ||
+            // Có thể ít hơn số câu của đề: người học đã dùng hết giờ của part.
+            if (orderedAnswers.Count == 0 ||
                 orderedAnswers.Any(answer =>
                     string.IsNullOrWhiteSpace(answer.Transcript)))
             {
@@ -588,6 +618,7 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
 
                 gradingInputs.Add(new SpeakingGradingInputDto
                 {
+                    SpeakingType = attempt.Exercise.SpeakingType,
                     QuestionId = answer.QuestionId,
                     QuestionNumber = answer.Question.QuestionNumber,
                     QuestionText = answer.Question.QuestionText,
@@ -604,7 +635,10 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
                 cancellationToken);
             ValidateResult(aiResult, orderedAnswers.Select(item => item.QuestionId));
 
-            var overallScore = aiResult.OverallScore;
+            // Tự tính điểm tổng: Gemini đôi khi tính trung bình hoặc làm tròn sai.
+            var overallScore = Math.Round(
+                aiResult.Criteria.Average(item => item.Score) * 2,
+                MidpointRounding.AwayFromZero) / 2;
 
             var result = new SpeakingGradingResultDto
             {
@@ -663,14 +697,6 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
         if (string.IsNullOrWhiteSpace(result.OverallFeedback))
             throw new InvalidOperationException(
                 "Gemini không trả về nhận xét tổng thể.");
-        if (result.OverallScore < 0 ||
-            result.OverallScore > 9 ||
-            result.OverallScore * 2 !=
-                decimal.Truncate(result.OverallScore * 2))
-        {
-            throw new InvalidOperationException(
-                "Gemini trả về điểm Speaking tổng thể không hợp lệ.");
-        }
 
         if (result.Criteria.Count != CriterionCodes.Length ||
             result.Criteria.Select(item => item.CriterionCode)
@@ -705,16 +731,6 @@ public sealed class SpeakingAssessmentService : ISpeakingAssessmentService
                 throw new InvalidOperationException(
                     "Gemini trả về điểm hoặc nhận xét tiêu chí không hợp lệ.");
             }
-        }
-
-        var expectedOverallScore = (decimal)(
-            Math.Round(
-                (double)result.Criteria.Average(item => item.Score) * 2,
-                MidpointRounding.AwayFromZero) / 2);
-        if (result.OverallScore != expectedOverallScore)
-        {
-            throw new InvalidOperationException(
-                "Điểm Speaking tổng thể không khớp với điểm các tiêu chí.");
         }
 
         var expectedQuestionIds = questionIds.ToHashSet();

@@ -1,11 +1,13 @@
-import Toast from "../../../components/ui/Toast";
 import { useState } from "react";
 import { ArrowLeft, Save } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { createAdminUser } from "../../../services/adminApi";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
-
-const inputClass = "admin-field";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
+import { useUnsavedForm } from "../../../components/admin/useUnsavedWarning";
+import { listUrl } from "../../../components/admin/useUrlState";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import { fieldLabelClass, pageHeaderClass } from "../../../components/admin/adminUtils";
 
 export default function AdminUserCreatePage() {
   const navigate = useNavigate();
@@ -16,6 +18,7 @@ export default function AdminUserCreatePage() {
     phone: "",
     password: "",
   });
+  const markDirty = useUnsavedForm();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -42,44 +45,38 @@ export default function AdminUserCreatePage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <AdminBreadcrumb items={[{ label: "Users", to: "/admin/users" }, { label: "Thêm người dùng" }]} />
+      <div className={pageHeaderClass}>
         <div>
           <AdminPageTitle title="Thêm người dùng" />
         </div>
-        <Link className="admin-button" to="/admin/users"><ArrowLeft size={15} /> Danh sách</Link>
+        <Link className="admin-button" to={listUrl("/admin/users")}><ArrowLeft size={15} /> Danh sách</Link>
       </div>
 
-      {error && <div className="
-        mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
-        py-[13px] text-[15px] text-[#a63240]
-      " role="alert"><Toast message={error} type="error" />{error}</div>}
+      <AdminErrorBox message={error} />
 
-      <form className="admin-detail-card" onSubmit={submit}>
+      <form className="admin-detail-card" onSubmit={submit} onInput={markDirty}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="grid gap-1.5 text-[15px] font-extrabold text-[#424b5a]">Họ và tên
-            <input className={inputClass} name="name" value={form.name} onChange={updateField} maxLength={255} autoComplete="name" required />
+          <label className={fieldLabelClass}>Họ và tên *
+            <input className="admin-field" name="name" value={form.name} onChange={updateField} maxLength={255} autoComplete="name" required />
           </label>
-          <label className="grid gap-1.5 text-[15px] font-extrabold text-[#424b5a]">Username
-            <input className={inputClass} name="username" value={form.username} onChange={updateField} maxLength={255} autoComplete="username" required />
+          <label className={fieldLabelClass}>Username *
+            <input className="admin-field" name="username" value={form.username} onChange={updateField} maxLength={255} autoComplete="username" required />
           </label>
-          <label className="grid gap-1.5 text-[15px] font-extrabold text-[#424b5a]">Email đăng nhập
-            <input className={inputClass} name="email" type="email" value={form.email} onChange={updateField} maxLength={255} autoComplete="email" required />
+          <label className={fieldLabelClass}>Email đăng nhập *
+            <input className="admin-field" name="email" type="email" value={form.email} onChange={updateField} maxLength={255} autoComplete="email" required />
           </label>
-          <label className="grid gap-1.5 text-[15px] font-extrabold text-[#424b5a]">Số điện thoại
-            <input className={inputClass} name="phone" type="tel" value={form.phone} onChange={updateField} maxLength={255} autoComplete="tel" required />
+          <label className={fieldLabelClass}>Số điện thoại *
+            <input className="admin-field" name="phone" type="tel" value={form.phone} onChange={updateField} maxLength={255} autoComplete="tel" required />
           </label>
-          <label className="grid gap-1.5 text-[15px] font-extrabold text-[#424b5a] sm:col-span-2">Mật khẩu ban đầu
-            <input className={inputClass} name="password" type="password" value={form.password} onChange={updateField} minLength={8} maxLength={255} autoComplete="new-password" required />
-            <span className="font-normal text-[#6b7080]">Tối thiểu 8 ký tự. Mật khẩu sẽ được hash ở backend và không hiển thị lại.</span>
+          <label className={`${fieldLabelClass} sm:col-span-2`}>Mật khẩu ban đầu *
+            <input className="admin-field" name="password" type="password" value={form.password} onChange={updateField} minLength={8} maxLength={255} autoComplete="new-password" required />
+            <span className="font-normal text-[#6b7080]">Tối thiểu 8 ký tự. Hãy lưu lại vì mật khẩu sẽ không hiển thị lại.</span>
           </label>
         </div>
-        <div className="
-          mt-5 rounded-xl border border-[#d8e2ff] bg-[#f3f6ff] px-4 py-3 text-[15px]
-          text-[#315fc5]
-        ">
-          Tài khoản mới được gán role <strong>USER</strong> và trạng thái hoạt động. Không thể cấp quyền Admin từ form này.
-        </div>
-        <div className="mt-5 flex justify-end">
+        <p className="mb-0 mt-5 text-[15px] text-(--am-muted)">Tài khoản mới là học viên và hoạt động ngay. Trang này không cấp quyền quản trị.</p>
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          <Link className="admin-button" to={listUrl("/admin/users")}>Hủy</Link>
           <button type="submit" className="admin-button is-primary" disabled={saving}>
             <Save size={15} /> {saving ? "Đang tạo..." : "Tạo tài khoản"}
           </button>

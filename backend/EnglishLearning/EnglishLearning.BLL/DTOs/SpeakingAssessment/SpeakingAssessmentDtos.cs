@@ -111,6 +111,8 @@ public sealed class SpeakingAnswerResultDto
 
 public sealed class SpeakingGradingInputDto
 {
+    public string SpeakingType { get; set; } = "";
+
     public int QuestionId { get; set; }
 
     public int QuestionNumber { get; set; }

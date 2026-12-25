@@ -1,15 +1,17 @@
-import Toast from "../../../components/ui/Toast";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Lock, RefreshCw, Save } from "lucide-react";
+import { ArrowLeft, Lock, Save } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { createAdminTopic, createAdminTopicWithImage, getAdminTopic, updateAdminTopic, updateAdminTopicWithImage } from "../../../services/adminApi";
-import { getAdminImageSrc } from "../../../components/admin/adminUtils";
+import { fieldLabelClass, getAdminImageSrc, pageHeaderClass } from "../../../components/admin/adminUtils";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
 import AdminImageUpload from "../../../components/admin/AdminImageUpload";
-import { TOPIC_MODULES, getUsageParts, getUsageTotal, moduleLabel, topicButtonClass, topicFieldClass } from "./adminTopicUtils";
+import { TOPIC_MODULES, getUsageParts, getUsageTotal, moduleLabel } from "./adminTopicUtils";
+import { useUnsavedForm } from "../../../components/admin/useUnsavedWarning";
+import { listUrl } from "../../../components/admin/useUrlState";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
 
 const emptyForm = { name: "", description: "", imageURL: "", moduleType: "WRITING" };
-const labelClass = "flex flex-wrap items-center gap-1.5 text-[15px] font-extrabold text-[#424b5a]";
 
 export default function AdminTopicFormPage() {
   const { id } = useParams();
@@ -18,6 +20,8 @@ export default function AdminTopicFormPage() {
   const [topic, setTopic] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(isEdit);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const markDirty = useUnsavedForm();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [previewFailed, setPreviewFailed] = useState(false);
@@ -46,7 +50,7 @@ export default function AdminTopicFormPage() {
       .catch((requestError) => { if (active) setError(requestError.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [id, isEdit]);
+  }, [id, isEdit, refreshVersion]);
 
   const usageTotal = getUsageTotal(topic?.usage);
   const moduleLocked = isEdit && usageTotal > 0;
@@ -68,6 +72,7 @@ export default function AdminTopicFormPage() {
   }
 
   function removeImage() {
+    markDirty();
     setImageFile(null);
     setImagePreview("");
     setPreviewFailed(false);
@@ -119,37 +124,23 @@ export default function AdminTopicFormPage() {
     );
   }
 
+  const backUrl = listUrl(isEdit && topic ? `/admin/topics/${topic.id}` : "/admin/topics");
   const missing = isEdit && !topic;
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <AdminBreadcrumb items={[{ label: "Topics", to: "/admin/topics" }, ...(isEdit ? [{ label: topic?.name, to: `/admin/topics/${id}` }, { label: "Chỉnh sửa" }] : [{ label: "Thêm topic" }])]} />
+      <div className={pageHeaderClass}>
         <div>
           <AdminPageTitle title={isEdit ? "Chỉnh sửa Topic" : "Thêm Topic"} />
         </div>
-        <Link className={topicButtonClass.outline} to={isEdit && topic ? `/admin/topics/${topic.id}` : "/admin/topics"}>
+        <Link className="admin-button" to={backUrl}>
           <ArrowLeft size={15} />
-          Quay lại
+          {isEdit && topic ? "Chi tiết topic" : "Danh sách"}
         </Link>
       </div>
 
-      {error && (
-        <div
-          className="
-            mb-3.25 rounded-xl border border-[#f1c1c5] bg-[#fff4f5]
-            px-3.75 py-3.25 text-[15px] text-[#a63240]
-          "
-          role="alert"
-        ><Toast message={error} type="error" />
-          <p className="mb-0 mt-0">{error}</p>
-          {missing && (
-            <button type="button" className={`${topicButtonClass.outline} mt-2`} onClick={() => window.location.reload()}>
-              <RefreshCw size={14} />
-              Tải lại
-            </button>
-          )}
-        </div>
-      )}
+      <AdminErrorBox message={error} onRetry={missing ? () => { setLoading(true); setError(""); setRefreshVersion((version) => version + 1); } : undefined} />
 
       {missing ? (
         !error && (
@@ -161,12 +152,13 @@ export default function AdminTopicFormPage() {
         <form
           className="admin-detail-card"
           onSubmit={submit}
+          onInput={markDirty}
         >
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className={`${labelClass} sm:col-span-2`}>
-              Tên topic
+            <label className={`${fieldLabelClass} sm:col-span-2`}>
+              Tên topic *
               <input
-                className={topicFieldClass}
+                className="admin-field"
                 name="name"
                 value={form.name}
                 onChange={updateField}
@@ -175,10 +167,10 @@ export default function AdminTopicFormPage() {
               />
             </label>
 
-            <label className={labelClass}>
-              Module
+            <label className={fieldLabelClass}>
+              Module *
               <select
-                className={topicFieldClass}
+                className="admin-field"
                 name="moduleType"
                 value={form.moduleType}
                 onChange={updateField}
@@ -191,15 +183,15 @@ export default function AdminTopicFormPage() {
               </select>
             </label>
 
-            <label className={labelClass}>
+            <label className={fieldLabelClass}>
               Ảnh topic
               <AdminImageUpload imageFile={imageFile} imageInput={imageInput} onChange={selectImage} />
             </label>
 
-            <label className={`${labelClass} sm:col-span-2`}>
+            <label className={`${fieldLabelClass} sm:col-span-2`}>
               Mô tả
               <textarea
-                className={`${topicFieldClass} min-h-28 resize-y`}
+                className={`admin-field min-h-28 resize-y`}
                 name="description"
                 value={form.description}
                 onChange={updateField}
@@ -225,11 +217,9 @@ export default function AdminTopicFormPage() {
 
           {previewSrc && (
             <div className="mt-4">
-              <span className="mb-1.5 block text-[15px] font-extrabold text-[#424b5a]">Xem trước ảnh</span>
+              <span className="mb-1.5 block text-[15px] font-extrabold text-(--am-ink)">Xem trước ảnh</span>
               {previewFailed ? (
-                <div className="rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-3 py-2 text-[15px] text-[#a63240]">
-                  Không tải được ảnh xem trước.
-                </div>
+                <p className="admin-field-error" role="alert">Không tải được ảnh xem trước.</p>
               ) : (
                 <img
                   className="h-32 w-56 rounded-xl border border-[#e4e7ed] object-cover"
@@ -238,14 +228,15 @@ export default function AdminTopicFormPage() {
                   onError={() => setPreviewFailed(true)}
                 />
               )}
-              <button type="button" className={`${topicButtonClass.outline} mt-2`} onClick={removeImage}>
+              <button type="button" className={`$"admin-button" mt-2`} onClick={removeImage}>
                 Xóa ảnh
               </button>
             </div>
           )}
 
-          <div className="mt-5 flex justify-end">
-            <button type="submit" className={topicButtonClass.primary} disabled={saving}>
+          <div className="mt-6 flex flex-wrap justify-end gap-2">
+            <Link className="admin-button" to={backUrl}>Hủy</Link>
+            <button type="submit" className="admin-button is-primary" disabled={saving}>
               <Save size={15} />
               {saving ? "Đang lưu..." : isEdit ? "Lưu thay đổi" : "Tạo topic"}
             </button>

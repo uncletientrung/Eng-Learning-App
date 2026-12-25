@@ -93,7 +93,7 @@ function PackageCard({ plan, onSelect, isAdmin, isOwned }) {
               : 'mt-6 bg-[#ffe08a] text-[15px] text-[#111] shadow-[4px_4px_0_#111]'
           }`}
         >
-          {isAdmin ? 'ADMIN TOÀN QUYỀN' : <>{isOwned ? 'GIA HẠN GÓI' : 'CHỌN GÓI NÀY'} <ArrowRight size={17} aria-hidden="true" /></>}
+          {isAdmin ? 'ADMIN TOÀN QUYỀN' : <>{isOwned ? 'MUA THÊM NGÀY' : 'CHỌN GÓI NÀY'} <ArrowRight size={17} aria-hidden="true" /></>}
         </button>
       </div>
     </article>
@@ -117,7 +117,6 @@ function PremiumPage() {
   // null: chưa bấm, dùng mặc định (chỉ sổ ra khi chưa có giao dịch nào).
   const [historyToggled, setHistoryToggled] = useState(null)
   // Gói mới trùng kỹ năng với gói đang có: hỏi lại trước khi tạo đơn.
-  const [overlapWarning, setOverlapWarning] = useState(null)
   const overviewLoading = isAuthenticated &&
     (overviewState.userId !== currentUserId || overviewState.loading)
   const overview = overviewState.data
@@ -237,28 +236,13 @@ function PremiumPage() {
     }
   }
 
-  const ownedPlanCodes = new Set(overview?.activePackages?.map((active) => active.planCode))
+  const activeSkillCodes = new Set(overview?.activeSkills?.map((active) => active.skillCode))
+  const ownsAllSkills = (plan) => plan.includedSkills.every((code) => activeSkillCodes.has(code))
 
-  async function selectPlan(plan) {
+  function selectPlan(plan) {
     if (isAdmin) return
     if (!isAuthenticated) {
       navigate('/login', { state: { from: '/premium' } })
-      return
-    }
-    // Hỏi lại server để không bỏ sót gói vừa được thanh toán trên điện thoại.
-    let data = overview
-    try {
-      data = await getMyPaymentOverview()
-      setOverviewState({ userId: currentUserId, data, loading: false, error: '' })
-    } catch (error) {
-      console.error('Unable to refresh active packages:', error)
-    }
-    // Gia hạn đúng gói đang có thì không cần hỏi.
-    const overlapping = (data?.activePackages ?? []).filter((active) =>
-      active.planCode !== plan.code &&
-      active.includedSkills.some((skill) => plan.includedSkills.includes(skill)))
-    if (overlapping.length > 0) {
-      setOverlapWarning({ plan, overlapping })
       return
     }
     createOrderForPlan(plan)
@@ -354,20 +338,20 @@ function PremiumPage() {
 
           {isAuthenticated && !isAdmin && (
             <section className="mb-8 rounded-[18px] border-[3px] border-[#111] bg-white p-4 shadow-[8px_8px_0_rgba(0,0,0,0.12)] sm:p-5">
-              <h2 className="m-0 font-baloo text-xl font-extrabold text-[#111]">Gói của bạn</h2>
+              <h2 className="m-0 font-baloo text-xl font-extrabold text-[#111]">Kỹ năng đang mở</h2>
+              <p className="mb-0 mt-1 text-sm text-[#555]">Thời hạn tính riêng cho từng kỹ năng. Mua thêm gói nào thì số ngày của gói được cộng vào các kỹ năng trong gói đó.</p>
               {overviewLoading ? (
                 <p className="mb-0 mt-2 text-sm text-[#555]">Đang tải thông tin gói...</p>
               ) : overviewError ? (
                 <p role="alert" className="mb-0 mt-2 text-sm font-semibold text-[#a63240]"><Toast message={overviewError} type="error" />{overviewError}</p>
-              ) : overview?.activePackages?.length ? (
+              ) : overview?.activeSkills?.length ? (
                 <div className="mt-3 overflow-x-auto">
                   <table className={tableStyle}>
-                    <thead><tr><th>Gói</th><th>Kỹ năng</th><th>Hạn đến</th><th>Trạng thái</th></tr></thead>
+                    <thead><tr><th>Kỹ năng</th><th>Hạn đến</th><th>Trạng thái</th></tr></thead>
                     <tbody>
-                      {overview.activePackages.map((active) => (
-                        <tr key={active.planCode}>
-                          <td className="whitespace-nowrap font-bold">{active.planName}</td>
-                          <td>{active.includedSkills.map((code) => skillLabels[code] || code).join(' + ')}</td>
+                      {overview.activeSkills.map((active) => (
+                        <tr key={active.skillCode}>
+                          <td className="whitespace-nowrap font-bold">{skillLabels[active.skillCode] || active.skillCode}</td>
                           <td className="whitespace-nowrap">{formatDateTime(active.expiresAtUtc)}</td>
                           <td><span className={`inline-flex whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-bold ${statusStyles.PAID}`}>Đang hoạt động</span></td>
                         </tr>
@@ -457,7 +441,7 @@ function PremiumPage() {
               </div>
               <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                 {singleSkillPackages.map((plan) => (
-                  <PackageCard key={plan.code} plan={plan} onSelect={selectPlan} isAdmin={isAdmin} isOwned={ownedPlanCodes.has(plan.code)} />
+                  <PackageCard key={plan.code} plan={plan} onSelect={selectPlan} isAdmin={isAdmin} isOwned={ownsAllSkills(plan)} />
                 ))}
               </div>
             </section>
@@ -478,7 +462,7 @@ function PremiumPage() {
               </div>
               <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                 {multiSkillPackages.map((plan) => (
-                  <PackageCard key={plan.code} plan={plan} onSelect={selectPlan} isAdmin={isAdmin} isOwned={ownedPlanCodes.has(plan.code)} />
+                  <PackageCard key={plan.code} plan={plan} onSelect={selectPlan} isAdmin={isAdmin} isOwned={ownsAllSkills(plan)} />
                 ))}
               </div>
             </section>
@@ -486,40 +470,6 @@ function PremiumPage() {
 
         </div>
       </div>
-      {overlapWarning && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4">
-          <div role="alertdialog" aria-modal="true" aria-labelledby="overlap-title" className="w-full max-w-md rounded-[22px] border-4 border-[#111] bg-white p-5 text-center shadow-[8px_8px_0_rgba(0,0,0,0.25)]">
-            <h2 id="overlap-title" className="m-0 font-baloo text-xl font-extrabold">Bạn đã có một phần gói này</h2>
-            <p className="mb-2 mt-3 text-sm leading-6 text-[#444]">
-              Gói <strong>{overlapWarning.plan.name}</strong> trùng kỹ năng với gói bạn đang dùng:
-            </p>
-            <ul className="m-0 list-none p-0 text-sm font-bold">
-              {overlapWarning.overlapping.map((active) => (
-                <li key={active.planCode}>{active.planName} (đến {formatDateTime(active.expiresAtUtc)})</li>
-              ))}
-            </ul>
-            <p className="mb-0 mt-2 text-sm leading-6 text-[#444]">
-              Nếu vẫn mua, hai gói chạy song song và thời gian trùng nhau không được cộng thêm.
-            </p>
-            <div className="mt-5 flex justify-center gap-3">
-              <button type="button" autoFocus onClick={() => setOverlapWarning(null)} className="rounded-xl border-2 border-[#111] bg-white px-5 py-2.5 font-baloo font-bold">
-                Để sau
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const { plan } = overlapWarning
-                  setOverlapWarning(null)
-                  createOrderForPlan(plan)
-                }}
-                className="rounded-xl border-2 border-[#111] bg-[#ffe08a] px-5 py-2.5 font-baloo font-bold shadow-[4px_4px_0_#111]"
-              >
-                Vẫn mua
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
       {paymentState && (
         <PaymentDialog
           {...paymentState}

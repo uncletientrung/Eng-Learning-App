@@ -6,6 +6,8 @@ import { normalizePartOfSpeech, partOfSpeechLabel, partsOfSpeech, useAdminVocabu
 import { VocabularyLoadState, VocabularyErrorBox, VocabularySubHeader } from "./AdminVocabularyUi";
 import { DICTIONARY_DEBOUNCE_MS, getCachedDictionaryWord, lookupDictionaryWord } from "../../Vocabulary/dashboard/notebook/dictionaryApi";
 import DefinitionCombobox from "../../Vocabulary/dashboard/notebook/DefinitionCombobox";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
+import { useUnsavedForm } from "../../../components/admin/useUnsavedWarning";
 
 const renderPartOfSpeech = (option) => <span className="av-pos-label">{option.label}</span>;
 
@@ -40,7 +42,7 @@ function useWordSuggestions(query) {
   return { ...current, retry: () => { retryWord.current = word; setAttempt((value) => value + 1); } };
 }
 
-function WordForm({ set, initial, id, wordId, listUrl, returnTo }) {
+function WordForm({ initial, id, wordId, listUrl, returnTo }) {
   const navigate = useNavigate();
   const [values, setValues] = useState(() => ({ word: initial?.word || "", meaning: initial?.meaning || "", phonetic: initial?.phonetic || "", partOfSpeech: normalizePartOfSpeech(initial?.partOfSpeech), example: initial?.example || "" }));
   const selectedParts = values.partOfSpeech.split("/").filter(Boolean);
@@ -49,17 +51,20 @@ function WordForm({ set, initial, id, wordId, listUrl, returnTo }) {
   ].filter(Boolean))].map((value) => ({ id: value, label: partOfSpeechLabel(value) }));
   const [selection, setSelection] = useState(null);
   const [partOfSpeechInvalid, setPartOfSpeechInvalid] = useState(false);
+  const markDirty = useUnsavedForm();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const lookup = useWordSuggestions(values.word);
   const selectedMeaning = selection?.query === normalizeWord(values.word) ? lookup.options.find((option) => option.id === selection.id) : null;
   const updateValue = (name, value) => {
+    markDirty();
     setValues((previous) => ({ ...previous, [name]: value }));
     setSelection(null);
     if (name === "partOfSpeech") setPartOfSpeechInvalid(false);
   };
   const update = (event) => updateValue(event.target.name, event.target.value);
   const selectMeaning = (option) => {
+    markDirty();
     setValues((previous) => ({ ...previous, meaning: option.meaning, partOfSpeech: normalizePartOfSpeech(option.type), phonetic: option.phonetic || "", example: option.example || "" }));
     setSelection({ query: normalizeWord(values.word), id: option.id });
     setPartOfSpeechInvalid(false);
@@ -78,16 +83,15 @@ function WordForm({ set, initial, id, wordId, listUrl, returnTo }) {
       navigate(returnTo, { state: { listUrl, notice: wordId ? "Đã cập nhật từ vựng." : "Đã thêm từ vựng vào bộ từ." }, replace: true });
     } catch (failure) { setError(failure.message); setSaving(false); }
   };
-  const goBack = () => navigate(returnTo, { state: { listUrl } });
   return <>
-    <VocabularySubHeader title={wordId ? "Chỉnh sửa từ vựng" : "Thêm từ vựng"} note={`Bộ từ: ${set.name}`}>
-      <button type="button" className="admin-button" disabled={saving} onClick={goBack}><ArrowLeft size={15} /> Quay lại bộ từ</button>
+    <VocabularySubHeader title={wordId ? "Chỉnh sửa từ vựng" : "Thêm từ vựng"}>
+      <Link className="admin-button" to={returnTo} state={{ listUrl }}><ArrowLeft size={15} /> Quay lại bộ từ</Link>
     </VocabularySubHeader>
     <VocabularyErrorBox message={error} />
-    <form className="admin-detail-card" onSubmit={save}>
+    <form className="admin-detail-card" onSubmit={save} onInput={markDirty}>
       <fieldset disabled={saving}>
         <div className="grid grid-cols-2 gap-[18px] max-[760px]:grid-cols-1">
-          <label className={vocabularyFieldClass}>Từ vựng
+          <label className={vocabularyFieldClass}>Từ vựng *
             <input className="admin-field" name="word" value={values.word} onChange={update} required maxLength={255} placeholder="Ví dụ: environment" autoComplete="off" autoCapitalize="none" spellCheck={false} autoFocus />
           </label>
           <label className={vocabularyFieldClass}>Phiên âm (không bắt buộc)
@@ -104,14 +108,14 @@ function WordForm({ set, initial, id, wordId, listUrl, returnTo }) {
             </div>
           </div>
           <div className={`${vocabularyFieldClass} relative col-span-full`}>
-            <label id="av-part-of-speech-label" htmlFor="av-part-of-speech">Từ loại</label>
+            <label id="av-part-of-speech-label" htmlFor="av-part-of-speech">Từ loại *</label>
             <DefinitionCombobox className="av-pos-combo" buttonId="av-part-of-speech" labelId="av-part-of-speech-label" descriptionId={`av-part-of-speech-hint${partOfSpeechInvalid ? " av-part-of-speech-error" : ""}`} options={partOfSpeechOptions} value={selectedParts.map((value) => partOfSpeechOptions.find((part) => part.id === value))} onChange={(parts) => updateValue("partOfSpeech", parts.map((part) => part.id).join("/"))} renderOption={renderPartOfSpeech} placeholder="Chọn từ loại" disabled={saving} required invalid={partOfSpeechInvalid} multiple />
             <select className="av-pos-native" name="partOfSpeech" value={selectedParts} onChange={(event) => updateValue("partOfSpeech", Array.from(event.target.selectedOptions, (part) => part.value).join("/"))} multiple required tabIndex={-1} aria-hidden="true" onInvalid={(event) => { event.preventDefault(); setPartOfSpeechInvalid(true); document.getElementById("av-part-of-speech")?.focus(); }}>
               {partOfSpeechOptions.map((part) => <option value={part.id} key={part.id}>{part.label}</option>)}
             </select>
             {partOfSpeechInvalid && <small className="av-field-error" id="av-part-of-speech-error" role="alert">Vui lòng chọn ít nhất một từ loại.</small>}
           </div>
-          <label className={`${vocabularyFieldClass} col-span-full`}>Nghĩa
+          <label className={`${vocabularyFieldClass} col-span-full`}>Nghĩa *
             <textarea className="admin-field min-h-28 resize-y" name="meaning" value={values.meaning} onChange={update} required maxLength={10000} placeholder="Nhập nghĩa tiếng Việt của từ" />
           </label>
           <label className={`${vocabularyFieldClass} col-span-full`}>Ví dụ (không bắt buộc)
@@ -119,7 +123,7 @@ function WordForm({ set, initial, id, wordId, listUrl, returnTo }) {
           </label>
         </div>
         <div className="mt-[18px] flex flex-wrap justify-end gap-2">
-          <button type="button" className="admin-button" onClick={goBack}>Hủy</button>
+          <Link className="admin-button" to={returnTo} state={{ listUrl }}>Hủy</Link>
           <button type="submit" className="admin-button is-primary"><Save size={15} /> {saving ? "Đang lưu..." : wordId ? "Lưu thay đổi" : "Thêm từ vựng"}</button>
         </div>
       </fieldset>
@@ -138,9 +142,10 @@ export default function AdminVocabularyWordFormPage() {
   }, [id, wordId]);
   const { data, loading, error, reload } = useAdminVocabularyData(load, `${id}:${wordId || "create"}`);
   return <section className="av-page">
+    <AdminBreadcrumb items={[{ label: "Bộ từ vựng", to: listUrl }, { label: data?.set.name, to: returnTo, state: { listUrl } }, { label: wordId ? data?.word.word : "Thêm từ vựng" }]} />
     {loading || error ? <>
-      <VocabularySubHeader title={wordId ? "Chỉnh sửa từ vựng" : "Thêm từ vựng"} ><Link to={returnTo} state={{ listUrl }} className="admin-button"><ArrowLeft size={15} /> Quay lại</Link></VocabularySubHeader>
+      <VocabularySubHeader title={wordId ? "Chỉnh sửa từ vựng" : "Thêm từ vựng"}><Link to={returnTo} state={{ listUrl }} className="admin-button"><ArrowLeft size={15} /> Quay lại</Link></VocabularySubHeader>
       <div className="av-card"><VocabularyLoadState loading={loading} error={error} onRetry={reload} /></div>
-    </> : <WordForm key={`${id}:${wordId || "create"}`} set={data.set} initial={data.word} id={id} wordId={wordId} listUrl={listUrl} returnTo={returnTo} />}
+    </> : <WordForm key={`${id}:${wordId || "create"}`} initial={data.word} id={id} wordId={wordId} listUrl={listUrl} returnTo={returnTo} />}
   </section>;
 }

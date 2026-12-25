@@ -1,4 +1,4 @@
-const isNoteType = type => ["Note-Completion", "Note-Completion-Part-4"].includes(type);
+const isNoteType = type => type === "Note-Completion";
 
 const noteAnswers = q => [q?.listeningFillBlankAnswers, q?.listeningNoteCompletionAnswers, q?.noteCompletionAnswers, q?.listeningNoteCompletionAnswerDtos, q?.listeningFillBlankAnswerDtos, q?.fillinBlanksAnswers].find(items => Array.isArray(items) && items.length > 0) ?? [];
 

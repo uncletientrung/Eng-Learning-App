@@ -327,6 +327,8 @@ public sealed class AdminTranslationRepository(AppDbContext context) : IAdminTra
     {
         // Bài nộp của bài dịch đã xóa vẫn hiện với tên bài cũ.
         var submissions = context.UserTranslationAttempts.IgnoreQueryFilters().AsNoTracking();
+        if (query.UserId.HasValue)
+            submissions = submissions.Where(attempt => attempt.UserId == query.UserId.Value);
         if (query.ExerciseId.HasValue)
             submissions = submissions.Where(attempt => attempt.Content != null &&
                 attempt.Content.ParentId == query.ExerciseId.Value);
@@ -442,10 +444,15 @@ public sealed class AdminTranslationRepository(AppDbContext context) : IAdminTra
 
         attempt.Score = score;
         attempt.LlmFeedback = llmFeedback;
+        // Cột created_at tự đổi khi UPDATE, nên gửi lại giá trị cũ để giữ đúng giờ nộp.
+        context.Entry(attempt).Property(item => item.CreatedAt).IsModified = true;
 
         await context.SaveChangesAsync(cancellationToken);
+        return await GetSubmissionAsync(attemptId, cancellationToken);
+    }
 
-        return await context.UserTranslationAttempts
+    public Task<AdminTranslationSubmissionDto?> GetSubmissionAsync(int attemptId, CancellationToken cancellationToken) =>
+        context.UserTranslationAttempts
             .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(item => item.Id == attemptId)
@@ -469,7 +476,6 @@ public sealed class AdminTranslationRepository(AppDbContext context) : IAdminTra
                 CreatedAt = item.CreatedAt
             })
             .SingleOrDefaultAsync(cancellationToken);
-    }
 
     private static List<AdminTranslationContentRequestDto> NormalizeContents(
         List<AdminTranslationContentRequestDto> contents)

@@ -4,8 +4,9 @@ import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminPagination from "../../../components/admin/AdminPagination";
 import AdminRowActions from "../../../components/admin/AdminRowActions";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
 import { useEffect, useState } from "react";
-import { Eye, EyeOff, Pencil, Plus, Save, Search, Trash2, X } from "lucide-react";
+import { Eye, EyeOff, Pencil, Plus, Save, Search, Trash2 } from "lucide-react";
 import {
   createAdminPackage,
   deleteAdminPackage,
@@ -13,6 +14,10 @@ import {
   updateAdminPackage,
   updateAdminPackageStatus,
 } from "../../../services/paymentApi";
+import useUrlState from "../../../components/admin/useUrlState";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import AdminModal from "../../../components/admin/AdminModal";
+import AdminConfirmDialog from "../../../components/admin/AdminConfirmDialog";
 
 const SKILLS = [
   ["SPEAKING", "Speaking"],
@@ -28,20 +33,20 @@ const EMPTY_FORM = {
 };
 
 const fieldClass = "admin-field mt-2";
-const labelClass = "block text-[15px] font-bold text-[#1b1d22]";
+const labelClass = "block text-[15px] font-bold text-(--am-ink)";
 
 const formatAmount = (value) => `${new Intl.NumberFormat("vi-VN").format(value)}đ`;
 const skillName = (code) => SKILLS.find(([value]) => value === code)?.[1] || code;
 
 export default function AdminPackagesPage() {
-  const [packages, setPackages] = useState([]);
+  const [packages, setPackages] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [search, setSearch] = useUrlState("search", "");
+  const [statusFilter, setStatusFilter] = useUrlState("status", "");
+  const [page, setPage] = useUrlState("page", 1);
+  const [pageSize, setPageSize] = useUrlState("pageSize", 10);
   const sorting = useAdminTableSort(() => { setPage(1); });
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [busyId, setBusyId] = useState(null);
@@ -50,6 +55,7 @@ export default function AdminPackagesPage() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState("");
+  const [formDirty, setFormDirty] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [detail, setDetail] = useState(null);
@@ -61,7 +67,7 @@ export default function AdminPackagesPage() {
   useEffect(() => {
     let active = true;
     getAdminPackages()
-      .then((data) => { if (active) setPackages(data || []); })
+      .then((data) => { if (active) { setPackages(data || []); setError(""); } })
       .catch((requestError) => { if (active) setError(requestError.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -69,7 +75,7 @@ export default function AdminPackagesPage() {
 
   const reload = () => setRefreshVersion((version) => version + 1);
 
-  const filtered = packages.filter((item) => {
+  const filtered = (packages ?? []).filter((item) => {
     const term = search.trim().toLocaleLowerCase("vi");
     const matchSearch = [item.code, item.name].some((value) => value.toLocaleLowerCase("vi").includes(term));
     const matchStatus = !statusFilter || item.isActive === (statusFilter === "ACTIVE");
@@ -82,11 +88,12 @@ export default function AdminPackagesPage() {
     setEditing(item ?? { id: null });
     setForm(item
       ? { ...item, features: item.features.join("\n") }
-      : { ...EMPTY_FORM, displayOrder: Math.max(0, ...packages.map((entry) => entry.displayOrder)) + 1 });
+      : { ...EMPTY_FORM, displayOrder: Math.max(0, ...(packages ?? []).map((entry) => entry.displayOrder)) + 1 });
     setFormError("");
+    setFormDirty(false);
     setNotice("");
   };
-  const closeForm = () => { if (!saving) setEditing(null); };
+  const closeForm = () => setEditing(null);
   const setField = (field, value) => setForm((previous) => ({ ...previous, [field]: value }));
   const toggleSkill = (skill) => setField(
     "includedSkills",
@@ -157,9 +164,10 @@ export default function AdminPackagesPage() {
 
   return (
     <div>
+      <AdminBreadcrumb items={[{ label: "Gói học" }]} />
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <AdminPageTitle title="Quản lý Packages" />
+          <AdminPageTitle title="Quản lý gói học" />
         </div>
         <button
           type="button"
@@ -171,7 +179,7 @@ export default function AdminPackagesPage() {
       </div>
 
       <Toast message={notice} onClose={() => setNotice("")} />
-      <Toast message={error} type="error" onClose={() => setError("")} />
+      <AdminErrorBox message={error} onRetry={() => { setLoading(true); setError(""); reload(); }} />
 
       <div className="admin-list-filters">
         <label>
@@ -181,14 +189,12 @@ export default function AdminPackagesPage() {
             onChange={(event) => { setSearch(event.target.value); setPage(1); }}
             placeholder="Tìm kiếm mã hoặc tên gói..."
             aria-label="Tìm kiếm gói học"
-            className="w-full border pr-3 outline-none focus:border-[#4f7cf7]"
           />
         </label>
         <select
           value={statusFilter}
           onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}
           aria-label="Lọc theo trạng thái"
-          className="border outline-none focus:border-[#4f7cf7]"
         >
           <option value="">Tất cả trạng thái</option>
           <option value="ACTIVE">Đang mở bán</option>
@@ -196,12 +202,12 @@ export default function AdminPackagesPage() {
         </select>
       </div>
 
-      <section className="admin-list-table-wrap">
+      {(loading || packages) && <section className="admin-list-table-wrap">
         {loading ? (
           <div role="status" className="admin-list-empty">Đang tải gói học...</div>
         ) : rows.length === 0 ? (
           <div className="admin-list-empty">
-            <strong className="mb-1 block text-[#1b1d22]">Không tìm thấy gói học</strong>
+            <strong className="mb-1 block text-(--am-ink)">Không tìm thấy gói học</strong>
             Thử đổi bộ lọc hoặc thêm gói mới.
           </div>
         ) : (
@@ -279,21 +285,11 @@ export default function AdminPackagesPage() {
           </div>
         )}
         <AdminPagination page={currentPage} pageSize={pageSize} totalCount={filtered.length} disabled={loading} onChange={(nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize); }} />
-      </section>
+      </section>}
 
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="package-form-title" className="max-h-[90vh] w-full admin-dialog max-w-3xl overflow-y-auto bg-white shadow-2xl">
-            <div className="mb-5 flex items-center justify-between gap-3">
-              <h2 id="package-form-title" className="font-black text-[#1b1d22]">
-                {editing.id === null ? "Thêm gói học" : `Sửa gói ${editing.code}`}
-              </h2>
-              <button type="button" aria-label="Đóng" disabled={saving} onClick={closeForm} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50">
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={save}>
+        <AdminModal title={editing.id === null ? "Thêm gói học" : `Sửa gói ${editing.code}`} className="max-w-3xl" busy={saving} dirty={formDirty} onClose={closeForm}>
+            <form onSubmit={save} onInput={() => setFormDirty(true)}>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className={labelClass}>
                   Mã gói *
@@ -327,7 +323,7 @@ export default function AdminPackagesPage() {
                 <legend className={labelClass}>Kỹ năng được mở *</legend>
                 <div className="mt-2 flex flex-wrap gap-3">
                   {SKILLS.map(([value, label]) => (
-                    <label key={value} className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#e4e7ed] px-3 py-2 text-[15px]">
+                    <label key={value} className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-(--am-line) px-3 py-2 text-[15px]">
                       <input type="checkbox" checked={form.includedSkills.includes(value)} disabled={saving} onChange={() => toggleSkill(value)} />
                       {label}
                     </label>
@@ -348,12 +344,12 @@ export default function AdminPackagesPage() {
                 Quyền lợi (mỗi dòng một mục)
                 <textarea rows={4} value={form.features} disabled={saving} onChange={(event) => setField("features", event.target.value)} className={`${fieldClass} py-2`} />
               </label>
-              <label className="mt-4 inline-flex cursor-pointer items-center gap-2 text-[15px] font-bold text-[#1b1d22]">
+              <label className="mt-4 inline-flex cursor-pointer items-center gap-2 text-[15px] font-bold text-(--am-ink)">
                 <input type="checkbox" checked={form.isActive} disabled={saving} onChange={(event) => setField("isActive", event.target.checked)} />
                 Đang mở bán
               </label>
 
-              {formError && <p role="alert" className="mt-3 text-[15px] font-bold text-red-600">{formError}</p>}
+              {formError && <p role="alert" className="admin-field-error mt-3">{formError}</p>}
 
               <div className="mt-5 flex justify-end gap-2">
                 <button type="button" disabled={saving} onClick={closeForm} className="admin-button">Hủy</button>
@@ -362,19 +358,11 @@ export default function AdminPackagesPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </AdminModal>
       )}
 
       {detail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="package-detail-title" className="max-h-[90vh] w-full admin-dialog max-w-2xl overflow-y-auto bg-white shadow-2xl">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 id="package-detail-title" className="font-black text-[#1b1d22]">{detail.name}</h2>
-              <button type="button" autoFocus aria-label="Đóng" onClick={() => setDetail(null)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
-                <X size={18} />
-              </button>
-            </div>
+        <AdminModal title={detail.name} className="max-w-2xl" onClose={() => setDetail(null)}>
             <dl className="m-0">
               {[
                 ["Mã gói", detail.code],
@@ -386,43 +374,33 @@ export default function AdminPackagesPage() {
                 ["Trạng thái", detail.isActive ? "Đang mở bán" : "Đã ẩn"],
                 ["Số lượt đã bán", detail.soldCount],
               ].map(([label, value]) => (
-                <div key={label} className="flex items-center justify-between gap-4 border-b border-[#e4e7ed] py-2.5">
-                  <dt className="font-bold text-[#6b7080]">{label}</dt>
-                  <dd className="m-0 break-all text-right font-semibold text-[#1b1d22]">{value}</dd>
+                <div key={label} className="flex items-center justify-between gap-4 border-b border-(--am-line) py-2.5">
+                  <dt className="font-bold text-(--am-muted)">{label}</dt>
+                  <dd className="m-0 break-all text-right font-semibold text-(--am-ink)">{value}</dd>
                 </div>
               ))}
             </dl>
-            <h3 className="mb-1 mt-4 text-[15px] font-bold text-[#6b7080]">Mô tả</h3>
-            <p className="m-0 text-[15px] leading-6 text-[#1b1d22]">{detail.description}</p>
-            <h3 className="mb-1 mt-4 text-[15px] font-bold text-[#6b7080]">Quyền lợi</h3>
+            <h3 className="mb-1 mt-4 text-[15px] font-bold text-(--am-muted)">Mô tả</h3>
+            <p className="m-0 text-[15px] leading-6 text-(--am-ink)">{detail.description}</p>
+            <h3 className="mb-1 mt-4 text-[15px] font-bold text-(--am-muted)">Quyền lợi</h3>
             {detail.features.length ? (
-              <ul className="m-0 list-disc pl-5 text-[15px] leading-6 text-[#1b1d22]">
+              <ul className="m-0 list-disc pl-5 text-[15px] leading-6 text-(--am-ink)">
                 {detail.features.map((feature) => <li key={feature}>{feature}</li>)}
               </ul>
             ) : <p className="m-0 text-[15px] text-slate-500">Chưa có.</p>}
-          </div>
-        </div>
+        </AdminModal>
       )}
 
       {deletingPackage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div role="alertdialog" aria-modal="true" aria-labelledby="delete-package-title" className="w-full admin-dialog max-w-lg bg-white shadow-2xl">
-            <h2 id="delete-package-title" className="font-black text-[#1b1d22]">Xóa gói học?</h2>
-            <p className="mt-3 text-[15px] leading-6 text-slate-600">
-              Bạn có chắc muốn xóa <strong>{deletingPackage.name}</strong> ({deletingPackage.code})?
-            </p>
-            <p className="mt-2 rounded-lg bg-amber-50 p-3 text-[15px] leading-5 text-amber-800">
-              Gói đã có đơn hàng hoặc người đang dùng thì không xóa được, chỉ có thể ẩn.
-            </p>
-            {deleteError && <p role="alert" className="mt-3 text-[15px] font-bold text-red-600">{deleteError}</p>}
-            <div className="mt-6 flex justify-end gap-2">
-              <button type="button" disabled={deleting} onClick={() => setDeletingPackage(null)} className="admin-button">Hủy</button>
-              <button type="button" disabled={deleting} onClick={confirmDelete} className="admin-button is-delete">
-                <Trash2 size={15} /> {deleting ? "Đang xóa..." : "Xác nhận xóa"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <AdminConfirmDialog
+          title="Xóa gói học?"
+          message={<>Bạn có chắc muốn xóa <strong>{deletingPackage.name}</strong> ({deletingPackage.code})?</>}
+          note="Gói đã có đơn hàng hoặc người đang dùng thì không xóa được, chỉ có thể ẩn."
+          pending={deleting}
+          error={deleteError}
+          onCancel={() => setDeletingPackage(null)}
+          onConfirm={confirmDelete}
+        />
       )}
     </div>
   );

@@ -149,7 +149,7 @@ function TranslationPractice({ parentId, exerciseId, data }) {
         setSubmissionResult(null);
         try {
             const result = await submitTranslationAnswer(exerciseId, current.id, answer);
-            setSubmissionResult(result);
+            setSubmissionResult({ ...result, contentId: current.id });
             if (!result?.error) {
                 setHistoryContentIds((previous) => new Set(previous).add(current.id));
                 if (result.passed) {
@@ -300,9 +300,9 @@ function TranslationPractice({ parentId, exerciseId, data }) {
                             <button type="button" onClick={revealNextWord} disabled={allRevealed} className="inline-flex flex-wrap items-center gap-1.5 text-sm font-bold text-[#a75a1e] hover:underline disabled:opacity-50"><Eye size={15} /> Mở từ gợi ý tiếp theo <span className="rounded bg-[#f7f3ec] px-1.5 py-0.5 text-[10px]">Ctrl + Space</span></button>
                         </section>
                         <aside className="flex min-w-0 flex-col rounded-[22px] border-4 bg-white p-5 shadow-[0_16px_36px_rgba(0,0,0,0.12)] sm:p-8 lg:col-start-2 lg:row-start-1 self-stretch mb-5">
-                            <textarea id="translation-answer" value={answer} onChange={(event) => { setAnswer(event.target.value); setSubmissionResult(null); }} onKeyDown={handleAnswerKeyDown} placeholder="Gõ bản dịch của bạn tại đây..." rows={7} className="min-h-40 w-full flex-1 resize-y rounded-2xl border-[1.5px] border-[#cfd6bd] bg-[#fbfcf8] px-5 py-4 text-[17px] leading-relaxed text-[#1f2a1c] outline-none transition-colors focus:border-[#a9b18c]" />
+                            <textarea id="translation-answer" value={answer} onChange={(event) => { setAnswer(event.target.value); setSubmissionResult(null); }} onKeyDown={handleAnswerKeyDown} placeholder="Gõ bản dịch của bạn tại đây..." rows={7} maxLength={3000} className="min-h-40 w-full flex-1 resize-y rounded-2xl border-[1.5px] border-[#cfd6bd] bg-[#fbfcf8] px-5 py-4 text-[17px] leading-relaxed text-[#1f2a1c] outline-none transition-colors focus:border-[#a9b18c]" />
                             {submissionResult?.error && <Toast message={submissionResult.message} type="error" onClose={() => setSubmissionResult(null)} />}
-                            {submissionResult && !submissionResult.error && (
+                            {submissionResult && !submissionResult.error && submissionResult.contentId === current.id && (
                                 <Toast
                                     type={submissionResult.passed ? "success" : "warning"}
                                     title={Number.isFinite(submissionResult.score) ? `Đã chấm bài · ${submissionResult.score}/100` : "Đã chấm bài"}

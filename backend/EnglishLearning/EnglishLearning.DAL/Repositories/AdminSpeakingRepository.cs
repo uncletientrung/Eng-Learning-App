@@ -358,7 +358,8 @@ public sealed class AdminSpeakingRepository : IAdminSpeakingRepository
                 attempt.Status == "GRADING_FAILED")
             .ExecuteUpdateAsync(
                 setters => setters
-                    .SetProperty(attempt => attempt.Status, "SUBMITTED"),
+                    .SetProperty(attempt => attempt.Status, "SUBMITTED")
+                    .SetProperty(attempt => attempt.StartedAt, attempt => attempt.StartedAt),
                 cancellationToken) > 0;
     }
 }

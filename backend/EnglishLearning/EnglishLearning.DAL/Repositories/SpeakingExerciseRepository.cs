@@ -46,4 +46,8 @@ public class SpeakingExerciseRepository : ISpeakingExerciseRepository
             .Include(e => e.Questions)
             .FirstOrDefaultAsync(e => e.Id == id);
     }
+
+    public Task<bool> CanLearnerViewAsync(int id, int userId) =>
+        _context.SpeakingExercises.AnyAsync(e => e.Id == id &&
+            (e.IsActive || _context.UserSpeakingAttempts.Any(a => a.ExerciseId == e.Id && a.UserId == userId)));
 }

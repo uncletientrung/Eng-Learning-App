@@ -337,7 +337,7 @@ export default function SpeakingPart2() {
           isPreparationStarted={isPreparationStarted}
           setIsPreparationStarted={setIsPreparationStarted}
           recordingSeconds={recorder.recordingSeconds}
-          maxRecordingSeconds={maxRecordingSeconds}
+          partSeconds={maxRecordingSeconds}
           recordingLimitReached={recorder.recordingLimitReached}
           isSaving={isSavingAnswer}
           isBusy={recorder.isStartingRecording || recorder.isRestartingRecording}

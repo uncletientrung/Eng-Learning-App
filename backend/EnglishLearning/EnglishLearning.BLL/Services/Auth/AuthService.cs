@@ -10,6 +10,7 @@ using EnglishLearning.DAL.Entities;
 using EnglishLearning.DAL.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 
 namespace EnglishLearning.BLL.Services.Auth;
@@ -20,16 +21,18 @@ public class AuthService : IAuthService
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly IConfiguration _configuration;
     private readonly IEmailSender _emailSender;
+    private readonly ILogger<AuthService> _logger;
     private static readonly ConcurrentDictionary<string, string> _otpMap = new();
 
     private static readonly ConcurrentDictionary<string, DateTime> _expiryMap = new();
     public AuthService(IUserRepository userRepository, IPasswordHasher<User> passwordHasher,
-        IConfiguration configuration,IEmailSender emailSender)
+        IConfiguration configuration, IEmailSender emailSender, ILogger<AuthService> logger)
     {
         _userRepository = userRepository;
         _passwordHasher = passwordHasher;
         _configuration = configuration;
         _emailSender = emailSender;
+        _logger = logger;
     }
 
     public async Task<LoginResponseDTO> LoginAsync(LoginRequestDTO request, CancellationToken cancellationToken)
@@ -49,16 +52,22 @@ public class AuthService : IAuthService
 
     public async Task<UserResponseDTO> RegisterAsync(RegisterRequestDTO request)
     {
-        if (await _userRepository.GetByEmailAsync(request.email) != null)
+        var email = request.email.Trim();
+        var name = request.fullname.Trim();
+        if (await _userRepository.GetByEmailAsync(email) != null)
         {
             throw new InvalidOperationException("Email đã tồn tại");
         }
 
         User user = new User
         {
-            Email = request.email,
-            Name = request.fullname,
-            Role = "User",
+            Email = email,
+            // Username để trống thì admin không lưu được hồ sơ người dùng.
+            Username = await _userRepository.GetByUsernameAsync(email) == null
+                ? email
+                : Guid.NewGuid().ToString("N"),
+            Name = name,
+            Role = "USER",
             Status = 1,
             CurrentStreak = 0,
         };
@@ -67,8 +76,8 @@ public class AuthService : IAuthService
         return new UserResponseDTO
         {
             UserId = result.Id,
-            email = request.email,
-            fullname = request.fullname,
+            email = user.Email,
+            fullname = user.Name,
             role = user.Role,
             status = user.Status,
             current_streak = user.CurrentStreak,
@@ -145,7 +154,7 @@ public class AuthService : IAuthService
                 googleId = request.GoogleId,
                 Username = Guid.NewGuid().ToString("N"),
                 Phone = "",
-                Role = "User",
+                Role = "USER",
                 Status = 1
             };
 
@@ -173,8 +182,10 @@ public class AuthService : IAuthService
         {
             throw new InvalidOperationException("Mật khẩu không chính xác");
         }
-        Console.WriteLine("email: " + request.email);
-        Console.WriteLine("password:" + request.password);
+        if (user.Status == 0)
+        {
+            throw new InvalidOperationException("Tài khoản đã bị khóa");
+        }
         user.googleId = GoogleId;
         await _userRepository.UpdateAsync(user);
         return GenerateLoginResponse(user);
@@ -238,16 +249,31 @@ public class AuthService : IAuthService
                 _otpMap.TryRemove(entry.Key, out _);
             }
         }
+        // Không báo email có tồn tại hay không, để người lạ không dò được ai đã đăng ký.
         if (user == null)
         {
-            throw new InvalidOperationException("Email không tồn tai");
+            return;
         }
         var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-        await _emailSender.SendEmailAsync(email, token);
 
         _otpMap[email] = token;
 
         _expiryMap[email] = DateTime.UtcNow.AddMinutes(5);
+
+        // Gửi ở nền: nếu chờ gửi xong thì thời gian phản hồi hoặc lỗi mail cũng làm lộ email có tồn tại.
+        _ = Task.Run(() => SendResetEmailAsync(user.Id, email, token));
+    }
+
+    private async Task SendResetEmailAsync(int userId, string email, string token)
+    {
+        try
+        {
+            await _emailSender.SendEmailAsync(email, token);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "Không gửi được email đặt lại mật khẩu cho người dùng {UserId}.", userId);
+        }
     }
 
     public async Task ResetPassword(

@@ -38,6 +38,7 @@ export default function AdminConfirmDialog({
         event.preventDefault();
         if (!pending) onCancel();
       }}
+      onClose={(event) => { if (!event.currentTarget.open) onCancel(); }}
     >
       <h2 id={`${id}-title`} className="text-base font-black text-[#1b1d22]">{title}</h2>
       <div id={`${id}-message`}>

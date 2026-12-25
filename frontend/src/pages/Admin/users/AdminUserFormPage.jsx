@@ -1,18 +1,23 @@
-import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
-import { ArrowLeft, RefreshCw, Save } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { getAdminUser, updateAdminUserProfile } from "../../../services/adminApi";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
-
-const inputClass = "admin-field";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
+import { useUnsavedForm } from "../../../components/admin/useUnsavedWarning";
+import { listUrl } from "../../../components/admin/useUrlState";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import { fieldLabelClass, pageHeaderClass } from "../../../components/admin/adminUtils";
 
 export default function AdminUserFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const backUrl = listUrl(`/admin/users/${id}`);
   const [user, setUser] = useState(null);
   const [form, setForm] = useState({ name: "", username: "", email: "", phone: "" });
   const [loading, setLoading] = useState(true);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const markDirty = useUnsavedForm();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -24,7 +29,8 @@ export default function AdminUserFormPage() {
         setUser(data);
         setForm({
           name: data.name || "",
-          username: data.username || "",
+          // Tài khoản tự đăng ký từ trước chưa có username: gợi ý bằng email.
+          username: data.username || data.email || "",
           email: data.email || "",
           phone: data.phone || "",
         });
@@ -36,7 +42,7 @@ export default function AdminUserFormPage() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [id]);
+  }, [id, refreshVersion]);
 
   function updateField(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -65,41 +71,35 @@ export default function AdminUserFormPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <AdminBreadcrumb items={[{ label: "Users", to: "/admin/users" }, { label: user?.name, to: `/admin/users/${id}` }, { label: "Chỉnh sửa" }]} />
+      <div className={pageHeaderClass}>
         <div><AdminPageTitle title="Chỉnh sửa người dùng" /></div>
-        <Link className="admin-button" to="/admin/users"><ArrowLeft size={15} /> Quay lại</Link>
+        <Link className="admin-button" to={backUrl}><ArrowLeft size={15} /> Chi tiết người dùng</Link>
       </div>
 
-      {error && <div className="
-        mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
-        py-[13px] text-[15px] text-[#a63240]
-      " role="alert"><Toast message={error} type="error" /><p className="mb-2 mt-0">{error}</p><button type="button" className="admin-button" onClick={() => window.location.reload()}><RefreshCw size={14} /> Tải lại</button></div>}
+      <AdminErrorBox message={error} onRetry={user ? undefined : () => { setLoading(true); setError(""); setRefreshVersion((version) => version + 1); }} />
 
       {!user && !error ? (
         <div className="admin-detail-card admin-list-empty">Không tìm thấy người dùng.</div>
       ) : user && (
-        <form className="admin-detail-card" onSubmit={submit}>
+        <form className="admin-detail-card" onSubmit={submit} onInput={markDirty}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-1.5 text-[15px] font-extrabold text-[#424b5a]">Họ và tên
-              <input className={inputClass} name="name" value={form.name} onChange={updateField} maxLength={255} required />
+            <label className={fieldLabelClass}>Họ và tên *
+              <input className="admin-field" name="name" value={form.name} onChange={updateField} maxLength={255} required />
             </label>
-            <label className="grid gap-1.5 text-[15px] font-extrabold text-[#424b5a]">Username
-              <input className={inputClass} name="username" value={form.username} onChange={updateField} maxLength={255} required />
+            <label className={fieldLabelClass}>Username *
+              <input className="admin-field" name="username" value={form.username} onChange={updateField} maxLength={255} required />
             </label>
-            <label className="grid gap-1.5 text-[15px] font-extrabold text-[#424b5a]">Email đăng nhập
-              <input className={inputClass} name="email" type="email" value={form.email} onChange={updateField} maxLength={255} required />
+            <label className={fieldLabelClass}>Email đăng nhập *
+              <input className="admin-field" name="email" type="email" value={form.email} onChange={updateField} maxLength={255} required />
             </label>
-            <label className="grid gap-1.5 text-[15px] font-extrabold text-[#424b5a]">Số điện thoại
-              <input className={inputClass} name="phone" type="tel" value={form.phone} onChange={updateField} maxLength={255} required />
+            <label className={fieldLabelClass}>Số điện thoại
+              <input className="admin-field" name="phone" type="tel" value={form.phone} onChange={updateField} maxLength={255} />
             </label>
           </div>
-          <div className="
-            mt-5 rounded-xl border border-[#e4e7ed] bg-[#f7f8fb] px-4 py-3 text-[15px]
-            text-[#6b7080]
-          ">
-            Vai trò: <strong className="text-[#1b1d22]">{user.role}</strong>. Trang này không thay đổi quyền, trạng thái hoặc mật khẩu.
-          </div>
-          <div className="mt-5 flex justify-end">
+          <p className="mb-0 mt-5 text-[15px] text-(--am-muted)">Trang này không thay đổi vai trò, trạng thái hoặc mật khẩu.</p>
+          <div className="mt-6 flex flex-wrap justify-end gap-2">
+            <Link className="admin-button" to={backUrl}>Hủy</Link>
             <button type="submit" className="admin-button is-primary" disabled={saving}>
               <Save size={15} /> {saving ? "Đang lưu..." : "Lưu thay đổi"}
             </button>

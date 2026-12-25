@@ -1,14 +1,17 @@
 import Toast from "../../../components/ui/Toast";
 import useAdminConfirm from "../../../components/admin/useAdminConfirm";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
 import AdminVisibilityIcon from "../../../components/admin/AdminVisibilityIcon";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { deleteAdminTopic, getAdminTopic, updateAdminTopicStatus } from "../../../services/adminApi";
 import { getAdminImageSrc } from "../../../components/admin/adminUtils";
 import TopicStatusBadge from "./TopicStatusBadge";
 import { getUsageParts, getUsageTotal, moduleLabel, topicButtonClass } from "./adminTopicUtils";
+import { listUrl } from "../../../components/admin/useUrlState";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
 
 export default function AdminTopicDetailPage() {
   const ask = useAdminConfirm();
@@ -70,7 +73,7 @@ export default function AdminTopicDetailPage() {
     setNotice("");
     try {
       await deleteAdminTopic(topic.id);
-      navigate("/admin/topics", { replace: true, state: { notice: "Đã xóa topic." } });
+      navigate(listUrl("/admin/topics"), { replace: true, state: { notice: "Đã xóa topic." } });
     } catch (requestError) {
       setError(requestError.message);
       setBusy(false);
@@ -91,21 +94,8 @@ export default function AdminTopicDetailPage() {
 
   return (
     <div>
-      {error && (
-        <div
-          className="
-            mb-3.25 rounded-xl border border-[#f1c1c5] bg-[#fff4f5]
-            px-3.75 py-3.25 text-[15px] text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
-          "
-          role="alert"
-        ><Toast message={error} type="error" />
-          <p>{error}</p>
-          <button type="button" className={topicButtonClass.outline} onClick={reload}>
-            <RefreshCw size={14} />
-            Thử lại
-          </button>
-        </div>
-      )}
+      <AdminBreadcrumb items={[{ label: "Topics", to: "/admin/topics" }, { label: topic?.name }]} />
+      <AdminErrorBox message={error} onRetry={reload} />
       <Toast message={notice} onClose={() => setNotice("")} />
 
       {!topic ? (
@@ -119,10 +109,9 @@ export default function AdminTopicDetailPage() {
           <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
             <div>
               <AdminPageTitle title={topic.name} highlight={false} />
-              <p className="m-0">Topic #{topic.id} · {moduleLabel(topic.moduleType)}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link className={topicButtonClass.outline} to="/admin/topics">
+              <Link className={topicButtonClass.outline} to={listUrl("/admin/topics")}>
                 <ArrowLeft size={15} />
                 Danh sách
               </Link>

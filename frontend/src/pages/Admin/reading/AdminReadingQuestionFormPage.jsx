@@ -1,14 +1,17 @@
-import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Plus, Save, Trash2 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   createReadingQuestion,
-  getReadingQuestions,
+  getReadingTest,
 } from "../../../services/readingAdminApi";
 import ReadingBreadcrumb from "./ReadingBreadcrumb.jsx";
 import { useEnsureReadingTest } from "./readingStore.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
+import { useUnsavedForm } from "../../../components/admin/useUnsavedWarning";
+import { listUrl } from "../../../components/admin/useUrlState";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import { pageHeaderClass } from "../../../components/admin/adminUtils";
 
 const QUESTION_TYPES = [
   { value: "True-False", label: "True / False / Not Given" },
@@ -49,23 +52,25 @@ export default function AdminReadingQuestionFormPage() {
   });
   const [options, setOptions] = useState(makeOptions("True-False"));
   const [blanks, setBlanks] = useState({blankNumber:1, correctAnswer:""});
+  const markDirty = useUnsavedForm();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   const isFillBlank = question.questionType === "Fill-in-Blank";
   const isMultipleChoice = question.questionType === "Multiple-Choice";
-  const backUrl = `/admin/reading/${testId}/exercises/${exerciseId}`;
+  const backUrl = listUrl(`/admin/reading/${testId}/exercises/${exerciseId}`);
 
   useEffect(() => {
     let active = true;
     const loadNextNumber = async () => {
       try {
-        const result = await getReadingQuestions(exerciseId);
-        const list = Array.isArray(result) ? result : result?.items ?? [];
-        const nextNumber = list.reduce(
-          (max, item) => Math.max(max, Number(item.questionNumber) || 0),
+        // Số câu chạy liên tục qua các Passage nên phải xem cả đề. Câu chọn nhiều đáp án chiếm nhiều số.
+        const test = await getReadingTest(testId);
+        const list = (test?.readingExercises ?? []).flatMap((item) => item.readingQuestions ?? []);
+        const nextNumber = Math.min(40, list.reduce(
+          (max, item) => Math.max(max, (Number(item.questionNumber) || 0) + (item.requiredAnswers ?? 1) - 1),
           0
-        ) + 1;
+        ) + 1);
         if (active) {
           setQuestion((previous) => ({ ...previous, questionNumber: nextNumber }));
         }
@@ -76,7 +81,7 @@ export default function AdminReadingQuestionFormPage() {
     };
     loadNextNumber();
     return () => { active = false; };
-  }, [exerciseId]);
+  }, [testId]);
 
   const changeQuestion = (event) => {
     const { name, value } = event.target;
@@ -106,7 +111,8 @@ export default function AdminReadingQuestionFormPage() {
   };
 
   const addOption = () => {
-    if ( options.length >= 8) return;
+    if (options.length >= 8) return;
+    markDirty();
     setOptions((previous) => [
       ...previous,
       {
@@ -118,7 +124,8 @@ export default function AdminReadingQuestionFormPage() {
   };
 
   const removeOption = (index) => {
-    if ( options.length <= 2) return;
+    if (options.length <= 2) return;
+    markDirty();
     setOptions((previous) => previous
       .filter((_, i) => i !== index)
       .map((item, i) => ({ ...item, optionKey: String.fromCharCode(65 + i) }))
@@ -200,7 +207,7 @@ export default function AdminReadingQuestionFormPage() {
   return (
     <div>
       <ReadingBreadcrumb testId={testId} exerciseId={exerciseId} current="Thêm câu hỏi" />
-      <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
+      <div className={pageHeaderClass}>
         <div>
           <AdminPageTitle title="Thêm câu hỏi" />
         </div>
@@ -209,7 +216,7 @@ export default function AdminReadingQuestionFormPage() {
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} onInput={markDirty}>
         <section className="admin-detail-card mb-5">
           <h3 className="mb-5 text-base font-black text-[#1b1d22]">Thông tin câu hỏi</h3>
           <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -235,7 +242,7 @@ export default function AdminReadingQuestionFormPage() {
               placeholder="Nhập nội dung câu hỏi..."
               className={`${fieldClass} p-3 leading-6`} />
           </label>
-          <p className="text-gray-400">Thêm ## đằng trước để hệ thống nhận diện đây là tiêu đề cần được in đậm </p>
+          <p className="mt-2 text-[14px] text-(--am-muted)">Thêm ## ở đầu dòng để in đậm dòng đó thành tiêu đề.</p>
           <label className={`${labelClass} mt-5`}>
             Giải thích
             <textarea name="explanation" rows={3}
@@ -252,7 +259,7 @@ export default function AdminReadingQuestionFormPage() {
                 {isFillBlank ? "Đáp án ô trống" : "Các lựa chọn"}
               </h3>
               <p className="mt-1 text-[14px] text-[#6b7080]">
-                {isFillBlank ? "Nhập đáp án đúng cho từng ô trống." : "Nhập các lựa chọn và đánh dấu đáp án đúng."}
+                {isFillBlank ? "Nhập đáp án đúng cho ô trống." : "Nhập các lựa chọn và đánh dấu đáp án đúng."}
               </p>
             </div>
             { isMultipleChoice ? (
@@ -285,7 +292,7 @@ export default function AdminReadingQuestionFormPage() {
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f1f3f7] text-[15px] font-black">
                     {option.optionKey}
                   </span>
-                  <input type="text" required value={option.optionText}
+                  <input type="text" required value={option.optionText} aria-label={`Nội dung đáp án ${option.optionKey}`}
                     disabled={!isMultipleChoice}
                     onChange={(e) => updateOption(index, e.target.value)}
                     placeholder={`Nội dung đáp án ${option.optionKey}`}
@@ -299,7 +306,7 @@ export default function AdminReadingQuestionFormPage() {
                   {isMultipleChoice && (
                     <button type="button" disabled={options.length <= 2}
                       onClick={() => removeOption(index)}
-                      className="rounded-lg p-2 text-red-500 disabled:opacity-40" aria-label={`Xóa lựa chọn ${option.optionKey}`}>
+                      className="admin-button is-small is-icon is-danger" aria-label={`Xóa lựa chọn ${option.optionKey}`}>
                       <Trash2 size={15} />
                     </button>
                   )}
@@ -308,11 +315,7 @@ export default function AdminReadingQuestionFormPage() {
             </div>
           )}
         </section>
-        {error && (
-          <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[15px] text-red-700"><Toast message={error} type="error" />
-            {error}
-          </div>
-        )}
+        <AdminErrorBox message={error} />
         <div className="flex justify-end gap-3 border-t border-[#e4e7ed] pt-5">
           <Link to={backUrl} className="admin-button">
             Hủy

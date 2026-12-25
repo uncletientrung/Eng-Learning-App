@@ -30,6 +30,10 @@ public class ReadingQuestionOptionService:IReadingQuestionOptionService
     public async Task<ReadingQuestionOptionDTO> GetById(int optionid)
     {
         var result = await _readingQuestionOptionRepository.GetById(optionid);
+        if (result == null)
+        {
+            return null;
+        }
         return new ReadingQuestionOptionDTO
         {
             Id = result.Id,
@@ -70,6 +74,10 @@ public class ReadingQuestionOptionService:IReadingQuestionOptionService
             IsCorrect = readingQuestionOptionDTO.IsCorrect
         };
         var result = await _readingQuestionOptionRepository.UpdateAsync(optionid, test);
+        if (result == null)
+        {
+            return null;
+        }
         
         return new ReadingQuestionOptionDTO
         {
@@ -85,6 +93,10 @@ public class ReadingQuestionOptionService:IReadingQuestionOptionService
     public async Task<ReadingQuestionOptionDTO> DeleteAsync(int optionid)
     {
         var result = await _readingQuestionOptionRepository.DeleteAsync(optionid);
+        if (result == null)
+        {
+            return null;
+        }
         return new ReadingQuestionOptionDTO
         {
             Id = result.Id,

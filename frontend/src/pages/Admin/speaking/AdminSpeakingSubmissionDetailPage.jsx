@@ -24,6 +24,11 @@ import {
   updateAdminSpeakingSubmission,
 } from "../../../services/adminApi";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
+import { useUnsavedForm } from "../../../components/admin/useUnsavedWarning";
+import { listUrl } from "../../../components/admin/useUrlState";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import { fieldLabelClass, formatDate, infoListClass, longTextClass, pageHeaderClass } from "../../../components/admin/adminUtils";
 
 const statusNames = {
   IN_PROGRESS: "Đang làm",
@@ -45,8 +50,7 @@ const criterionFields = [
   { key: "weaknesses", label: "Cần cải thiện" },
   { key: "suggestions", label: "Gợi ý" },
 ];
-const controlClass =
-  "admin-field mt-1";
+const typeNames = { INTRODUCTION_INTERVIEW: "Part 1", TOPIC: "Part 2", TOPIC_DISCUSS: "Part 3" };
 
 function makeDraftCriteria(submission) {
   const savedCriteria = new Map(
@@ -66,15 +70,6 @@ function makeDraftCriteria(submission) {
       suggestions: saved?.suggestions || "",
     };
   });
-}
-
-function formatDate(value) {
-  return value
-    ? new Intl.DateTimeFormat("vi-VN", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(new Date(value))
-    : "—";
 }
 
 function AudioAnswer({ answer }) {
@@ -120,11 +115,7 @@ function AudioAnswer({ answer }) {
           {loading ? "Đang tải audio..." : "Tải bản ghi nghe"}
         </button>
       )}
-      {error && (
-        <p className="mb-0 text-[15px] text-rose-700" role="alert"><Toast message={error} type="error" />
-          {error}
-        </p>
-      )}
+      {error && <p className="admin-field-error mt-2" role="alert">{error}</p>}
     </div>
   );
 }
@@ -141,6 +132,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [editing, setEditing] = useState(false);
+  const markDirty = useUnsavedForm();
   const [draftCriteria, setDraftCriteria] = useState([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -197,6 +189,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
   }
 
   function cancelEditing() {
+    markDirty(false);
     setEditing(false);
     setSearchParams({}, { replace: true });
   }
@@ -215,6 +208,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
       });
       setSubmission(updated);
       setEditing(false);
+      markDirty(false);
       setSearchParams({}, { replace: true });
       setNotice("Đã lưu kết quả chấm Speaking.");
     } catch (requestError) {
@@ -235,7 +229,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
     setError("");
     try {
       await deleteAdminSpeakingSubmission(submission.attemptId);
-      navigate("/admin/speaking/submissions", { replace: true, state: { notice: "Đã xóa bài nộp Speaking." } });
+      navigate(listUrl("/admin/speaking/submissions"), { replace: true, state: { notice: "Đã xóa bài nộp Speaking." } });
     } catch (requestError) {
       setError(requestError.message);
       setDeleting(false);
@@ -250,12 +244,11 @@ export default function AdminSpeakingSubmissionDetailPage() {
       confirmLabel: "Chấm lại",
     })) return;
     setBusy(true);
-    setLoading(true);
     setError("");
     setNotice("");
     try {
       await retryAdminSpeakingGrading(id);
-      setNotice("Đã gửi yêu cầu chấm lại. Trạng thái sẽ cập nhật khi worker xử lý.");
+      setNotice("Đã gửi yêu cầu chấm lại. Hãy tải lại trang sau ít phút để xem kết quả.");
       setRefresh((value) => value + 1);
     } catch (requestError) {
       setError(requestError.message);
@@ -264,49 +257,19 @@ export default function AdminSpeakingSubmissionDetailPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <p className="rounded-xl bg-white p-8 text-center text-base" role="status">
-        Đang tải bài nộp Speaking...
-      </p>
-    );
-  }
-  if (error && !submission) {
-    return (
-      <div
-        className="rounded-xl border border-rose-200 bg-white p-4 text-base text-rose-700"
-        role="alert"
-      ><Toast message={error} type="error" />
-        <p>{error}</p>
-        <button
-          type="button"
-          className="rounded-lg border px-3 py-2"
-          onClick={() => {
-            setLoading(true);
-            setError("");
-            setRefresh((value) => value + 1);
-          }}
-        >
-          <RefreshCw size={14} /> Thử lại
-        </button>
-      </div>
-    );
-  }
+  if (loading) return <div className="admin-detail-card admin-list-empty" role="status">Đang tải bài nộp Speaking...</div>;
+  if (error && !submission) return (
+    <AdminErrorBox message={error} onRetry={() => { setLoading(true); setError(""); setRefresh((value) => value + 1); }}>
+      <Link className="admin-button" to={listUrl("/admin/speaking/submissions")}><ArrowLeft size={15} /> Danh sách bài nộp</Link>
+    </AdminErrorBox>
+  );
   if (!submission) return null;
 
   return (
     <div>
-      <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="admin-page-note">
-            {submission.userEmail} · {submission.topicName} ·{" "}
-            {submission.speakingType}
-          </p>
-          <AdminPageTitle title={submission.userName} />
-          <p className="mb-0 mt-1 text-base text-slate-600">
-            {submission.exerciseTitle} · Lượt #{submission.attemptId}
-          </p>
-        </div>
+      <AdminBreadcrumb items={[{ label: "Bài nộp Speaking", to: "/admin/speaking/submissions" }, { label: `Bài nộp #${submission.attemptId}` }]} />
+      <header className={pageHeaderClass}>
+        <div><AdminPageTitle title={`Chi tiết bài nộp #${submission.attemptId}`} /></div>
         <div className="flex flex-wrap gap-2">
           {submission.status === "GRADED" && !editing && (
             <button
@@ -349,7 +312,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
           </button>
           <Link
             className="admin-button"
-            to="/admin/speaking/submissions"
+            to={listUrl("/admin/speaking/submissions")}
           >
             <ArrowLeft size={15} />
             Danh sách bài nộp
@@ -357,51 +320,31 @@ export default function AdminSpeakingSubmissionDetailPage() {
         </div>
       </header>
       <Toast message={notice} onClose={() => setNotice("")} />
-      {error && (
-        <p
-          className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-base text-rose-800"
-          role="alert"
-        ><Toast message={error} type="error" />
-          {error}
-        </p>
-      )}
-      <section className="admin-detail-card mb-4 grid gap-3 sm:grid-cols-4">
-        <div>
-          <p className="m-0 text-[13px] font-bold uppercase text-slate-500">
-            Trạng thái
-          </p>
-          <p className="mb-0 mt-1 font-black">
-            {statusNames[submission.status] || submission.status}
-          </p>
-        </div>
-        <div>
-          <p className="m-0 text-[13px] font-bold uppercase text-slate-500">
-            Điểm tổng
-          </p>
-          <p className="mb-0 mt-1 text-xl font-black">
-            {submission.overallScore ?? "—"}
-            <span className="text-base text-slate-500"> / 9</span>
-          </p>
-        </div>
-        <div>
-          <p className="m-0 text-[13px] font-bold uppercase text-slate-500">
-            Bắt đầu
-          </p>
-          <p className="mb-0 mt-1 text-base">{formatDate(submission.startedAt)}</p>
-        </div>
-        <div>
-          <p className="m-0 text-[13px] font-bold uppercase text-slate-500">
-            Hoàn thành
-          </p>
-          <p className="mb-0 mt-1 text-base">{formatDate(submission.completedAt)}</p>
-        </div>
-      </section>
+      <AdminErrorBox message={error} />
+      <div className="mb-[14px] grid grid-cols-2 gap-[14px] max-[760px]:grid-cols-1">
+        <section className="admin-detail-card">
+          <h3>Thông tin học viên</h3>
+          <dl className={infoListClass}>
+            <dt>Họ tên</dt><dd>{submission.userName}</dd>
+            <dt>Email</dt><dd>{submission.userEmail}</dd>
+            <dt>Trạng thái</dt><dd>{statusNames[submission.status] || submission.status}</dd>
+          </dl>
+        </section>
+        <section className="admin-detail-card">
+          <h3>Thông tin bài làm</h3>
+          <dl className={infoListClass}>
+            <dt>Đề bài</dt><dd>{[submission.exerciseTitle, typeNames[submission.speakingType]].filter(Boolean).join(" · ")}</dd>
+            <dt>Chủ đề</dt><dd>{submission.topicName || "—"}</dd>
+            <dt>Bắt đầu</dt><dd>{formatDate(submission.startedAt)}</dd>
+            <dt>Hoàn thành</dt><dd>{formatDate(submission.completedAt)}</dd>
+            <dt>Điểm tổng</dt><dd>{submission.overallScore == null ? "Chưa có" : `${submission.overallScore} / 9`}</dd>
+          </dl>
+        </section>
+      </div>
       {submission.overallFeedback && (
         <section className="admin-detail-card mb-4">
           <h3>Nhận xét tổng quan</h3>
-          <p className="mb-0 whitespace-pre-wrap text-base leading-6">
-            {submission.overallFeedback}
-          </p>
+          <div className={longTextClass}>{submission.overallFeedback}</div>
         </section>
       )}
       <h3 className="admin-section-title">Câu trả lời</h3>
@@ -414,15 +357,15 @@ export default function AdminSpeakingSubmissionDetailPage() {
             <h4 className="m-0 text-base font-black">
               Câu {answer.questionNumber}
             </h4>
-            <p className="mt-2 whitespace-pre-wrap text-base leading-6">
+            <p className="mb-3 mt-2 whitespace-pre-wrap text-base leading-6">
               {answer.questionText}
             </p>
-            <div className="rounded-xl bg-[#f7f8fa] p-3">
-              <p className="mb-1 mt-0 text-[13px] font-bold uppercase text-slate-500">
-                Transcript
+            <div className="rounded-xl bg-(--am-subtle) p-3">
+              <p className="mb-1 mt-0 text-[14px] font-bold text-(--am-muted)">
+                Lời nói đã chép lại
               </p>
               <p className="mb-0 whitespace-pre-wrap text-base">
-                {answer.transcript || "Không có transcript."}
+                {answer.transcript || "Không có bản chép lời."}
               </p>
             </div>
             {answer.answerFeedback && (
@@ -436,7 +379,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
       </div>
       <h3 className="admin-section-title">Điểm theo tiêu chí</h3>
       {editing ? (
-        <form onSubmit={saveGrading}>
+        <form onSubmit={saveGrading} onInput={markDirty}>
           <div className="grid gap-3 md:grid-cols-2">
             {draftCriteria.map((criterion) => (
               <article
@@ -447,10 +390,10 @@ export default function AdminSpeakingSubmissionDetailPage() {
                   <h4 className="m-0 text-base font-black">
                     {criterionNames[criterion.criterionCode]}
                   </h4>
-                  <label className="w-24 text-[13px] font-bold text-slate-500">
-                    Điểm / 9
+                  <label className={`${fieldLabelClass} w-28 shrink-0`}>
+                    Điểm / 9 *
                     <input
-                      className={controlClass}
+                      className="admin-field"
                       type="number"
                       min="0"
                       max="9"
@@ -469,12 +412,12 @@ export default function AdminSpeakingSubmissionDetailPage() {
                 </header>
                 {criterionFields.map((field) => (
                   <label
-                    className="mb-3 block text-[13px] font-bold text-slate-500"
+                    className={`${fieldLabelClass} mb-3`}
                     key={field.key}
                   >
                     {field.label}
                     <textarea
-                      className={controlClass}
+                      className="admin-field"
                       rows="3"
                       value={criterion[field.key]}
                       onChange={(event) =>
@@ -501,7 +444,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
               </article>
             ))}
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--am-line) bg-(--am-surface) p-4">
             <p className="m-0 text-base font-bold">
               Điểm tổng sau khi lưu:{" "}
               <span className="text-[#4f7cf7]">
@@ -522,13 +465,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
               </button>
               <button
                 type="submit"
-                disabled={saving || draftCriteria.some(
-                  (criterion) =>
-                    criterion.score === "" ||
-                    Number(criterion.score) < 0 ||
-                    Number(criterion.score) > 9 ||
-                    Number(criterion.score) * 2 % 1 !== 0,
-                )}
+                disabled={saving}
                 className="admin-button is-primary"
               >
                 <Save size={14} />
@@ -587,9 +524,7 @@ export default function AdminSpeakingSubmissionDetailPage() {
           ))}
         </div>
       ) : (
-        <p className="rounded-xl border border-dashed bg-white p-5 text-base text-slate-500">
-          Chưa có kết quả theo tiêu chí.
-        </p>
+        <div className="admin-list-empty admin-detail-card">Chưa có kết quả theo tiêu chí.</div>
       )}
     </div>
   );

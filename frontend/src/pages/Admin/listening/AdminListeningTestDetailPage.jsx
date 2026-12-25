@@ -12,6 +12,9 @@ import ListeningBreadcrumb from "./ListeningBreadcrumb.jsx";
 import { findTest, getListeningState, rememberTests, rememberTopics } from "./listeningStore.js";
 import { countPartQuestions } from "./listeningQuestionCount.js";
 import {getTopics} from "../../../services/topicAPI.js";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import AdminConfirmDialog from "../../../components/admin/AdminConfirmDialog";
+import useUrlState, { listUrl } from "../../../components/admin/useUrlState";
 
 
 export default function AdminListeningTestDetailPage() {
@@ -23,17 +26,17 @@ function AdminListeningTestDetailPageContent() {
   const { testId } = useParams();
   const location = useLocation();
   const [test, setTest] = useState(() => findTest(testId));
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlState("search", "");
   const [topics, setTopics] = useState(() => getListeningState().topics);
-  const [TopicFilter, setTopicFilter] = useState("");
+  const [topicFilter, setTopicFilter] = useUrlState("topic", "");
   const [loading, setLoading] = useState(() => !findTest(testId));
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice || "");
   const [refreshVersion, setRefreshVersion] = useState(0);
 
   // State cho Phân trang
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useUrlState("page", 1);
+  const [pageSize, setPageSize] = useUrlState("pageSize", 10);
   const sorting = useAdminTableSort(() => { setPage(1); });
 
   // State cho Xóa
@@ -68,7 +71,6 @@ function AdminListeningTestDetailPageContent() {
           }});
     return () => controller.abort();
   }, [testId, refreshVersion]);
-  console.log(TopicFilter)
   const exercises = [...(test?.listeningExercises ?? [])].sort((a, b) => Number(a.part) - Number(b.part));
   const filtered = useMemo(() => {
     return exercises.filter((exercise) => {
@@ -77,12 +79,12 @@ function AdminListeningTestDetailPageContent() {
           .includes(search.trim().toLocaleLowerCase("vi"));
 
       const matchLevel =
-          !TopicFilter ||
-          exercise.topicName?.toUpperCase() === TopicFilter.toUpperCase();
+          !topicFilter ||
+          exercise.topicName?.toUpperCase() === topicFilter.toUpperCase();
 
       return matchSearch && matchLevel;
     });
-  }, [exercises, search, TopicFilter]);
+  }, [exercises, search, topicFilter]);
   // --- LOGIC PHÂN TRANG ---
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -120,7 +122,7 @@ function AdminListeningTestDetailPageContent() {
             <AdminPageTitle title={test?.title || `Listening Test #${testId}`} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Link to="/admin/listening" className="admin-button">
+            <Link to={listUrl("/admin/listening")} className="admin-button">
               <ArrowLeft size={15} /> Danh sách
             </Link>
             {test && exercises.length < 4 && <Link
@@ -134,7 +136,7 @@ function AdminListeningTestDetailPageContent() {
         </div>
 
         <Toast message={notice} onClose={() => setNotice("")} />
-        {error && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-[15px] text-red-700"><Toast message={error} type="error" />{error}</div>}
+        <AdminErrorBox message={error} onRetry={() => { setLoading(true); setError(""); setRefreshVersion((version) => version + 1); }} />
 
         <h2 className="admin-section-title">Danh sách Part</h2>
         <div className="admin-list-filters">
@@ -148,7 +150,7 @@ function AdminListeningTestDetailPageContent() {
               />
             </label>
             <select
-                value={TopicFilter}
+                value={topicFilter}
                 onChange={(e) => {
                   setTopicFilter(e.target.value);
                   setPage(1);
@@ -166,9 +168,8 @@ function AdminListeningTestDetailPageContent() {
 
           </div>
 
-        <section className="admin-list-table-wrap">
-          
-          {loading ? <div className="admin-list-empty">Đang tải Part...</div>
+        {(loading || !error || test) && <section className="admin-list-table-wrap">
+          {loading && !test ? <div className="admin-list-empty" role="status">Đang tải Part...</div>
               : !test ? <div className="admin-list-empty">Không tìm thấy Listening Test #{testId}.</div>
                   : !filtered.length ? <div className="admin-list-empty">Chưa có Part. Bấm “Thêm Part” để bắt đầu.</div>
                       : (
@@ -236,49 +237,18 @@ function AdminListeningTestDetailPageContent() {
                             <AdminPagination page={currentPage} pageSize={pageSize} totalCount={filtered.length} disabled={loading} onChange={(nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize); }} />
                           </>
                       )}
-        </section>
+        </section>}
 
-        {/* POPUP XÁC NHẬN XÓA PART */}
         {deletingExercise && (
-            <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
-              <div className="admin-dialog w-full max-w-[400px]">
-                <div className="flex items-center gap-3 text-red-600 mb-4">
-                  <div className="p-2 bg-red-100 rounded-full">
-                    <Trash2 size={20} />
-                  </div>
-                  <h3 className="text-lg font-black text-slate-900">Xóa Part?</h3>
-                </div>
-                <p className="text-base text-slate-500 mb-6 leading-relaxed">
-                  Bạn có chắc muốn xóa <strong>Part {deletingExercise.part}: {deletingExercise.title}</strong> không?
-                  Part cùng các câu hỏi bên trong sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.
-                </p>
-
-                {deleteError && (
-                    <div role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-[15px] text-red-600"><Toast message={deleteError} type="error" />
-                      {deleteError}
-                    </div>
-                )}
-
-                <div className="flex justify-end gap-2">
-                  <button
-                      type="button"
-                      onClick={() => setDeletingExercise(null)}
-                      disabled={isDeleting}
-                      className="admin-button"
-                  >
-                    Hủy
-                  </button>
-                  <button
-                      type="button"
-                      onClick={handleDelete}
-                      disabled={isDeleting}
-                      className="admin-button is-delete"
-                  >
-                    {isDeleting ? "Đang xóa..." : "Xác nhận Xóa"}
-                  </button>
-                </div>
-              </div>
-            </div>
+            <AdminConfirmDialog
+                title="Xóa Part?"
+                message={<>Bạn có chắc muốn xóa <strong>Part {deletingExercise.part}: {deletingExercise.title}</strong>?</>}
+                note="Part cùng các câu hỏi bên trong sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại."
+                pending={isDeleting}
+                error={deleteError}
+                onCancel={() => setDeletingExercise(null)}
+                onConfirm={handleDelete}
+            />
         )}
       </div>
   );

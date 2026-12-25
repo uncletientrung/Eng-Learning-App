@@ -9,7 +9,7 @@ const field = "admin-field mt-2";
 const label = "block text-[14px] font-extrabold text-[#1b1d22]";
 const addClass = "admin-button";
 const makeOptions = () => ["A", "B", "C"].map(optionKey => ({ optionKey, optionText: "", isCorrect: false }));
-const isNoteType = type => ["Note-Completion", "Note-Completion-Part-4"].includes(type);
+const isNoteType = type => type === "Note-Completion";
 const noteAnswers = q => [q?.listeningFillBlankAnswers, q?.listeningNoteCompletionAnswers, q?.noteCompletionAnswers, q?.listeningNoteCompletionAnswerDtos, q?.listeningFillBlankAnswerDtos, q?.fillinBlanksAnswers].find(items => Array.isArray(items) && items.length > 0) ?? [];
 const noteCount = q => Math.max(1, noteAnswers(q).length, new Set([...String(q?.questionText ?? "").matchAll(/\[(\d+)\]/g)].map(m => Number(m[1]))).size);
 const occupiedNumbers = q => Array.from({ length: isNoteType(q.questionType) ? noteCount(q) : 1 }, (_, i) => Number(q.questionNumber) + i);
@@ -48,7 +48,7 @@ function AdminListeningQuestionEditorContent() {
         const list = Array.isArray(result) ? result : result?.items ?? [];
         const existing = edit ? list.find(q => String(q.id) === String(questionId)) : null;
         if (edit && !existing) throw new Error("Không tìm thấy câu hỏi.");
-        const type = existing?.questionType ?? (p === 4 ? "Note-Completion-Part-4" : "Multiple-Choice");
+        const type = existing?.questionType ?? (p === 4 ? "Note-Completion" : "Multiple-Choice");
         const used = list.filter(q => String(q.id) !== String(questionId)).flatMap(occupiedNumbers);
         const start = (p - 1) * 10 + 1;
         const next = Array.from({ length: 10 }, (_, i) => start + i).find(n => !used.includes(n));

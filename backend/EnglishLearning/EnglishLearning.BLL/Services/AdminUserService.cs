@@ -106,7 +106,8 @@ public sealed class AdminUserService : IAdminUserService
         request.Name = NormalizeRequired(request.Name, "Tên");
         request.Username = NormalizeRequired(request.Username, "Username");
         request.Email = NormalizeRequired(request.Email, "Email");
-        request.Phone = NormalizeRequired(request.Phone, "Số điện thoại");
+        // Người dùng tự đăng ký không nhập số điện thoại.
+        request.Phone = request.Phone?.Trim() ?? "";
 
         if (request.Name.Length > 255 ||
             request.Username.Length > 255 ||

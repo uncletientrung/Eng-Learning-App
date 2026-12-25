@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using EnglishLearning.DAL.Entities;
 
 namespace EnglishLearning.BLL.DTOs;
@@ -5,6 +6,7 @@ namespace EnglishLearning.BLL.DTOs;
 public class ReadingTestDTO
 {
     public int Id { get; set; }
+    [Required(ErrorMessage = "Vui lòng nhập tên đề."), StringLength(255, ErrorMessage = "Tên đề tối đa 255 ký tự.")]
     public string Title { get; set; }
     
     public string? ImageUrl { get; set; }

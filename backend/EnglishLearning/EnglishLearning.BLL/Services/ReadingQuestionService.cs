@@ -17,229 +17,111 @@ public class ReadingQuestionService : iReadingQuestionService
     public async Task<List<ReadingQuestionDTO>> GetAllAsync(int id)
     {
         var result = await _readingQuestionRepository.getAllAsync(id);
-        return result.Select(e => new ReadingQuestionDTO
-        {
-            Id = e.Id,
-            QuestionNumber = e.QuestionNumber,
-            QuestionType = e.QuestionType,
-            QuestionText = e.QuestionText,
-            Explanation = e.Explanation,
-            ExerciseId = e.ExerciseId,
-            RequiredAnswers = Math.Max(1, e.ReadingQuestionOptions.Count(o => o.IsCorrect)),
-            ReadingQuestionOptions = e.ReadingQuestionOptions.Select(a => new ReadingQuestionOptionDTO
-            {
-                Id = a.Id,
-                IsCorrect = a.IsCorrect,
-                OptionKey = a.OptionKey,
-                OptionText = a.OptionText,
-                QuestionId = a.QuestionId,
-            }).ToList(),
-            FillinBlanksAnswers = e.FillinBlanksAnswers.Select(a => new ReadingFillinBlankDTO
-            {
-                BlankNumber = a.BlankNumber,
-                CorrectAnswer = a.CorrectAnswer
-            }).ToList()
-        }).ToList();
+        return result.Select(ToDTO).ToList();
     }
 
-    public async Task<ReadingQuestionDTO> GetByIdAsync(int id, int exerciseId)
+    public async Task<ReadingQuestionDTO?> GetByIdAsync(int id, int exerciseId)
     {
         var result = await _readingQuestionRepository.getbyIdAsync(id, exerciseId);
-        return new ReadingQuestionDTO
-        {
-            Id = result.Id,
-            QuestionNumber = result.QuestionNumber,
-            QuestionType = result.QuestionType,
-            QuestionText = result.QuestionText,
-            Explanation = result.Explanation,
-            ExerciseId = result.ExerciseId,
-            RequiredAnswers = Math.Max(1, result.ReadingQuestionOptions.Count(o => o.IsCorrect)),
-            ReadingQuestionOptions = result.ReadingQuestionOptions.Select(a => new ReadingQuestionOptionDTO
-            {
-                Id = a.Id,
-                IsCorrect = a.IsCorrect,
-                OptionKey = a.OptionKey,
-                OptionText = a.OptionText,
-                QuestionId = a.QuestionId,
-            }).ToList(),
-            FillinBlanksAnswers = result.FillinBlanksAnswers.Select(a => new ReadingFillinBlankDTO
-            {
-                BlankNumber = a.BlankNumber,
-                CorrectAnswer = a.CorrectAnswer
-            }).ToList()
-        };
-
+        return result == null ? null : ToDTO(result);
     }
 
     public async Task<ReadingQuestionDTO> AddAsync(int exerciseId, ReadingQuestionDTO readingQuestionDTO)
     {
+        var question = BuildQuestion(readingQuestionDTO, exerciseId);
+        var numbers = await _readingQuestionRepository.GetTestQuestionNumbersAsync(exerciseId)
+            ?? throw new KeyNotFoundException("Không tìm thấy Passage.");
+        ExamGrader.EnsureQuestionNumber(numbers, 0, question.QuestionNumber);
+        ExamGrader.EnsureTestLimit(
+            await _readingQuestionRepository.CountTestQuestionsAsync(exerciseId), ExamGrader.Grade(question, null).MaxPoints);
+        await _readingQuestionRepository.AddAsync(question);
+        return ToDTO(question);
+    }
+
+    public async Task<ReadingQuestionDTO?> UpdateAsync(int questionId, ReadingQuestionDTO readingQuestionDTO)
+    {
+        var question = BuildQuestion(readingQuestionDTO, exerciseId: 0);
+        var exerciseId = await _readingQuestionRepository.GetExerciseIdAsync(questionId);
+        if (exerciseId == null)
+        {
+            return null;
+        }
+
+        var numbers = await _readingQuestionRepository.GetTestQuestionNumbersAsync(exerciseId.Value) ?? [];
+        ExamGrader.EnsureQuestionNumber(numbers, questionId, question.QuestionNumber);
+        // Tham số đầu là id bài đọc, không cần khi đã có id câu hỏi.
+        ExamGrader.EnsureTestLimit(
+            await _readingQuestionRepository.CountTestQuestionsAsync(0, questionId), ExamGrader.Grade(question, null).MaxPoints);
+        var result = await _readingQuestionRepository.UpdateAsync(questionId, question);
+        return result == null ? null : ToDTO(result);
+    }
+
+    public async Task<ReadingQuestionDTO?> DeleteAsync(int questionId)
+    {
+        var question = await _readingQuestionRepository.DeleteAsync(questionId);
+        return question == null ? null : ToDTO(question);
+    }
+
+    private static ReadingQuestion BuildQuestion(ReadingQuestionDTO dto, int exerciseId)
+    {
         var question = new ReadingQuestion
         {
-            Id = readingQuestionDTO.Id,
-            QuestionNumber = readingQuestionDTO.QuestionNumber,
-            QuestionType = readingQuestionDTO.QuestionType,
-            QuestionText = readingQuestionDTO.QuestionText,
-            Explanation = readingQuestionDTO.Explanation,
+            QuestionNumber = dto.QuestionNumber,
+            QuestionType = dto.QuestionType,
+            QuestionText = dto.QuestionText,
+            Explanation = dto.Explanation,
             ExerciseId = exerciseId,
         };
-        if (readingQuestionDTO.QuestionType == "Fill-in-Blank")
+        if (dto.QuestionType == "Fill-in-Blank")
         {
-            if (readingQuestionDTO.FillinBlanksAnswers == null ||
-                readingQuestionDTO.FillinBlanksAnswers.Count == 0)
+            ExamGrader.EnsureBlankAnswers(dto.FillinBlanksAnswers?.Select(a => a.CorrectAnswer));
+            foreach (var answer in dto.FillinBlanksAnswers!)
             {
-                throw new ArgumentException(
-                    "Fill-in-Blank requires at least one answer.");
-            }
-
-            foreach (var answer in readingQuestionDTO.FillinBlanksAnswers)
-            {
-                question.FillinBlanksAnswers.Add(new ReadingFillBlankAnswer
+                question.FillinBlanksAnswers!.Add(new ReadingFillBlankAnswer
                 {
                     BlankNumber = answer.BlankNumber,
                     CorrectAnswer = answer.CorrectAnswer,
                 });
             }
-
         }
         else
         {
-            if (readingQuestionDTO.ReadingQuestionOptions.Count == 0)
-            {
-
-                throw new ArgumentException(
-                    "Question requires at least one answer.");
-
-            }
-
-            foreach (var option in readingQuestionDTO.ReadingQuestionOptions)
+            ExamGrader.EnsureOptions(dto.ReadingQuestionOptions?.Select(o => ((string?)o.OptionText, o.IsCorrect)));
+            foreach (var option in dto.ReadingQuestionOptions!)
             {
                 question.ReadingQuestionOptions.Add(new ReadingQuestionOption
                 {
                     OptionKey = option.OptionKey,
                     OptionText = option.OptionText,
                     IsCorrect = option.IsCorrect,
-                    QuestionId = option.QuestionId
                 });
-
             }
         }
 
-        ExamGrader.EnsureTestLimit(
-            await _readingQuestionRepository.CountTestQuestionsAsync(exerciseId), ExamGrader.Grade(question, null).MaxPoints);
-        await _readingQuestionRepository.AddAsync(question);
-        return new ReadingQuestionDTO
-        {
-            Id = question.Id,
-            ExerciseId = question.ExerciseId,
-            QuestionNumber = question.QuestionNumber,
-            QuestionType = question.QuestionType,
-            QuestionText = question.QuestionText,
-            Explanation = question.Explanation,
-            FillinBlanksAnswers = question.FillinBlanksAnswers.Select(e => new ReadingFillinBlankDTO
-            {
-                BlankNumber = e.BlankNumber,
-                CorrectAnswer = e.CorrectAnswer
-            }).ToList()
-        };
+        return question;
     }
 
-    public async Task<ReadingQuestionDTO> UpdateAsync(int exerciseId, ReadingQuestionDTO readingQuestionDTO)
+    private static ReadingQuestionDTO ToDTO(ReadingQuestion question) => new()
     {
-        var test = new ReadingQuestion
+        Id = question.Id,
+        QuestionNumber = question.QuestionNumber,
+        QuestionType = question.QuestionType,
+        QuestionText = question.QuestionText,
+        Explanation = question.Explanation,
+        ExerciseId = question.ExerciseId,
+        RequiredAnswers = Math.Max(1, question.ReadingQuestionOptions.Count(o => o.IsCorrect)),
+        ReadingQuestionOptions = question.ReadingQuestionOptions.Select(a => new ReadingQuestionOptionDTO
         {
-            Id = readingQuestionDTO.Id,
-            QuestionNumber = readingQuestionDTO.QuestionNumber,
-            QuestionType = readingQuestionDTO.QuestionType,
-            QuestionText = readingQuestionDTO.QuestionText,
-            Explanation = readingQuestionDTO.Explanation,
-            ExerciseId = exerciseId,
-        };
-        if (readingQuestionDTO.QuestionType == "Fill-in-Blank")
+            Id = a.Id,
+            IsCorrect = a.IsCorrect,
+            OptionKey = a.OptionKey,
+            OptionText = a.OptionText,
+            QuestionId = a.QuestionId,
+        }).ToList(),
+        FillinBlanksAnswers = (question.FillinBlanksAnswers ?? []).Select(a => new ReadingFillinBlankDTO
         {
-            if (readingQuestionDTO.FillinBlanksAnswers == null ||
-                readingQuestionDTO.FillinBlanksAnswers.Count == 0)
-            {
-                throw new ArgumentException(
-                    "Fill-in-Blank requires at least one answer.");
-            }
-
-            foreach (var answer in readingQuestionDTO.FillinBlanksAnswers)
-            {
-                test.FillinBlanksAnswers.Add(new ReadingFillBlankAnswer
-                {
-                    BlankNumber = answer.BlankNumber,
-                    CorrectAnswer = answer.CorrectAnswer,
-                });
-            }
-        }
-        else
-        {
-            if (readingQuestionDTO.ReadingQuestionOptions == null ||
-                readingQuestionDTO.ReadingQuestionOptions.Count == 0)
-            {
-                throw new ArgumentException(
-                    "Question requires at least one answer.");
-            }
-
-            foreach (var option in readingQuestionDTO.ReadingQuestionOptions)
-            {
-                test.ReadingQuestionOptions.Add(new ReadingQuestionOption
-                {
-                    OptionKey = option.OptionKey,
-                    OptionText = option.OptionText,
-                    IsCorrect = option.IsCorrect,
-                    QuestionId = option.QuestionId
-                });
-            
-            }
-            
-        }
-
-        // Tham số đầu là id câu hỏi, không phải id bài đọc.
-        ExamGrader.EnsureTestLimit(
-            await _readingQuestionRepository.CountTestQuestionsAsync(0, exerciseId), ExamGrader.Grade(test, null).MaxPoints);
-        var question = await _readingQuestionRepository.UpdateAsync(exerciseId, test);
-        if (question == null)
-        {
-            return null;
-        }
-
-        return new ReadingQuestionDTO
-        {
-            Id = question.Id,
-            ExerciseId = question.ExerciseId,
-            QuestionNumber = question.QuestionNumber,
-            QuestionType = question.QuestionType,
-            QuestionText = question.QuestionText,
-            Explanation = question.Explanation,
-            FillinBlanksAnswers = question.FillinBlanksAnswers.Select(e => new ReadingFillinBlankDTO
-            {
-                BlankNumber = e.BlankNumber,
-                CorrectAnswer = e.CorrectAnswer
-            }).ToList()
-        };
-    }
-
-    public async Task<ReadingQuestionDTO> DeleteAsync(int questionId)
-    {
-        var question = await _readingQuestionRepository.DeleteAsync(questionId);
-        if (question == null)
-        {
-            return null;
-        }
-        return new ReadingQuestionDTO
-        {
-            Id = question.Id,
-            ExerciseId = question.ExerciseId,
-            QuestionNumber = question.QuestionNumber,
-            QuestionType = question.QuestionType,
-            QuestionText = question.QuestionText,
-            Explanation = question.Explanation,
-            FillinBlanksAnswers = question.FillinBlanksAnswers.Select(e => new ReadingFillinBlankDTO
-            {
-                BlankNumber = e.BlankNumber,
-                CorrectAnswer = e.CorrectAnswer
-            }).ToList()
-        };
-    }
+            BlankNumber = a.BlankNumber,
+            CorrectAnswer = a.CorrectAnswer
+        }).ToList()
+    };
 }

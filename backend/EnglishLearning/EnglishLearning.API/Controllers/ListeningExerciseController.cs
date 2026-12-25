@@ -45,9 +45,18 @@ public class ListeningExerciseController : ControllerBase
     public async Task<IActionResult> AddAsync(int testId, [FromBody] ListeningExerciseDTO request)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
+        if (await _tests.GetByIdAsync(testId) == null)
+            return NotFound(new { message = "Không tìm thấy đề Listening." });
         request.ListeningTestId = testId;
-        var result = await _service.AddAsync(request);
-        return CreatedAtAction(nameof(GetById), new { testId, id = result.Id }, result);
+        try
+        {
+            var result = await _service.AddAsync(request);
+            return CreatedAtAction(nameof(GetById), new { testId, id = result.Id }, result);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Conflict(new { message = exception.Message });
+        }
     }
 
     [HttpPut("{id:int}")]
@@ -58,9 +67,16 @@ public class ListeningExerciseController : ControllerBase
         var existing = await _service.GetByIdAsync(id);
         if (existing == null || existing.ListeningTestId != testId) return NotFound();
         request.ListeningTestId = testId;
-        var result = await _service.UpdateAsync(id, request);
-        if (result == null) return NotFound();
-        return Ok(result);
+        try
+        {
+            var result = await _service.UpdateAsync(id, request);
+            if (result == null) return NotFound();
+            return Ok(result);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Conflict(new { message = exception.Message });
+        }
     }
 
     [HttpDelete("{exerciseId:int}")]

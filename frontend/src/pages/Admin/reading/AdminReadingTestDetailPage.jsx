@@ -12,6 +12,9 @@ import AdminRowActions from "../../../components/admin/AdminRowActions";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
 import ReadingBreadcrumb from "./ReadingBreadcrumb.jsx";
 import { findTest, getReadingState, rememberTests, rememberTopics } from "./readingStore.js";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import AdminConfirmDialog from "../../../components/admin/AdminConfirmDialog";
+import useUrlState, { listUrl } from "../../../components/admin/useUrlState";
 
 export default function AdminReadingTestDetailPage() {
   const { testId } = useParams();
@@ -22,8 +25,8 @@ function AdminReadingTestDetailPageContent() {
   const { testId } = useParams();
   const location = useLocation();
   const [test, setTest] = useState(() => findTest(testId));
-  const [search, setSearch] = useState("");
-  const [topicFilter, setTopicFilter] = useState("");
+  const [search, setSearch] = useUrlState("search", "");
+  const [topicFilter, setTopicFilter] = useUrlState("topic", "");
   const [topics, setTopics] = useState(() => getReadingState().topics);
   const [loading, setLoading] = useState(() => !findTest(testId));
   const [error, setError] = useState("");
@@ -31,8 +34,8 @@ function AdminReadingTestDetailPageContent() {
   const [refreshVersion, setRefreshVersion] = useState(0);
 
   // State cho Phân trang
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useUrlState("page", 1);
+  const [pageSize, setPageSize] = useUrlState("pageSize", 10);
   const sorting = useAdminTableSort(() => { setPage(1); });
 
   // State cho Xóa
@@ -108,7 +111,7 @@ function AdminReadingTestDetailPageContent() {
             <AdminPageTitle title={test?.title || `Đề Reading #${testId}`} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Link to="/admin/reading" className="admin-button">
+            <Link to={listUrl("/admin/reading")} className="admin-button">
               <ArrowLeft size={15} /> Danh sách
             </Link>
             {test && exercises.length < 3 && <Link
@@ -122,7 +125,7 @@ function AdminReadingTestDetailPageContent() {
         </div>
 
         <Toast message={notice} onClose={() => setNotice("")} />
-        {error && <Toast message={error} type="error" onClose={() => setError("")} />}
+        <AdminErrorBox message={error} onRetry={() => { setLoading(true); setError(""); setRefreshVersion((version) => version + 1); }} />
 
         <h2 className="admin-section-title">Danh sách Passage</h2>
         <div className="admin-list-filters">
@@ -154,9 +157,8 @@ function AdminReadingTestDetailPageContent() {
 
           </div>
 
-        <section className="admin-list-table-wrap">
-          
-          {loading ? <div className="admin-list-empty">Đang tải Passage...</div>
+        {(loading || !error || test) && <section className="admin-list-table-wrap">
+          {loading && !test ? <div className="admin-list-empty" role="status">Đang tải Passage...</div>
               : !test ? <div className="admin-list-empty">Không tìm thấy đề Reading #{testId}.</div>
                   : !filtered.length ? <div className="admin-list-empty">{exercises.length ? "Không tìm thấy Passage phù hợp." : "Chưa có Passage. Bấm “Thêm Passage” để bắt đầu."}</div>
                       : (
@@ -224,47 +226,18 @@ function AdminReadingTestDetailPageContent() {
                             <AdminPagination page={currentPage} pageSize={pageSize} totalCount={filtered.length} disabled={loading} onChange={(nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize); }} />
                           </>
                       )}
-        </section>
+        </section>}
 
-        {/* POPUP XÁC NHẬN XÓA PASSAGE */}
         {deletingExercise && (
-            <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
-              <div className="admin-dialog w-full max-w-[400px]">
-                <div className="flex items-center gap-3 text-red-600 mb-4">
-                  <div className="p-2 bg-red-100 rounded-full">
-                    <Trash2 size={20} />
-                  </div>
-                  <h3 className="text-lg font-black text-slate-900">Xóa Passage?</h3>
-                </div>
-                <p className="text-base text-slate-500 mb-6 leading-relaxed">
-                  Bạn có chắc muốn xóa <strong>Passage {deletingExercise.passage}: {deletingExercise.title}</strong> không?
-                  Passage cùng các câu hỏi bên trong sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.
-                </p>
-
-                {deleteError && (
-                    <Toast message={deleteError} type="error" onClose={() => setDeleteError("")} />
-                )}
-
-                <div className="flex justify-end gap-2">
-                  <button
-                      type="button"
-                      onClick={() => setDeletingExercise(null)}
-                      disabled={isDeleting}
-                      className="admin-button"
-                  >
-                    Hủy
-                  </button>
-                  <button
-                      type="button"
-                      onClick={handleDelete}
-                      disabled={isDeleting}
-                      className="admin-button is-delete"
-                  >
-                    {isDeleting ? "Đang xóa..." : "Xác nhận Xóa"}
-                  </button>
-                </div>
-              </div>
-            </div>
+            <AdminConfirmDialog
+                title="Xóa Passage?"
+                message={<>Bạn có chắc muốn xóa <strong>Passage {deletingExercise.passage}: {deletingExercise.title}</strong>?</>}
+                note="Passage cùng các câu hỏi bên trong sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại."
+                pending={isDeleting}
+                error={deleteError}
+                onCancel={() => setDeletingExercise(null)}
+                onConfirm={handleDelete}
+            />
         )}
       </div>
   );

@@ -1,16 +1,20 @@
-import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Save } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
     createReadingExercise,
+    getReadingTest,
 } from "../../../services/readingAdminApi";
 import {
     getTopics
 } from "../../../services/topicAPI.js"
 import ReadingBreadcrumb from "./ReadingBreadcrumb.jsx";
-import { useEnsureReadingTest } from "./readingStore.js";
+import { rememberTest } from "./readingStore.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
+import { useUnsavedForm } from "../../../components/admin/useUnsavedWarning";
+import { listUrl } from "../../../components/admin/useUrlState";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import { pageHeaderClass } from "../../../components/admin/adminUtils";
 
 const field =
     "admin-field";
@@ -21,7 +25,6 @@ const label =
 export default function AdminReadingExerciseFormPage() {
     const navigate = useNavigate();
     const { testId } = useParams();
-    useEnsureReadingTest(testId);
 
     const [form, setForm] = useState({
         passage: "",
@@ -31,18 +34,21 @@ export default function AdminReadingExerciseFormPage() {
     });
 
     const [topics, setTopics] = useState([]);
-    const [topicsLoaded, setTopicsLoaded] = useState(false);
+    const [usedPassages, setUsedPassages] = useState([]);
+    const [loaded, setLoaded] = useState(false);
+    const [refreshVersion, setRefreshVersion] = useState(0);
+    const markDirty = useUnsavedForm();
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
-    // ================= LOAD TOPICS =================
+    // ================= LOAD ĐỀ + TOPICS =================
 
     useEffect(() => {
         let active = true;
 
-        const fetchTopics = async () => {
+        const fetchData = async () => {
             try {
-                const data = await getTopics();
+                const [test, data] = await Promise.all([getReadingTest(testId), getTopics()]);
 
                 if (!active) return;
 
@@ -52,19 +58,26 @@ export default function AdminReadingExerciseFormPage() {
                         : data?.items ?? []
                 );
 
-                setTopicsLoaded(true);
+                rememberTest(test);
+
+                // Mỗi đề chỉ có một Passage 1, 2, 3: chọn sẵn số còn trống đầu tiên.
+                const used = (test.readingExercises ?? []).map((exercise) => String(exercise.passage));
+                setUsedPassages(used);
+                setForm((prev) => ({ ...prev, passage: ["1", "2", "3"].find((number) => !used.includes(number)) ?? "" }));
+
+                setLoaded(true);
 
             } catch (err) {
                 if (active) setError(err.message);
             }
         };
 
-        fetchTopics();
+        fetchData();
 
         return () => {
             active = false;
         };
-    }, []);
+    }, [testId, refreshVersion]);
 
     // ================= HANDLE CHANGE =================
 
@@ -82,13 +95,9 @@ export default function AdminReadingExerciseFormPage() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (
-            !form.passage ||
-            !form.title.trim() ||
-            !form.content.trim() ||
-            !topicsLoaded ||
-            saving
-        ) {
+        if (saving) return;
+        if (!form.passage || !form.title.trim() || !form.content.trim()) {
+            setError("Vui lòng nhập tiêu đề, chọn Passage và nhập nội dung bài đọc.");
             return;
         }
 
@@ -115,7 +124,7 @@ export default function AdminReadingExerciseFormPage() {
                     }
                 );
             } else {
-                navigate(`/admin/reading/${testId}`, {
+                navigate(listUrl(`/admin/reading/${testId}`), {
                     replace: true,
                     state: {
                         notice: "Đã tạo Passage thành công."
@@ -135,13 +144,13 @@ export default function AdminReadingExerciseFormPage() {
 
             {/* HEADER */}
             <ReadingBreadcrumb testId={testId} current="Tạo Passage" />
-            <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
+            <div className={pageHeaderClass}>
                 <div>
                     <AdminPageTitle title="Tạo Passage" />
                 </div>
 
                 <Link
-                    to={`/admin/reading/${testId}`}
+                    to={listUrl(`/admin/reading/${testId}`)}
                     className="admin-button"
                 >
                     <ArrowLeft size={16} />
@@ -150,17 +159,21 @@ export default function AdminReadingExerciseFormPage() {
             </div>
 
             {/* FORM */}
-            <form onSubmit={handleSubmit}>
+            {!loaded ? error
+                ? <AdminErrorBox message={error} onRetry={() => { setError(""); setRefreshVersion((version) => version + 1); }} />
+                : <div className="admin-list-empty admin-detail-card" role="status">Đang tải dữ liệu Passage...</div> : (
+            <form onSubmit={handleSubmit} onInput={markDirty}>
                 <div className="admin-detail-card">
 
                     {/* TITLE */}
                     <div className="mb-5">
-                        <label className={label}>
+                        <label className={label} htmlFor="passage-title">
                             Tiêu đề Passage *
                         </label>
 
                         <input
                             type="text"
+                            id="passage-title"
                             name="title"
                             required
                             value={form.title}
@@ -175,32 +188,36 @@ export default function AdminReadingExerciseFormPage() {
 
                         {/* PASSAGE */}
                         <div>
-                            <label className={label}>
+                            <label className={label} htmlFor="passage-passage">
                                 Passage *
                             </label>
 
                             <select
+                                id="passage-passage"
                                 name="passage"
                                 required
                                 value={form.passage}
                                 onChange={handleChange}
-                                disabled={saving}
+                                disabled={!loaded || saving}
                                 className={field}
                             >
                                 <option value="">Chọn Passage</option>
-                                <option value="1">Passage 1</option>
-                                <option value="2">Passage 2</option>
-                                <option value="3">Passage 3</option>
+                                {["1", "2", "3"].map((number) => (
+                                    <option key={number} value={number} disabled={usedPassages.includes(number)}>
+                                        Passage {number}{usedPassages.includes(number) ? " (đã tạo)" : ""}
+                                    </option>
+                                ))}
                             </select>
                         </div>
 
                         {/* TOPIC */}
                         <div>
-                            <label className={label}>
+                            <label className={label} htmlFor="passage-topicId">
                                 Chủ đề
                             </label>
 
                             <select
+                                id="passage-topicId"
                                 name="topicId"
                                 value={form.topicId}
                                 onChange={handleChange}
@@ -224,11 +241,12 @@ export default function AdminReadingExerciseFormPage() {
 
                     {/* CONTENT */}
                     <div className="mb-5">
-                        <label className={label}>
+                        <label className={label} htmlFor="passage-content">
                             Nội dung bài đọc *
                         </label>
 
                         <textarea
+                            id="passage-content"
                             name="content"
                             required
                             rows={7}
@@ -240,14 +258,12 @@ export default function AdminReadingExerciseFormPage() {
                     </div>
 
                     {/* ERROR */}
-                    {error && (
-                        <Toast message={error} type="error" onClose={() => setError("")} />
-                    )}
+                    <AdminErrorBox message={error} />
 
                     {/* ACTIONS */}
                     <div className="flex justify-end gap-3 border-t border-[#e4e7ed] pt-5">
                         <Link
-                            to={`/admin/reading/${testId}`}
+                            to={listUrl(`/admin/reading/${testId}`)}
                             className="admin-button"
                         >
                             Hủy
@@ -255,13 +271,7 @@ export default function AdminReadingExerciseFormPage() {
 
                         <button
                             type="submit"
-                            disabled={
-                                saving ||
-                                !topicsLoaded ||
-                                !form.passage ||
-                                !form.title.trim() ||
-                                !form.content.trim()
-                            }
+                            disabled={saving}
                             className="admin-button is-primary"
                         >
                             <Save size={15} />
@@ -273,6 +283,7 @@ export default function AdminReadingExerciseFormPage() {
                     </div>
                 </div>
             </form>
+            )}
         </div>
     );
 }

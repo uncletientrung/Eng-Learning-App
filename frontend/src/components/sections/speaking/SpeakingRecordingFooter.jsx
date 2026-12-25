@@ -6,7 +6,6 @@ export default function SpeakingRecordingFooter({
   answer,
   recording,
   recordingSeconds,
-  maxRecordingSeconds,
   partSeconds,
   usedSeconds = 0,
   recordingLimitReached,
@@ -39,16 +38,11 @@ export default function SpeakingRecordingFooter({
                 ? 'Đang ghi âm'
                 : recordingLimitReached
                   ? 'Đã đạt giới hạn thời gian'
-                  : 'Thời gian trả lời'}
+                  : 'Thời gian cả part'}
             </span>
             <span className="font-mono tabular-nums">
-              {formatTime(recordingSeconds)} / {formatTime(maxRecordingSeconds)}
+              {formatTime(Math.min(partSeconds, usedSeconds + recordingSeconds))} / {formatTime(partSeconds)}
             </span>
-            {partSeconds > 0 && (
-              <span className="tabular-nums">
-                Cả part: {formatTime(Math.min(partSeconds, usedSeconds + recordingSeconds))} / {formatTime(partSeconds)}
-              </span>
-            )}
             <SpeakingRestartRecordingButton
               onRestart={onRestartRecording}
               disabled={!answeringEnabled || isSaving || isBusy || (!recording && !answer.trim() && recordingSeconds === 0 && !recordingLimitReached)}

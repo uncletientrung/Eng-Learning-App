@@ -34,19 +34,31 @@ public class ReadingExerciseController : ControllerBase
     {
         if (!await _tests.CanViewExerciseAsync(User, id)) return NotFound();
         var results = await _readingExerciseService.GetByIdAsync(id);
-        return Ok(results?.HideAnswersFor(User));
+        return results == null ? NotFound() : Ok(results.HideAnswersFor(User));
     }
 
     [HttpPost()]
     [Authorize(Roles = "ADMIN")]
-    public async Task<IActionResult> AddAsync([FromBody] ReadingExerciseDTO readingExercise)
+    public async Task<IActionResult> AddAsync(int testid, [FromBody] ReadingExerciseDTO readingExercise)
     {
         if (!ModelState.IsValid)
         {
             return BadRequest(ModelState);
         }
-        var result = await _readingExerciseService.AddAsync(readingExercise);
-        return Created("", result);
+        if (await _tests.GetByIdAsync(testid) == null)
+        {
+            return NotFound(new { message = "Không tìm thấy đề Reading." });
+        }
+        readingExercise.ReadingTestId = testid;
+        try
+        {
+            var result = await _readingExerciseService.AddAsync(readingExercise);
+            return Created("", result);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Conflict(new { message = exception.Message });
+        }
     }
 
     [HttpPut("{id:int}")]
@@ -57,12 +69,19 @@ public class ReadingExerciseController : ControllerBase
         {
             return BadRequest(ModelState);
         }
-        var result = await _readingExerciseService.UpdateAsync(id, readingExercise);
-        if (result == null)
+        try
         {
-            return NotFound();
+            var result = await _readingExerciseService.UpdateAsync(id, readingExercise);
+            if (result == null)
+            {
+                return NotFound();
+            }
+            return Ok(result);
         }
-        return Ok(result);
+        catch (InvalidOperationException exception)
+        {
+            return Conflict(new { message = exception.Message });
+        }
     }
 
     [HttpDelete("{id:int}")]

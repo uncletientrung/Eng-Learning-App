@@ -28,7 +28,7 @@ public class GrammarRepository : IGrammarRepository
     {
         return await _context.GrammarCategories
             .AsNoTracking()
-            .Where(e => e.ParentId == id && e.IsActive)
+            .Where(e => e.ParentId == id && e.IsActive && e.Parent!.IsActive)
             .OrderBy(section => section.DisplayOrder)
             .ToListAsync();
     }
@@ -37,7 +37,10 @@ public class GrammarRepository : IGrammarRepository
     {
         return await _context.GrammarSections
             .AsNoTracking()
-            .Where(section => section.CategoryId == categoryId && section.IsActive)
+            // Ẩn chủ đề hoặc nhóm cha thì bài học bên trong cũng ẩn.
+            .Where(section => section.CategoryId == categoryId && section.IsActive &&
+                section.Category!.IsActive &&
+                (section.Category.ParentId == null || section.Category.Parent!.IsActive))
             .OrderBy(section => section.DisplayOrder)
             .ToListAsync();
     }

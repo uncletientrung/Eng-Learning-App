@@ -31,16 +31,7 @@ public sealed class AdminRepository : IAdminRepository
         var since = now.AddDays(-30);
         var users = _context.Users.AsNoTracking();
 
-        var paidOrders = await _context.PaymentOrders
-            .AsNoTracking()
-            .Where(order => order.Status == PaymentOrder.PaidStatus && order.PaidAtUtc != null)
-            .Select(order => new PaidPackageOrder(
-                order.UserId,
-                order.PlanCode,
-                order.PlanName,
-                order.DurationDays,
-                order.PaidAtUtc!.Value))
-            .ToListAsync(cancellationToken);
+        var paidOrders = await _context.GetPaidPackageOrdersAsync(null, cancellationToken);
 
         var topLearners = await users
             .Select(user => new AdminTopLearnerDto
@@ -92,7 +83,7 @@ public sealed class AdminRepository : IAdminRepository
             AdminUsers = await users.CountAsync(user => user.Role == "ADMIN", cancellationToken),
             PaidUsers = paidOrders
                 .GroupBy(order => order.UserId)
-                .Count(group => ActivePackages.From(group, now).Count > 0),
+                .Count(group => ActiveSkills.From(group, now).Count > 0),
             ActiveUsersLast7Days = await users.CountAsync(
                 user => user.LastStudyDate >= weekStart,
                 cancellationToken),

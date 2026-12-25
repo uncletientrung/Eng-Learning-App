@@ -137,12 +137,17 @@ const LoginPage = () => {
         const formData = new FormData(e.currentTarget);
 
         if (!isLogin) {
-            const fullname= formData.get('fullname');
-            const email= formData.get('email');
+            const fullname= formData.get('fullname').trim();
+            const email= formData.get('email').trim();
             const password = formData.get("password");
             const confirmPassword = formData.get("confirmPassword");
             if(password !== confirmPassword) {
                 setError("Xác nhận mật khẩu không trùng")
+                return;
+            }
+            else if(!fullname || fullname.length>50)
+            {
+                setError("Họ tên không được để trống hoặc dài quá 50 ký tự")
                 return;
             }
             else if(password.length<8 || password.length>50)
@@ -150,6 +155,7 @@ const LoginPage = () => {
                 setError("Mật khẩu không được nhỏ 8 ký tự hoặc lớn hơn 50 ký tự")
                 return;
             }
+            setSubmitting(true);
             try{
                 await Register(fullname, email, password);
 
@@ -183,7 +189,7 @@ const LoginPage = () => {
     return (
         <div className="min-h-screen w-full bg-[#fafaf7] flex flex-col items-center justify-center relative overflow-hidden font-sans px-4 py-10">
 
-            <Toast message={toast} type={location.state?.toastType || 'info'} onClose={() => setToast('')} />
+            <Toast message={toast} type={location.state?.toastType || 'info'} persistent={Boolean(location.state?.toastPersistent)} onClose={() => setToast('')} />
 
 
 
@@ -358,7 +364,7 @@ const LoginPage = () => {
                                     <Toast message={error} type="error" onClose={() => setError("")} />
                                 )}
                                 <button type="submit" disabled={submitting} className="w-full bg-[#5a6d38] hover:bg-[#1e3006] text-white font-black py-4 rounded-2xl shadow-lg shadow-[#5a6d38]/20 flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-70 text-sm uppercase tracking-widest h-[52px]">
-                                    {submitting ? 'Đang đăng nhập...' : isLogin ? 'Đăng nhập ngay' : 'Đăng ký ngay'}
+                                    {submitting ? (isLogin ? 'Đang đăng nhập...' : 'Đang đăng ký...') : isLogin ? 'Đăng nhập ngay' : 'Đăng ký ngay'}
                                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-arrow-right" aria-hidden="true">
                                         <path d="M5 12h14"></path>
                                         <path d="m12 5 7 7-7 7"></path>

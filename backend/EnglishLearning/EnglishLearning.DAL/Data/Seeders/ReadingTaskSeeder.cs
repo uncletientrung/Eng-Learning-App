@@ -74,6 +74,8 @@ public static class ReadingTaskSeeder
                 {
                     if (existingPassage.TopicId is null && topicId.HasValue)
                         existingPassage.TopicId = topicId;
+                    if (existingPassage.DeletedAt is null)
+                        await FillMissingAnswersAsync(context, existingPassage.Id, exerciseSeed.Questions, now, cancellationToken);
                     continue;
                 }
 
@@ -92,20 +94,8 @@ public static class ReadingTaskSeeder
                         QuestionType = question.Type,
                         QuestionText = question.Text,
                         Explanation = question.Explanation ?? string.Empty,
-                        // The downloaded API responses contain prompts and choice text, but no answer keys.
-                        // Preserve the choices without marking any as correct.
-                        ReadingQuestionOptions = question.Options.Select(option => new ReadingQuestionOption
-                        {
-                            OptionKey = option.Key,
-                            OptionText = option.Text,
-                            IsCorrect = option.IsCorrect
-                        }).ToList(),
-                        FillinBlanksAnswers = question.BlankAnswer is null
-                            ? new List<ReadingFillBlankAnswer>()
-                            : new List<ReadingFillBlankAnswer>
-                            {
-                                new() { BlankNumber = 1, CorrectAnswer = question.BlankAnswer }
-                            }
+                        ReadingQuestionOptions = ToOptions(question),
+                        FillinBlanksAnswers = ToBlankAnswers(question)
                     }).ToList()
                 };
 
@@ -117,6 +107,55 @@ public static class ReadingTaskSeeder
 
         await context.SaveChangesAsync(cancellationToken);
     }
+
+    /// <summary>
+    /// Cập nhật câu đã nạp từ bản cũ chưa có đáp án theo dữ liệu mới. Câu đã có đáp án
+    /// (kể cả do admin nhập) được giữ nguyên.
+    /// </summary>
+    private static async Task FillMissingAnswersAsync(
+        AppDbContext context, int exerciseId, List<SeedQuestion> seeds, DateTime now, CancellationToken cancellationToken)
+    {
+        var answered = seeds.Where(HasAnswer).ToDictionary(seed => seed.Number);
+        if (answered.Count == 0) return;
+
+        var questions = await context.ReadingQuestions
+            .Include(question => question.ReadingQuestionOptions)
+            .Where(question => question.ExerciseId == exerciseId
+                && !question.ReadingQuestionOptions.Any(option => option.IsCorrect)
+                && !question.FillinBlanksAnswers!.Any())
+            .ToListAsync(cancellationToken);
+        foreach (var question in questions)
+        {
+            if (answered.TryGetValue(question.QuestionNumber, out var seed))
+            {
+                question.QuestionType = seed.Type;
+                question.QuestionText = seed.Text;
+                context.ReadingQuestionOptions.RemoveRange(question.ReadingQuestionOptions);
+                question.ReadingQuestionOptions = ToOptions(seed);
+                question.FillinBlanksAnswers = ToBlankAnswers(seed);
+            }
+            // Số câu này đã thuộc câu "chọn TWO" đứng ngay trước.
+            else if (answered.Values.Any(item => question.QuestionNumber > item.Number
+                && question.QuestionNumber < item.Number + item.Options.Count(option => option.IsCorrect)))
+            {
+                question.DeletedAt = now;
+            }
+        }
+    }
+
+    private static bool HasAnswer(SeedQuestion question) =>
+        question.BlankAnswer is not null || question.Options.Any(option => option.IsCorrect);
+
+    private static List<ReadingQuestionOption> ToOptions(SeedQuestion question) =>
+        question.Options.Select(option => new ReadingQuestionOption
+        {
+            OptionKey = option.Key,
+            OptionText = option.Text,
+            IsCorrect = option.IsCorrect
+        }).ToList();
+
+    private static List<ReadingFillBlankAnswer> ToBlankAnswers(SeedQuestion question) =>
+        question.BlankAnswer is null ? [] : [new() { BlankNumber = 1, CorrectAnswer = question.BlankAnswer }];
 
     private static string Normalize(string value) => value.Trim().ToUpperInvariant();
 

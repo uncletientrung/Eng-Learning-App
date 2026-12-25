@@ -6,6 +6,7 @@ using EnglishLearning.BLL.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Net;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
@@ -14,11 +15,14 @@ namespace EnglishLearning.API.Controllers;
 
 [ApiController]
 [Route("api/translation-exercises")]
-[Authorize(Policy = PremiumAccessPolicies.Writing)]
+[Authorize(Policy = PremiumAccessPolicies.Translation)]
 public sealed class TranslationExercisesController(
     AppDbContext db,
-    ITranslationGradingService gradingService) : ControllerBase
+    ITranslationGradingService gradingService,
+    ILogger<TranslationExercisesController> logger) : ControllerBase
 {
+    private const int MaxResponseLength = 3000;
+
     [HttpGet("parents")]
     public async Task<IActionResult> GetParents(CancellationToken cancellationToken)
     {
@@ -269,7 +273,8 @@ public sealed class TranslationExercisesController(
             {
                 userResponse = attempt.UserResponse,
                 score = attempt.Score,
-                createdAt = attempt.CreatedAt,
+                // Lưu theo giờ UTC, phải ghi rõ để trình duyệt đổi sang giờ địa phương.
+                createdAt = DateTime.SpecifyKind(attempt.CreatedAt, DateTimeKind.Utc),
                 feedback = grading?.Feedback,
                 issues = grading?.Issues,
                 improvedVersion = grading?.ImprovedVersion
@@ -293,6 +298,11 @@ public sealed class TranslationExercisesController(
         if (string.IsNullOrWhiteSpace(request.UserResponse))
         {
             return BadRequest(new { message = "Nhập bản dịch trước khi nộp." });
+        }
+
+        if (request.UserResponse.Length > MaxResponseLength)
+        {
+            return BadRequest(new { message = $"Bản dịch dài tối đa {MaxResponseLength} ký tự." });
         }
 
         var content = await db.TranslationExerciseContents
@@ -325,14 +335,22 @@ public sealed class TranslationExercisesController(
         var score = 100;
         if (!exactMatch)
         {
-            grading = await gradingService.GradeAsync(
-                exercise.Title,
-                exercise.parentExerciseName,
-                exercise.parentExerciseLevel,
-                content.viText,
-                content.Answer,
-                request.UserResponse.Trim(),
-                cancellationToken);
+            try
+            {
+                grading = await gradingService.GradeAsync(
+                    exercise.Title,
+                    exercise.parentExerciseName,
+                    exercise.parentExerciseLevel,
+                    content.viText,
+                    content.Answer,
+                    request.UserResponse.Trim(),
+                    cancellationToken);
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogError(exception, "Không chấm được bản dịch cho câu {ContentId}.", contentId);
+                return GradingFailed(exception);
+            }
             score = grading.Score;
         }
 
@@ -415,6 +433,18 @@ public sealed class TranslationExercisesController(
 
         await db.SaveChangesAsync(cancellationToken);
         return Ok(new { contentId, completed = request.Completed });
+    }
+
+    private ObjectResult GradingFailed(Exception exception)
+    {
+        var (status, reason) = exception switch
+        {
+            OperationCanceledException => (504, "AI chấm quá thời gian chờ."),
+            HttpRequestException { StatusCode: HttpStatusCode.ServiceUnavailable } => (503, "AI chấm bài đang quá tải."),
+            HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests } => (503, "AI chấm bài đã hết lượt hoặc đang bị giới hạn."),
+            _ => (502, "AI chấm bài đang gặp sự cố.")
+        };
+        return StatusCode(status, new { message = $"{reason} Bản dịch chưa được chấm, bạn vui lòng nộp lại sau ít phút." });
     }
 
     private static string NormalizeForComparison(string value)

@@ -1,6 +1,6 @@
 import {useState} from "react";
 import GapInput from "./GapInput";
-import { Instruction, QuestionImage, QuestionTable } from "./QuestionBlocks.jsx";
+import { Instruction, QuestionTable } from "./QuestionBlocks.jsx";
 import { toBlocks } from "../../../utils/questionBlocks.js";
 import { isBlankCorrect } from "../../../utils/listeningGrader.js";
 
@@ -24,7 +24,7 @@ const getCorrectAnswer = (question, blankIdx = 1, reviewEntry) => {
     return matched?.correctAnswer ?? "";
 };
 
-const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onChange, title, instructions, heading, reviewMode = false, reviewData = {}, }) => {
+const NoteCompletion = ({ rangequestion,questions = [], answers = {}, onChange, title, instructions, heading, reviewMode = false, reviewData = {}, }) => {
     const [openExplanation, setOpenExplanation] = useState({});
     const toggleExplanation = (qid) => setOpenExplanation(prev => ({...prev, [qid]: !prev[qid]}));
     if (!questions.length) return null;
@@ -106,7 +106,6 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
                             <div key={qid} className={reviewMode ? "mb-4 last:mb-0" : "my-1"}>
                                 {toBlocks(q.questionText).map((block, i, blocks) => {
                                     if (block.type === "instruction") return <Instruction key={i}>{renderText(block.text, q, renderGap)}</Instruction>;
-                                    if (block.type === "image") return <QuestionImage key={i} src={block.src} />;
                                     const isLastBlank = !blocks.slice(i + 1).some(next => /\[\d+\]/.test(next.text ?? next.rows?.flat().join(" ") ?? ""));
                                     if (block.type === "table") return (
                                         <div key={i}>
@@ -176,4 +175,4 @@ const NoteCompletionPart4 = ({ rangequestion,questions = [], answers = {}, onCha
     );
 };
 
-export default NoteCompletionPart4;
+export default NoteCompletion;

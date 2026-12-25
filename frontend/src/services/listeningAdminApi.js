@@ -15,7 +15,7 @@ const responseError = async (response, message) => {
   if (typeof detail !== "string") detail = JSON.stringify(detail);
   if (/^\s*</.test(detail)) detail = "Server trả về HTML thay vì JSON";
   // Lý do từ chối do máy chủ viết sẵn (ví dụ đề đã đủ 40 câu) thì hiện nguyên văn.
-  if (response.status === 400 && detail === text && /^Mỗi đề/.test(text)) return new Error(text);
+  if (response.status === 400 && detail === text && text) return new Error(text);
   return new Error(`${message} (HTTP ${response.status})${detail ? `: ${detail.slice(0, 1000)}` : ""}`);
 };
 

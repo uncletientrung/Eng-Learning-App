@@ -37,9 +37,9 @@ public sealed class PaymentService : IPaymentService
         if (userId <= 0 || string.IsNullOrWhiteSpace(skillCode))
             return false;
 
-        var packages = await GetActivePackagesAsync(userId, cancellationToken);
-        return packages.Any(package => package.IncludedSkills
-            .Contains(skillCode.Trim(), StringComparer.OrdinalIgnoreCase));
+        var skills = await GetActiveSkillsAsync(userId, cancellationToken);
+        return skills.Any(skill => string.Equals(
+            skill.SkillCode, skillCode.Trim(), StringComparison.OrdinalIgnoreCase));
     }
 
     public async Task<PaymentOrderDto?> CreateOrderAsync(
@@ -107,29 +107,23 @@ public sealed class PaymentService : IPaymentService
         foreach (var order in overview.Orders)
             MarkOrderDatesAsUtc(order);
 
-        overview.ActivePackages = await GetActivePackagesAsync(userId, cancellationToken);
-        overview.IsPremium = overview.IsAdmin || overview.ActivePackages.Count > 0;
+        overview.ActiveSkills = await GetActiveSkillsAsync(userId, cancellationToken);
+        overview.IsPremium = overview.IsAdmin || overview.ActiveSkills.Count > 0;
         overview.AllowedSkills = overview.IsAdmin
             ? PremiumSkillCodes.All
             : PremiumSkillCodes.All
-                .Where(skill => overview.ActivePackages.Any(package =>
-                    package.IncludedSkills.Contains(skill, StringComparer.OrdinalIgnoreCase)))
+                .Where(code => overview.ActiveSkills.Any(skill =>
+                    string.Equals(skill.SkillCode, code, StringComparison.OrdinalIgnoreCase)))
                 .ToArray();
         return overview;
     }
 
-    private async Task<List<ActivePackageDto>> GetActivePackagesAsync(
+    private async Task<List<ActiveSkillDto>> GetActiveSkillsAsync(
         int userId,
         CancellationToken cancellationToken)
     {
         var paidOrders = await _repository.GetPaidOrdersAsync(userId, cancellationToken);
-        var packages = ActivePackages.From(paidOrders ?? [], DateTime.UtcNow);
-        foreach (var active in packages)
-        {
-            var package = await _packageRepository.GetPackageByCodeAsync(active.PlanCode, cancellationToken);
-            active.IncludedSkills = package is null ? [] : DeserializeArray(package.IncludedSkillsJson);
-        }
-        return packages;
+        return ActiveSkills.From(paidOrders ?? [], DateTime.UtcNow);
     }
 
     public async Task<List<AdminPaymentOrderDto>> GetAdminOrdersAsync(

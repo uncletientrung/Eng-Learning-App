@@ -35,6 +35,11 @@ public class ListeningExerciseRepository : IListeningExerciseRepository
             .FirstOrDefaultAsync(e => e.Id == exerciseId);
     }
 
+    public Task<bool> PartExistsAsync(int testId, string part)
+    {
+        return _context.ListeningExercises.AnyAsync(e => e.ListeningTestId == testId && e.Passage == part);
+    }
+
     public async Task<ListeningExercise> AddAsync(ListeningExercise listeningExercise)
     {
         await _context.ListeningExercises.AddAsync(listeningExercise);

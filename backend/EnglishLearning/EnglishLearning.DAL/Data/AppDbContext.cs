@@ -60,10 +60,36 @@ public class AppDbContext : DbContext
         optionsBuilder.ConfigureWarnings(warnings => warnings.Ignore(
             CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
 
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        KeepTimestamps();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        KeepTimestamps();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    // Các cột timestamp (created_at, started_at...) trong MySQL có ON UPDATE CURRENT_TIMESTAMP, nên sửa
+    // bất kỳ cột nào khác cũng làm đổi giờ. Luôn ghi lại giá trị đang có để giờ không bị đổi.
+    private void KeepTimestamps()
+    {
+        foreach (var entry in ChangeTracker.Entries().Where(e => e.State == EntityState.Modified))
+        {
+            foreach (var property in entry.Properties)
+            {
+                if (property.Metadata.GetColumnType() == "timestamp" && !property.Metadata.IsNullable)
+                    property.IsModified = true;
+            }
+        }
+    }
+
     public void SoftDelete(ISoftDeletable entity)
     {
         entity.DeletedAt = DateTime.UtcNow;
-        // created_at trong MySQL có ON UPDATE CURRENT_TIMESTAMP: ghi lại mọi cột để ngày tạo không bị đổi.
         Entry(entity).State = EntityState.Modified;
     }
 

@@ -33,6 +33,7 @@ public static class DbSeeder
         await GrammarSeeder.SeedAsync(context, cancellationToken);
         await UserSeeder.SeedAsync(context, cancellationToken);
         await PaymentOrderSeeder.SeedAsync(context, cancellationToken);
+        await DemoLearnerSeeder.SeedAsync(context, cancellationToken);
         var topicIds = await TopicSeeder.SeedAsync(context, cancellationToken, initializeVocabulary, initializeIdioms);
         if (initializeIdioms)
             await IdiomSeeder.SeedAsync(context, topicIds, cancellationToken);

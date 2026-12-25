@@ -4,7 +4,7 @@ import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminPagination from "../../../components/admin/AdminPagination";
 import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronDown, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BookOpen, ChevronDown, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import {
   getReadingExercise,
@@ -14,6 +14,10 @@ import {
 import ReadingBreadcrumb from "./ReadingBreadcrumb.jsx";
 import { findPassage, rememberPassage, useEnsureReadingTest } from "./readingStore.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import AdminConfirmDialog from "../../../components/admin/AdminConfirmDialog";
+import AdminQuestionDetail from "../../../components/admin/AdminQuestionDetail";
+import useUrlState, { listUrl } from "../../../components/admin/useUrlState";
 
 const QUESTION_TYPES = [
   { value: "True-False", label: "True / False / Not Given" },
@@ -21,7 +25,6 @@ const QUESTION_TYPES = [
   { value: "Multiple-Choice", label: "Multiple Choice" },
   { value: "Fill-in-Blank", label: "Fill in the Blank" },
 ];
-const TYPE = ["True-False", "Yes-No", "Multiple-Choice","Fill-in-Blank"];
 
 
 
@@ -49,13 +52,14 @@ function AdminReadingExerciseDetailPageContent() {
   const [deletingId, setDeletingId] = useState(null); // Dùng cho Dialog Xóa
 
   // State cho Phân trang
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useUrlState("page", 1);
+  const [pageSize, setPageSize] = useUrlState("pageSize", 10);
   const sorting = useAdminTableSort(() => { setPage(1); });
-  const [search, setSearch] = useState("");
-  const [levelFilter, setLevelFilter] = useState("");
+  const [search, setSearch] = useUrlState("search", "");
+  const [levelFilter, setLevelFilter] = useUrlState("type", "");
   const [loading, setLoading] = useState(() => !findPassage(testId, exerciseId));
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice ?? "");
   const [refreshVersion, setRefreshVersion] = useState(0);
@@ -132,7 +136,7 @@ function AdminReadingExerciseDetailPageContent() {
   const handleDelete = async () => {
     if (!deletingId || isDeleting) return;
     setIsDeleting(true);
-    setError("");
+    setDeleteError("");
     setNotice("");
 
     try {
@@ -142,7 +146,7 @@ function AdminReadingExerciseDetailPageContent() {
       setDeletingId(null);
       reload();
     } catch (err) {
-      setError(err.message || "Không thể xóa câu hỏi.");
+      setDeleteError(err.message || "Không thể xóa câu hỏi.");
     } finally {
       setIsDeleting(false);
     }
@@ -156,7 +160,7 @@ function AdminReadingExerciseDetailPageContent() {
             <AdminPageTitle title={exercise?.title || `Passage #${exerciseId}`} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Link to={`/admin/reading/${testId}`} className="admin-button">
+            <Link to={listUrl(`/admin/reading/${testId}`)} className="admin-button">
               <ArrowLeft size={15} /> Danh sách Passage
             </Link>
             <Link to={`/admin/reading/${testId}/exercises/${exerciseId}/questions/create`} className="admin-list-create">
@@ -166,11 +170,7 @@ function AdminReadingExerciseDetailPageContent() {
         </div>
 
         <Toast message={notice} onClose={() => setNotice("")} />
-        {error && (
-            <div role="alert" className="mb-4 whitespace-pre-wrap rounded-xl border border-red-200 bg-red-50 p-3 text-[15px] text-red-700"><Toast message={error} type="error" />
-              {error}
-            </div>
-        )}
+        <AdminErrorBox message={error} onRetry={() => { setLoading(true); reload(); }} />
 
         {exercise && (
             <details key={exercise.id} className="admin-detail-card group mb-4">
@@ -203,21 +203,18 @@ function AdminReadingExerciseDetailPageContent() {
                 }}
                 aria-label="Lọc theo loại câu hỏi"
             >
-              <option value="">Tất cả loại câu hỏi </option>
+              <option value="">Tất cả loại câu hỏi</option>
 
-              {TYPE.map((level) => (
-                  <option key={level} value={level}>
-                    {level}
-                  </option>
+              {QUESTION_TYPES.map((type) => (
+                  <option key={type.value} value={type.value}>{type.label}</option>
               ))}
             </select>
 
           </div>
 
-        <section className="admin-list-table-wrap">
-          
-          {loading ? (
-              <div className="admin-list-empty">Đang tải câu hỏi...</div>
+        {(loading || !error || exercise) && <section className="admin-list-table-wrap">
+          {loading && !exercise ? (
+              <div className="admin-list-empty" role="status">Đang tải câu hỏi...</div>
           ) : !filtered.length ? (
               <div className="admin-list-empty">{questions.length ? "Không tìm thấy câu hỏi phù hợp." : "Chưa có câu hỏi trong Passage này."}</div>
           ) : (
@@ -270,7 +267,7 @@ function AdminReadingExerciseDetailPageContent() {
                               </Link>
                               <button
                                   type="button"
-                                  onClick={() => setDeletingId(question.id)}
+                                  onClick={() => { setDeleteError(""); setDeletingId(question.id); }}
                               >
                                 <Trash2 size={13} /> Xóa
                               </button>
@@ -286,159 +283,29 @@ function AdminReadingExerciseDetailPageContent() {
                 <AdminPagination page={currentPage} pageSize={pageSize} totalCount={filtered.length} disabled={loading} onChange={(nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize); }} />
               </>
           )}
-        </section>
+        </section>}
 
-        {/* DIALOG XEM CHI TIẾT (READ-ONLY) */}
         {selectedQuestion && (
-            <div
-                className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
-                onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}
-            >
-              <div
-                  role="dialog"
-                  aria-modal="true"
-                  className="admin-dialog is-split flex max-h-[85vh] w-full max-w-[520px] flex-col overflow-hidden"
-              >
-                {/* Header */}
-                <div className="flex items-start justify-between gap-3 border-b border-slate-100 bg-white px-5 py-4">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                  <span className="inline-flex items-center rounded bg-[#4f7cf7]/10 px-1.5 py-0.5 text-[13px] font-black uppercase tracking-wide text-[#4f7cf7]">
-                    Câu {selectedQuestion.questionNumber}
-                  </span>
-                    </div>
-                    <h2 className="text-base font-black text-slate-900">Chi tiết câu hỏi</h2>
-                  </div>
-                  <button onClick={() => setSelectedId(null)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
-                    <X size={18} />
-                  </button>
-                </div>
-
-                {/* Body (Read Only) */}
-                <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-                  {/* Khối thông tin câu hỏi */}
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 space-y-2">
-                    <div className="flex items-start">
-                      <span className="w-24 shrink-0 text-[15px] font-bold text-slate-500">ID (STT)</span>
-                      <span className="text-[15px] font-black text-slate-900">#{selectedQuestion.id}</span>
-                    </div>
-                    <div className="flex items-start">
-                      <span className="w-24 shrink-0 text-[15px] font-bold text-slate-500">Câu số</span>
-                      <span className="text-[15px] font-black text-slate-900">{selectedQuestion.questionNumber}</span>
-                    </div>
-                    <div className="flex items-start">
-                      <span className="w-24 shrink-0 text-[15px] font-bold text-slate-500">Loại</span>
-                      <span className="text-[15px] text-slate-900"><QuestionTypeName value={selectedQuestion.questionType} /></span>
-                    </div>
-                    <div className="flex items-start pt-1 border-t border-slate-200/60 mt-1">
-                      <span className="w-24 shrink-0 text-[15px] font-bold text-slate-500 mt-0.5">Nội dung</span>
-                      <span className="text-[15px] text-slate-800 whitespace-pre-line leading-relaxed">{selectedQuestion.questionText}</span>
-                    </div>
-                  </div>
-
-                  {/* Answers / Options */}
-                  <div>
-                    <h3 className="text-[14px] font-black uppercase tracking-wider text-slate-500 mb-2">
-                      {isFillBlank ? "Đáp án điền khuyết" : "Lựa chọn đáp án"}
-                    </h3>
-
-                    {isFillBlank ? (
-                        blankAnswers.length ? (
-                            <div className="space-y-2">
-                              {blankAnswers.sort((a, b) => Number(a.blankNumber) - Number(b.blankNumber)).map((blank, index) => (
-                                  <div key={blank.id ?? index} className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2">
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-emerald-100 text-[14px] font-black text-emerald-700">
-                            {blank.blankNumber}
-                          </span>
-                                    <p className="text-base font-semibold text-slate-800">{blank.correctAnswer}</p>
-                                  </div>
-                              ))}
-                            </div>
-                        ) : (
-                            <p className="text-[15px] text-slate-500 italic">Chưa có đáp án.</p>)) : options.length ? (
-                        <div className="space-y-2">
-                          {[...options].sort((a, b) => String(a.optionKey).localeCompare(String(b.optionKey))).map((option, index) => (
-                              <div
-                                  key={option.id ?? index}
-                                  className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 ${
-                                      option.isCorrect ? "border-emerald-300 bg-emerald-50" : "border-slate-200 bg-white"
-                                  }`}
-                              >
-                        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded text-[14px] font-black ${
-                            option.isCorrect ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-600"
-                        }`}>
-                          {option.optionKey}
-                        </span>
-                                <p className="flex-1 text-base text-slate-800 mt-0.5">{option.optionText}</p>
-                                {option.isCorrect && <Check size={16} className="text-emerald-600 shrink-0 mt-0.5" />}
-                              </div>
-                          ))}
-                        </div>
-                    ) : (
-                        <p className="text-[15px] text-slate-500 italic">Chưa có lựa chọn.</p>
-                    )}
-                  </div>
-
-                  {/* Explanation */}
-                  <div>
-                    <h3 className="text-[14px] font-black uppercase tracking-wider text-slate-500 mb-2">Giải thích</h3>
-                    {selectedQuestion.explanation ? (
-                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-base text-slate-800 whitespace-pre-line leading-relaxed">
-                          {selectedQuestion.explanation}
-                        </div>
-                    ) : (
-                        <p className="text-[15px] text-slate-500 italic">Không có giải thích cho câu hỏi này.</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Footer */}
-                <div className="border-t border-slate-100 bg-slate-50 px-5 py-3 flex justify-end">
-                  <button
-                      type="button"
-                      onClick={() => setSelectedId(null)}
-                      className="admin-button"
-                  >
-                    Đóng
-                  </button>
-                </div>
-              </div>
-            </div>
+            <AdminQuestionDetail
+                number={selectedQuestion.questionNumber}
+                question={selectedQuestion}
+                typeLabel={<QuestionTypeName value={selectedQuestion.questionType} />}
+                blanks={isFillBlank ? [...blankAnswers].sort((a, b) => Number(a.blankNumber) - Number(b.blankNumber)).map((blank) => ({ key: blank.blankNumber, text: blank.correctAnswer, isCorrect: true })) : null}
+                options={options}
+                onClose={() => setSelectedId(null)}
+            />
         )}
 
-        {/* DIALOG XÁC NHẬN XÓA */}
         {deletingId && (
-            <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
-              <div className="admin-dialog w-full max-w-[400px]">
-                <div className="flex items-center gap-3 text-red-600 mb-4">
-                  <div className="p-2 bg-red-100 rounded-full">
-                    <Trash2 size={20} />
-                  </div>
-                  <h3 className="text-lg font-black text-slate-900">Xóa câu hỏi?</h3>
-                </div>
-                <p className="text-base text-slate-500 mb-6 leading-relaxed">
-                  Bạn có chắc chắn muốn xóa câu hỏi này không? Câu hỏi sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.
-                </p>
-                <div className="flex justify-end gap-2">
-                  <button
-                      type="button"
-                      onClick={() => setDeletingId(null)}
-                      disabled={isDeleting}
-                      className="admin-button"
-                  >
-                    Hủy
-                  </button>
-                  <button
-                      type="button"
-                      onClick={handleDelete}
-                      disabled={isDeleting}
-                      className="admin-button is-delete"
-                  >
-                    {isDeleting ? "Đang xóa..." : "Xác nhận Xóa"}
-                  </button>
-                </div>
-              </div>
-            </div>
+            <AdminConfirmDialog
+                title="Xóa câu hỏi?"
+                message="Bạn có chắc muốn xóa câu hỏi này?"
+                note="Câu hỏi sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại."
+                pending={isDeleting}
+                error={deleteError}
+                onCancel={() => setDeletingId(null)}
+                onConfirm={handleDelete}
+            />
         )}
       </div>
   );

@@ -167,3 +167,7 @@ body:has(.admin-layout) {
 @media (prefers-reduced-motion: reduce) {
   .admin-layout .admin-sky > span { animation: none; }
 }
+
+.admin-layout { --am-header-muted: #6b7080; --am-header-danger: #c2293c; }
+.admin-layout.is-dark { --am-header-muted: #a1a7b3; --am-header-danger: #ff858b; }
+.admin-layout.is-dark .admin-header [class~="text-[#355fc8]"] { background: #29354a; color: #b9cbed; }

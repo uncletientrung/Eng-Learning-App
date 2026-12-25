@@ -36,6 +36,11 @@ public class ReadingExerciseRepository: IReadingExerciseRepository
            .FirstOrDefaultAsync(e => e.Id == exerciseId);
    }
 
+   public Task<bool> PassageExistsAsync(int testId, string passage)
+   {
+       return _context.ReadingExercises.AnyAsync(e => e.ReadingTestId == testId && e.Passage == passage);
+   }
+
    public async Task<ReadingExercise> AddAsync(ReadingExercise readingExercise)
    {
        await _context.ReadingExercises.AddAsync(readingExercise);

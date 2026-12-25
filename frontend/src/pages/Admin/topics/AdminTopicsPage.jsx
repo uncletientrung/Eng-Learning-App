@@ -4,67 +4,49 @@ import AdminSortHeader from "../../../components/admin/AdminSortHeader";
 import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminPagination from "../../../components/admin/AdminPagination";
 import AdminRowActions from "../../../components/admin/AdminRowActions";
-import { useEffect, useState } from "react";
-import { ArrowUpRight, Eye, EyeOff, Pencil, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { deleteAdminTopic, getAdminTopics, updateAdminTopicStatus } from "../../../services/adminApi";
 import { getAdminImageSrc } from "../../../components/admin/adminUtils";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
 import TopicStatusBadge from "./TopicStatusBadge";
-import { TOPIC_MODULES, getUsageTotal, moduleLabel, topicButtonClass } from "./adminTopicUtils";
-
+import { TOPIC_MODULES, getUsageTotal, moduleLabel } from "./adminTopicUtils";
+import useUrlState from "../../../components/admin/useUrlState";
+import useAdminQuery from "../../../components/admin/useAdminQuery";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import { SearchFilter } from "../../../components/admin/AdminSubmissionFilters";
 
 export default function AdminTopicsPage() {
   const ask = useAdminConfirm();
   const location = useLocation();
-  const [pageData, setPageData] = useState(null);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const [search, setSearch] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [moduleType, setModuleType] = useState("");
-  const [status, setStatus] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [page, setPage] = useUrlState("page", 1);
+  const [pageSize, setPageSize] = useUrlState("pageSize", 10);
+  const [search, setSearch] = useUrlState("search", "");
+  const [moduleType, setModuleType] = useUrlState("module", "");
+  const [status, setStatus] = useUrlState("status", "");
+  const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice || "");
   const [busyId, setBusyId] = useState(null);
-  const [refreshVersion, setRefreshVersion] = useState(0);
 
-  const sorting = useAdminTableSort(() => { setPage(1); setError(""); });
+  const sorting = useAdminTableSort(() => { setPage(1); setActionError(""); });
   const { sortBy, sortDirection } = sorting;
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSearchTerm(search.trim()), 250);
-    return () => window.clearTimeout(timer);
-  }, [search]);
-
-  useEffect(() => {
-    let active = true;
-    getAdminTopics({ sortBy, sortDirection,
-      page,
-      pageSize,
-      search: searchTerm,
-      moduleType,
-      isActive: status === "" ? "" : status === "ACTIVE",
-    })
-      .then((data) => { if (active) setPageData(data); })
-      .catch((requestError) => { if (active) setError(requestError.message); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [page, pageSize, sortBy, sortDirection, searchTerm, moduleType, status, refreshVersion]);
+  const { data: pageData, error: loadError, loading, reload } = useAdminQuery(getAdminTopics, { sortBy, sortDirection, page, pageSize, search, moduleType, isActive: status === "" ? "" : status === "ACTIVE" });
+  const error = actionError || loadError;
 
   async function changeStatus(topic) {
     const nextActive = !topic.isActive;
     setBusyId(topic.id);
-    setError("");
+    setActionError("");
     setNotice("");
     try {
       await updateAdminTopicStatus(topic.id, nextActive);
       setNotice(nextActive ? `Đã hiển thị lại topic "${topic.name}".` : `Đã ẩn topic "${topic.name}".`);
-      setRefreshVersion((version) => version + 1);
+      reload();
     } catch (requestError) {
-      setError(requestError.message);
-      setLoading(false);
+      setActionError(requestError.message);
     } finally {
       setBusyId(null);
     }
@@ -77,8 +59,7 @@ export default function AdminTopicsPage() {
       note: "Topic sẽ không còn hiển thị với quản trị viên và học viên. Thao tác này không thể hoàn tác.",
     })) return;
     setBusyId(topic.id);
-    setLoading(true);
-    setError("");
+    setActionError("");
     setNotice("");
     try {
       await deleteAdminTopic(topic.id);
@@ -86,11 +67,10 @@ export default function AdminTopicsPage() {
       if (page > 1 && pageData?.items.length === 1) {
         setPage((current) => current - 1);
       } else {
-        setRefreshVersion((version) => version + 1);
+        reload();
       }
     } catch (requestError) {
-      setError(requestError.message);
-      setLoading(false);
+      setActionError(requestError.message);
     } finally {
       setBusyId(null);
     }
@@ -99,24 +79,22 @@ export default function AdminTopicsPage() {
     ? pageData.moduleTypes.map((value) => ({ value, label: moduleLabel(value) }))
     : TOPIC_MODULES;
   const changeFilter = (setter, value) => {
-    setLoading(true);
-    setError("");
+    setActionError("");
     setter(value);
     setPage(1);
   };
   const changePage = (value) => {
-    setLoading(true);
-    setError("");
+    setActionError("");
     setPage(value);
   };
   const refresh = () => {
-    setLoading(true);
-    setError("");
-    setRefreshVersion((version) => version + 1);
+    setActionError("");
+    reload();
   };
 
   return (
     <div>
+      <AdminBreadcrumb items={[{ label: "Topics" }]} />
       <div
         className="
           mb-5.5 flex items-start justify-between gap-4
@@ -133,22 +111,7 @@ export default function AdminTopicsPage() {
 
       <Toast message={notice} onClose={() => setNotice("")} />
 
-      {error && (
-        <div
-          className="
-            mb-3.25 rounded-xl border border-[#f1c1c5]
-            bg-[#fff4f5] px-3.75 py-3.25 text-[15px] text-[#a63240]
-            [&_p]:mb-2 [&_p]:mt-0
-          "
-          role="alert"
-        ><Toast message={error} type="error" />
-          <p>{error}</p>
-          <button type="button" className={topicButtonClass.outline} onClick={refresh}>
-            <RefreshCw size={14} />
-            Thử lại
-          </button>
-        </div>
-      )}
+      <AdminErrorBox message={error} onRetry={refresh} />
 
       <div
         className="
@@ -157,19 +120,9 @@ export default function AdminTopicsPage() {
           [&>select]:max-[760px]:flex-[1_1_130px]
         "
       >
-        <label>
-          <Search size={20} />
-          <input
-            value={search}
-            maxLength={255}
-            onChange={(event) => changeFilter(setSearch, event.target.value)}
-            placeholder="Tìm tên hoặc mô tả topic..."
-            aria-label="Tìm kiếm topic"
-          />
-        </label>
+        <SearchFilter label="Tìm kiếm topic" placeholder="Tìm tên hoặc mô tả topic..." value={search} onSearch={(value) => changeFilter(setSearch, value)} />
 
         <select
-         
           value={moduleType}
           onChange={(event) => changeFilter(setModuleType, event.target.value)}
           aria-label="Lọc theo module"
@@ -181,7 +134,6 @@ export default function AdminTopicsPage() {
         </select>
 
         <select
-         
           value={status}
           onChange={(event) => changeFilter(setStatus, event.target.value)}
           aria-label="Lọc theo trạng thái"
@@ -192,8 +144,8 @@ export default function AdminTopicsPage() {
         </select>
       </div>
 
-      <section className="admin-list-table-wrap">
-        {loading ? (
+      {(loading || pageData) && <section className="admin-list-table-wrap">
+        {loading && !pageData ? (
           <div className="admin-list-empty" role="status">
             Đang tải topic...
           </div>
@@ -306,7 +258,7 @@ export default function AdminTopicsPage() {
             Thử đổi bộ lọc hoặc tạo topic mới.
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

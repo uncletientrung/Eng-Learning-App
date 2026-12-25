@@ -170,7 +170,8 @@ export const createReadingExercise = async (testId, payload) => {
     });
 
     if (!response.ok) {
-        throw new Error("Không thể tạo Reading Exercise");
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.message || "Không thể tạo Passage.");
     }
 
     const data = await response.json();
@@ -191,7 +192,8 @@ export const updateReadingExercise = async (testid,exerciseid, payload) => {
     );
 
     if (!response.ok) {
-        throw new Error("Không thể cập nhật Reading Exercise");
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.message || "Không thể cập nhật Passage.");
     }
 
     if (response.status === 204) return null;

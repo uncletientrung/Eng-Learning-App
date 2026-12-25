@@ -1,4 +1,3 @@
-import Toast from "../../../components/ui/Toast";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Plus, Save, Trash2 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -13,6 +12,10 @@ import {
 import ListeningBreadcrumb from "./ListeningBreadcrumb.jsx";
 import { useEnsureListeningTest } from "./listeningStore.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
+import { useUnsavedForm } from "../../../components/admin/useUnsavedWarning";
+import { listUrl } from "../../../components/admin/useUrlState";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import { pageHeaderClass } from "../../../components/admin/adminUtils";
 
 const field =
     "admin-field mt-2";
@@ -38,10 +41,6 @@ const QUESTION_TYPES = [
     {
         value: "Note-Completion",
         label: "Note Completion"
-    },
-    {
-        value: "Note-Completion-Part-4",
-        label: "Note Completion Part 4"
     }
 ];
 
@@ -62,20 +61,10 @@ const normalizeType = type => {
     )
         return "Note-Completion";
 
-    if (
-        key === "note-completion-part-4" ||
-        key === "note-completion-part4"
-    )
-        return "Note-Completion-Part-4";
-
     return "";
 };
 
-const isNoteType = type =>
-    [
-        "Note-Completion",
-        "Note-Completion-Part-4"
-    ].includes(normalizeType(type));
+const isNoteType = type => normalizeType(type) === "Note-Completion";
 
 // ================= NOTE ANSWERS =================
 
@@ -109,8 +98,7 @@ function AdminListeningQuestionFormPageContent() {
     const edit = Boolean(questionId);
     const navigate = useNavigate();
 
-    const backUrl =
-        `/admin/listening/${testId}/exercises/${exerciseId}`;
+    const backUrl = listUrl(`/admin/listening/${testId}/exercises/${exerciseId}`);
 
     const [question, setQuestion] = useState({
         questionNumber: "",
@@ -131,6 +119,8 @@ function AdminListeningQuestionFormPageContent() {
     const [existingNumber, setExistingNumber] = useState("");
     const [loading, setLoading] = useState(true);
     const [ready, setReady] = useState(false);
+    const [refreshVersion, setRefreshVersion] = useState(0);
+    const markDirty = useUnsavedForm();
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
@@ -174,12 +164,6 @@ function AdminListeningQuestionFormPageContent() {
                 const type = existing
                     ? normalizeType(existing.questionType)
                     : "";
-
-                // Loại bỏ câu hỏi đang chỉnh sửa
-                const used = list
-                    .filter(q => String(q.id) !== String(questionId))
-                    .map(q => Number(q.questionNumber));
-
 
                 // Không tự động gán Question Number theo Part
                 setQuestion({
@@ -256,7 +240,7 @@ function AdminListeningQuestionFormPageContent() {
             active = false;
         };
 
-    }, [testId, exerciseId, questionId, edit]);
+    }, [testId, exerciseId, questionId, edit, refreshVersion]);
 
     // ================= HANDLE CHANGE =================
 
@@ -284,7 +268,7 @@ function AdminListeningQuestionFormPageContent() {
     };
 
     const addOption = () => {
-
+        markDirty();
         setOptions(prev => [
             ...prev,
             {
@@ -296,7 +280,7 @@ function AdminListeningQuestionFormPageContent() {
     };
 
     const removeOption = (i) => {
-
+        markDirty();
         setOptions(prev =>
             prev
                 .filter((_, j) => j !== i)
@@ -424,7 +408,6 @@ function AdminListeningQuestionFormPageContent() {
                 );
 
             } else {
-                console.log(payload)
                 await createListeningQuestion(
                     exerciseId,
                     payload
@@ -468,7 +451,7 @@ function AdminListeningQuestionFormPageContent() {
                 current={edit ? (ready ? `Câu ${existingNumber}` : "…") : "Thêm câu hỏi"}
             />
 
-            <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
+            <div className={pageHeaderClass}>
 
                 <div>
 
@@ -497,12 +480,7 @@ function AdminListeningQuestionFormPageContent() {
             {/* LOADING */}
 
             {loading && (
-
-                <p className="p-6 text-center text-[15px] text-slate-500">
-
-                    Đang tải câu hỏi...
-
-                </p>
+                <p className="admin-list-empty admin-detail-card" role="status">Đang tải câu hỏi...</p>
 
             )}
 
@@ -510,7 +488,7 @@ function AdminListeningQuestionFormPageContent() {
 
             {ready && (
 
-                <form onSubmit={submit}>
+                <form onSubmit={submit} onInput={markDirty}>
 
                     <fieldset disabled={saving}>
 
@@ -575,9 +553,8 @@ function AdminListeningQuestionFormPageContent() {
                                     placeholder={isNote ? "Ví dụ: The lecture begins at [1]." : "Nhập nội dung câu hỏi..."}
                                     className={`${field} p-3 leading-6`}
                                 />
-                                <p className="text-gray-400">Thêm ## đằng trước để hệ thống nhận diện đây là tiêu đề cần được in đậm </p>
-
                             </label>
+                            <p className="mt-2 text-[14px] text-(--am-muted)">Thêm ## ở đầu dòng để in đậm dòng đó thành tiêu đề.</p>
 
                             {isNote && (
                                 <p className="mt-2 text-[15px] text-slate-500">
@@ -638,7 +615,7 @@ function AdminListeningQuestionFormPageContent() {
                                         <p className="mt-1 text-[14px] text-[#6b7080]">
 
                                             {isNote
-                                                ? "Nhập đáp án đúng cho từng ô trống."
+                                                ? "Nhập đáp án đúng cho ô trống."
                                                 : "Nhập các lựa chọn và đánh dấu đáp án đúng."}
 
                                         </p>
@@ -699,6 +676,7 @@ function AdminListeningQuestionFormPageContent() {
                                                             optionText: e.target.value
                                                         })
                                                     }
+                                                    aria-label={`Nội dung đáp án ${o.optionKey}`}
                                                     placeholder={`Nội dung đáp án ${o.optionKey}`}
                                                     className="admin-field min-w-0 flex-1"
                                                 />
@@ -725,7 +703,7 @@ function AdminListeningQuestionFormPageContent() {
                                                     aria-label={`Xóa lựa chọn ${o.optionKey}`}
                                                     disabled={options.length <= 2}
                                                     onClick={() => removeOption(i)}
-                                                    className="rounded-lg p-2 text-red-500 disabled:opacity-40"
+                                                    className="admin-button is-small is-icon is-danger"
                                                 >
 
                                                     <Trash2 size={15} />
@@ -748,18 +726,7 @@ function AdminListeningQuestionFormPageContent() {
 
                     {/* ERROR */}
 
-                    {error && (
-
-                        <p
-                            role="alert"
-                            className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-[15px] text-red-700"
-                        ><Toast message={error} type="error" />
-
-                            {error}
-
-                        </p>
-
-                    )}
+                    <AdminErrorBox message={error} />
 
                     {/* ACTIONS */}
 
@@ -776,11 +743,7 @@ function AdminListeningQuestionFormPageContent() {
 
                         <button
                             type="submit"
-                            disabled={
-                                saving ||
-                                !ready ||
-                                !question.questionType
-                            }
+                            disabled={saving}
                             className="admin-button is-primary"
                         >
 
@@ -800,18 +763,7 @@ function AdminListeningQuestionFormPageContent() {
 
             )}
 
-            {!ready && error && (
-
-                <p
-                    role="alert"
-                    className="rounded-xl border border-red-200 bg-red-50 p-3 text-[15px] text-red-700"
-                ><Toast message={error} type="error" />
-
-                    {error}
-
-                </p>
-
-            )}
+            {!ready && <AdminErrorBox message={error} onRetry={() => { setLoading(true); setError(""); setRefreshVersion((version) => version + 1); }} />}
 
         </div>
 

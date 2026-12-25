@@ -54,6 +54,19 @@ public class ListeningQuestionRepository : IListeningQuestionRepository
         return (points[false].Sum(), points[true].Sum());
     }
 
+    public async Task<Dictionary<int, byte>?> GetTestQuestionNumbersAsync(int exerciseId)
+    {
+        var testId = await _context.ListeningExercises.Where(e => e.Id == exerciseId)
+            .Select(e => (int?)e.ListeningTestId).FirstOrDefaultAsync();
+        if (testId == null) return null;
+        return await _context.ListeningQuestions
+            .Where(q => q.Exercise.ListeningTestId == testId)
+            .ToDictionaryAsync(q => q.Id, q => q.QuestionNumber);
+    }
+
+    public Task<int?> GetExerciseIdAsync(int questionId) =>
+        _context.ListeningQuestions.Where(q => q.Id == questionId).Select(q => (int?)q.ExerciseId).FirstOrDefaultAsync();
+
     public async Task<ListeningQuestion> AddAsync(ListeningQuestion listeningQuestion)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync();

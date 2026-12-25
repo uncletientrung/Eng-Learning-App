@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
+import { listUrl } from "../../../components/admin/useUrlState";
 
 export { partsOfSpeech, normalizePartOfSpeech, partOfSpeechLabel } from "../../Vocabulary/dashboard/notebook/dictionaryApi";
 
@@ -66,7 +67,7 @@ function returnToWithin(base, value, fallback) {
   return typeof value === "string" && (value === base || value.startsWith(`${base}/`) || value.startsWith(`${base}?`)) ? value : fallback;
 }
 
-export const vocabularyReturnTo = (value, fallback = "/admin/vocabulary") => returnToWithin("/admin/vocabulary", value, fallback);
-export const idiomsReturnTo = (value, fallback = "/admin/idioms") => returnToWithin("/admin/idioms", value, fallback);
+export const vocabularyReturnTo = (value, fallback = listUrl("/admin/vocabulary")) => returnToWithin("/admin/vocabulary", value, fallback);
+export const idiomsReturnTo = (value, fallback = listUrl("/admin/idioms")) => returnToWithin("/admin/idioms", value, fallback);
 
 export const vocabularyFieldClass = "grid content-start gap-[6px] font-extrabold";

@@ -1,15 +1,18 @@
 import Toast from "../../../components/ui/Toast";
 import useAdminConfirm from "../../../components/admin/useAdminConfirm";
 import AdminSortHeader from "../../../components/admin/AdminSortHeader";
-import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminPagination from "../../../components/admin/AdminPagination";
 import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useState } from "react";
-import { FilePlus2, Pencil, Plus, RefreshCw, Search, Trash2, ArrowUpRight } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { FilePlus2, Pencil, Plus, Trash2, ArrowUpRight } from "lucide-react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { getAdminWritingExercises, updateAdminWritingStatus, deleteAdminWritingExercise } from "../../../services/adminApi";
 import { getTopicByModule } from "../../../services/topicAPI";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import { SearchFilter } from "../../../components/admin/AdminSubmissionFilters";
+import { pageHeaderClass } from "../../../components/admin/adminUtils";
 import { getWritingTaskLabel } from "../../../constant/writingConstant";
 
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
@@ -34,60 +37,84 @@ function StatusBadge({ status }) {
 export default function AdminWritingExercisesPage() {
   const ask = useAdminConfirm();
   const location = useLocation();
-  const [pageData, setPageData] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [topics, setTopics] = useState([]);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const [search, setSearch] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [topicId, setTopicId] = useState("");
-  const [status, setStatus] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const query = searchParams.toString();
+  const search = searchParams.get("search") || "";
+  const topicId = searchParams.get("topicId") || "";
+  const status = searchParams.get("status") || "";
+  const requestedPage = Number(searchParams.get("page"));
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const requestedSize = Number(searchParams.get("pageSize"));
+  const pageSize = [10, 20, 50].includes(requestedSize) ? requestedSize : 10;
+  const sortBy = searchParams.get("sortBy") || "";
+  const sortDirection = searchParams.get("sortDirection") === "desc" ? "desc" : "asc";
+  const sorting = { sortBy, sortDirection, onSort: (column) => changeFilters({ sortBy: column, sortDirection: sortBy === column && sortDirection === "asc" ? "desc" : "asc" }) };
+
+  const [result, setResult] = useState(null);
+  const [topicError, setTopicError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice || "");
   const [busyId, setBusyId] = useState(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
-
-  const sorting = useAdminTableSort(() => { setPage(1); setError(""); });
-  const { sortBy, sortDirection } = sorting;
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSearchTerm(search.trim()), 250);
-    return () => window.clearTimeout(timer);
-  }, [search]);
+  const requestKey = `${query}|${refreshVersion}`;
+  const loading = result?.key !== requestKey;
+  const pageData = result?.data;
+  const error = actionError || topicError || (!loading && result.error);
 
   useEffect(() => {
     let active = true;
-    getAdminWritingExercises({ sortBy, sortDirection, page, pageSize, search: searchTerm, topicId, status })
-      .then((data) => { if (active) setPageData(data); })
-      .catch((requestError) => { if (active) setError(requestError.message); })
-      .finally(() => { if (active) setLoading(false); });
+    getAdminWritingExercises({ sortBy, sortDirection, page, pageSize, search, topicId, status })
+      .then((data) => { if (active) setResult({ key: requestKey, data, error: "" }); })
+      .catch((requestError) => { if (active) setResult({ key: requestKey, data: null, error: requestError.message }); });
     return () => { active = false; };
-  }, [page, pageSize, sortBy, sortDirection, searchTerm, topicId, status, refreshVersion]);
+  }, [page, pageSize, sortBy, sortDirection, search, topicId, status, requestKey]);
 
   useEffect(() => {
     let active = true;
     getTopicByModule("WRITING")
-      .then((topicData) => {
-        if (active) setTopics(Array.isArray(topicData) ? topicData : []);
-      })
-      .catch((requestError) => {
-        if (active) setError(requestError.message);
-      });
+      .then((data) => { if (active) { setTopics(Array.isArray(data) ? data : []); setTopicError(""); } })
+      .catch((requestError) => { if (active) setTopicError(requestError.message); });
     return () => { active = false; };
-  }, []);
+  }, [refreshVersion]);
+
+  function changeFilters(changes) {
+    setActionError("");
+    const next = new URLSearchParams(window.location.search);
+    Object.entries(changes).forEach(([key, value]) => {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    });
+    next.delete("page");
+    setSearchParams(next, { replace: true });
+  }
+
+  function changePage(nextPage, nextSize = pageSize) {
+    setActionError("");
+    const next = new URLSearchParams(window.location.search);
+    next.set("pageSize", String(nextSize));
+    if (nextPage > 1) next.set("page", String(nextPage));
+    else next.delete("page");
+    setSearchParams(next);
+  }
+
+  function refresh() {
+    setActionError("");
+    setTopicError("");
+    setRefreshVersion((version) => version + 1);
+  }
 
   async function changeStatus(exercise) {
     const nextStatus = exercise.status === "PUBLISHED" ? "HIDDEN" : "PUBLISHED";
     setBusyId(exercise.id);
-    setError("");
+    setActionError("");
     setNotice("");
     try {
       await updateAdminWritingStatus(exercise.id, nextStatus);
       setNotice(`Đã chuyển đề sang trạng thái ${statusNames[nextStatus].toLowerCase()}.`);
       setRefreshVersion((version) => version + 1);
     } catch (requestError) {
-      setError(requestError.message);
+      setActionError(requestError.message);
     } finally {
       setBusyId(null);
     }
@@ -100,54 +127,28 @@ export default function AdminWritingExercisesPage() {
       note: "Đề sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.",
     })) return;
     setBusyId(exercise.id);
-    setLoading(true);
-    setError("");
+    setActionError("");
     setNotice("");
     try {
       await deleteAdminWritingExercise(exercise.id);
       setNotice("Đã xóa đề Writing.");
-      if (page > 1 && pageData?.items.length === 1) {
-        setPage((current) => current - 1);
+      if (page > 1 && pageData.items.length === 1) {
+        changePage(page - 1);
       } else {
         setRefreshVersion((version) => version + 1);
       }
     } catch (requestError) {
-      setError(requestError.message);
+      setActionError(requestError.message);
     } finally {
       setBusyId(null);
     }
   }
-  const changeFilter = (setter, value) => {
-    setLoading(true);
-    setError("");
-    setter(value);
-  };
-  const changePage = (value) => {
-    setLoading(true);
-    setError("");
-    setPage(value);
-  };
-  const refresh = () => {
-    setLoading(true);
-    setError("");
-    setRefreshVersion((version) => version + 1);
-  };
 
   return (
     <div>
-      <div
-        className="
-          mb-5.5 flex items-start justify-between gap-4
-          [&_p]:mt-1.25 [&_p]:mb-0 [&_p]:text-[15px]
-          [&_p]:text-[#6b7080]
-          max-[760px]:mb-4 max-[760px]:items-stretch
-          max-[760px]:flex-col
-        "
-      >
-        <div>
-          <AdminPageTitle title="Quản lý đề Writing" />
-          {/* <p>Tìm kiếm, phân loại và cập nhật đề bài.</p> */}
-        </div>
+      <AdminBreadcrumb items={[{ label: "Đề Writing" }]} />
+      <div className={pageHeaderClass}>
+        <div><AdminPageTitle title="Quản lý đề Writing" /></div>
         <Link
           className="admin-list-create"
           to="/admin/writing/create"
@@ -159,50 +160,14 @@ export default function AdminWritingExercisesPage() {
 
       <Toast message={notice} onClose={() => setNotice("")} />
 
-      {error && (
-        <div
-          className="
-            mb-3.25 rounded-xl border border-[#f1c1c5]
-            bg-[#fff4f5] px-3.75 py-3.25 text-[15px] text-[#a63240]
-            [&_p]:mb-2 [&_p]:mt-0
-          "
-          role="alert"
-        ><Toast message={error} type="error" />
-          <p>{error}</p>
-          <button
-            type="button"
-            className="admin-button"
-            onClick={refresh}
-          >
-            <RefreshCw size={14} />
-            Thử lại
-          </button>
-        </div>
-      )}
+      <AdminErrorBox message={error} onRetry={refresh} />
 
-      <div
-        className="admin-list-filters"
-      >
-        <label
-        >
-          <Search size={16} />
-          <input
-            value={search}
-            onChange={(event) => {
-              changeFilter(setSearch, event.target.value);
-              changePage(1);
-            }}
-            placeholder="Tìm tên đề hoặc chủ đề..."
-            aria-label="Tìm kiếm đề Writing"
-          />
-        </label>
+      <div className="admin-list-filters">
+        <SearchFilter label="Tìm kiếm đề Writing" placeholder="Tìm tên đề hoặc chủ đề..." value={search} onSearch={(value) => changeFilters({ search: value })} />
 
         <select
           value={topicId}
-          onChange={(event) => {
-            changeFilter(setTopicId, event.target.value);
-            changePage(1);
-          }}
+          onChange={(event) => changeFilters({ topicId: event.target.value })}
           aria-label="Lọc theo chủ đề"
         >
           <option value="">Tất cả chủ đề</option>
@@ -215,10 +180,7 @@ export default function AdminWritingExercisesPage() {
 
         <select
           value={status}
-          onChange={(event) => {
-            changeFilter(setStatus, event.target.value);
-            changePage(1);
-          }}
+          onChange={(event) => changeFilters({ status: event.target.value })}
           aria-label="Lọc theo trạng thái"
         >
           <option value="">Tất cả trạng thái</option>
@@ -228,20 +190,9 @@ export default function AdminWritingExercisesPage() {
         </select>
       </div>
 
-      <section
-        className="admin-list-table-wrap"
-      >
-        {loading ? (
-          <div
-            className="
-              rounded-xl border border-[#d2d7e0] bg-white
-              px-3.75 py-8.75 text-center text-[15px] text-[#6b7080]
-              [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[#1b1d22]
-            "
-            role="status"
-          >
-            Đang tải đề Writing...
-          </div>
+      {(loading || pageData) && <section className="admin-list-table-wrap">
+        {loading && !pageData ? (
+          <div className="admin-list-empty" role="status">Đang tải đề Writing...</div>
         ) : pageData?.items?.length ? (
           <>
             <div className="w-full overflow-x-auto">
@@ -328,21 +279,15 @@ export default function AdminWritingExercisesPage() {
                 </tbody>
               </table>
             </div>
-            <AdminPagination page={page} pageSize={pageSize} totalCount={(pageData?.totalCount || 0)} disabled={loading} onChange={(nextPage, nextSize) => { setPageSize(nextSize); changePage(nextPage); }} />
+            <AdminPagination page={page} pageSize={pageSize} totalCount={pageData.totalCount || 0} disabled={loading} onChange={changePage} />
           </>
         ) : (
-          <div
-            className="
-              rounded-xl border border-[#d2d7e0] bg-white
-              px-3.75 py-8.75 text-center text-[15px] text-[#6b7080]
-              [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[#1b1d22]
-            "
-          >
+          <div className="admin-list-empty">
             <strong>Không tìm thấy đề Writing</strong>
             Thử đổi bộ lọc hoặc tạo đề mới.
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

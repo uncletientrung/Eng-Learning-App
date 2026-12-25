@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -69,11 +70,7 @@ public sealed class GeminiTranslationGradingService(
             Student translation: {{userResponse}}
             """;
 
-        using var request = new HttpRequestMessage(
-            HttpMethod.Post,
-            $"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(model)}:generateContent");
-        request.Headers.Add("x-goog-api-key", apiKey);
-        request.Content = JsonContent.Create(new
+        var payload = new
         {
             contents = new[] { new { parts = new[] { new { text = prompt } } } },
             systemInstruction = new { parts = new[] { new { text = GradingInstructions } } },
@@ -107,9 +104,9 @@ public sealed class GeminiTranslationGradingService(
                     required = new[] { "score", "feedback", "issues", "improvedVersion" }
                 }
             }
-        });
+        };
 
-        using var response = await httpClient.SendAsync(request, cancellationToken);
+        using var response = await SendWithRetryAsync(apiKey, model, payload, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             var detail = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -130,5 +127,32 @@ public sealed class GeminiTranslationGradingService(
             result.Issues is null || result.ImprovedVersion is null)
             throw new InvalidOperationException("Gemini returned an invalid translation evaluation.");
         return result;
+    }
+
+    // Gemini thường quá tải trong vài giây, nên thử lại trước khi báo lỗi cho học viên.
+    private async Task<HttpResponseMessage> SendWithRetryAsync(
+        string apiKey,
+        string model,
+        object payload,
+        CancellationToken cancellationToken)
+    {
+        const int maxAttempts = 3;
+
+        for (var attempt = 1; ; attempt++)
+        {
+            using var request = new HttpRequestMessage(
+                HttpMethod.Post,
+                $"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(model)}:generateContent");
+            request.Headers.Add("x-goog-api-key", apiKey);
+            request.Content = JsonContent.Create(payload);
+
+            var response = await httpClient.SendAsync(request, cancellationToken);
+            if (response.StatusCode is not (HttpStatusCode.ServiceUnavailable or HttpStatusCode.TooManyRequests) ||
+                attempt == maxAttempts)
+                return response;
+
+            response.Dispose();
+            await Task.Delay(TimeSpan.FromSeconds(attempt), cancellationToken);
+        }
     }
 }

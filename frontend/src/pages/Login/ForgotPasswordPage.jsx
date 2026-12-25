@@ -141,12 +141,13 @@ const ForgotPasswordPage = () => {
             navigate('/login', {
                 replace: true,
                 state: {
-                    toast: 'Link đặt lại mật khẩu đã được gửi vào email của bạn!',
-                    toastType: 'success',
+                    toast: 'Nếu email này đã đăng ký, link đặt lại mật khẩu sẽ được gửi tới hộp thư của bạn. Link có hiệu lực trong 5 phút.',
+                    toastType: 'info',
+                    toastPersistent: true,
                 },
             });
         } catch (err) {
-            setError(err.message || 'Không thể gửi yêu cầu. Vui lòng kiểm tra lại email.');
+            setError(err.message || 'Không thể gửi yêu cầu. Vui lòng thử lại.');
         } finally {
             setSubmitting(false);
         }

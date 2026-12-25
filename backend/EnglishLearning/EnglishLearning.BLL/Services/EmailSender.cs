@@ -38,7 +38,7 @@ public class EmailSenderService: IEmailSender
         mailsend.To.Add(toemail);
         mailsend.Subject = "Reset mật khẩu IELTS SUNNY";
         var expiryMinutes = 5;
-        string resetLink = $"http://localhost:5173/reset-password?email={to}&token={Uri.EscapeDataString(token)}";
+        string resetLink = $"http://localhost:5173/reset-password?email={Uri.EscapeDataString(to)}&token={Uri.EscapeDataString(token)}";
        string body = $$"""
 <!DOCTYPE html>
 <html lang="vi">
@@ -202,7 +202,7 @@ public class EmailSenderService: IEmailSender
 
                 <a href="{{resetLink}}" class="btn">ĐẶT LẠI MẬT KHẨU &rarr;</a>
 
-                <p class="expiry-note">Link này sẽ hết hạn sau <strong>1 giờ</strong> vì lý do bảo mật.</p>
+                <p class="expiry-note">Link này sẽ hết hạn sau <strong>{{expiryMinutes}} phút</strong> vì lý do bảo mật.</p>
 
                 <div class="fallback-section">
                     Nếu nút không hoạt động, hãy sao chép và dán đường dẫn này vào trình duyệt:

@@ -1,6 +1,5 @@
 using System.Data;
 using System.Linq.Expressions;
-using System.Text.Json;
 using EnglishLearning.DAL.Data;
 using EnglishLearning.DAL.Entities;
 using EnglishLearning.DAL.Interfaces;
@@ -88,7 +87,9 @@ public sealed class AdminUserRepository : IAdminUserRepository
             .Select(UserProjection())
             .SingleOrDefaultAsync(cancellationToken);
         if (user is not null)
-            await FillActivePackagesAsync(user, cancellationToken);
+            user.ActiveSkills = ActiveSkills.From(
+                await _context.GetPaidPackageOrdersAsync(user.Id, cancellationToken),
+                DateTime.UtcNow);
         return user;
     }
 
@@ -195,42 +196,6 @@ public sealed class AdminUserRepository : IAdminUserRepository
         while (await reader.ReadAsync(cancellationToken))
             ids.Add(reader.GetInt32(0));
         return ids;
-    }
-
-    private async Task FillActivePackagesAsync(
-        AdminUserDto user,
-        CancellationToken cancellationToken)
-    {
-        var paidOrders = await _context.PaymentOrders
-            .AsNoTracking()
-            .Where(order =>
-                order.UserId == user.Id &&
-                order.Status == PaymentOrder.PaidStatus &&
-                order.PaidAtUtc != null)
-            .Select(order => new PaidPackageOrder(
-                order.UserId,
-                order.PlanCode,
-                order.PlanName,
-                order.DurationDays,
-                order.PaidAtUtc!.Value))
-            .ToListAsync(cancellationToken);
-        var packages = ActivePackages.From(paidOrders, DateTime.UtcNow);
-
-        var codes = packages.Select(package => package.PlanCode).ToList();
-        var skillsByCode = await _context.LearningPackages
-            .AsNoTracking()
-            .Where(package => codes.Contains(package.Code))
-            .ToDictionaryAsync(
-                package => package.Code,
-                package => package.IncludedSkillsJson,
-                StringComparer.OrdinalIgnoreCase,
-                cancellationToken);
-        foreach (var package in packages)
-        {
-            if (skillsByCode.TryGetValue(package.PlanCode, out var json))
-                package.IncludedSkills = JsonSerializer.Deserialize<List<string>>(json) ?? [];
-        }
-        user.ActivePackages = packages;
     }
 
     private Expression<Func<User, AdminUserDto>> UserProjection() =>

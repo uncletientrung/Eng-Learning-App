@@ -1,5 +1,5 @@
 import Toast from "../../../../components/ui/Toast";
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpenCheck, CalendarDays, ChevronDown, Headphones, LoaderCircle, Mic, PenLine, RotateCcw, Timer, X } from 'lucide-react';
@@ -92,29 +92,6 @@ function groupQuestions(questions, byExercise = false) {
   return [...groups.values()];
 }
 
-function summarize(attempts, skill, days) {
-  const cutoff = days ? Date.now() - days * 86_400_000 : -Infinity;
-  const rows = new Map();
-  let included = 0, blank = 0, missing = 0;
-  for (const attempt of attempts) {
-    if (attempt.skill !== skill || Date.parse(attempt.completedAt) < cutoff) continue;
-    const questions = attempt.questions || [];
-    if (!questions.length || countPoints(questions) !== attempt.totalQuestions) { missing++; continue; }
-    if (!questions.some((q) => hasAnswer(q.userAnswer))) { blank++; continue; }
-    included++;
-    for (const q of questions) {
-      if (!rows.has(q.type)) rows.set(q.type, { type: q.type, total: 0, correct: 0, wrong: 0, skipped: 0, mistakes: [] });
-      const row = rows.get(q.type);
-      row.total += maxPoints(q);
-      row.correct += points(q);
-      row[status(q) === 'skipped' ? 'skipped' : 'wrong'] += maxPoints(q) - points(q);
-      if (status(q) === 'wrong') row.mistakes.push({ attempt, question: q });
-    }
-  }
-  return { rows: [...rows.values()], included, blank, missing,
-    total: [...rows.values()].reduce((sum, row) => sum + row.total, 0) };
-}
-
 function SkillIcon({ skill, badge = false }) {
   const Icon = skills[skill].icon;
   return <span className={badge ? 'h-badge' : 'h-skill-icon'}><Icon size={badge ? 28 : 22} aria-hidden="true" /></span>;
@@ -129,34 +106,6 @@ function TypeChips({ questions }) {
 function RequestStatus({ request }) {
   if (request.loading) return <p className="h-loading" role="status"><LoaderCircle size={22} />Đang tải lịch sử...</p>;
   return <div className="h-error" role="alert"><Toast message={request.error} type="error" /><p>{request.error}</p><button type="button" onClick={request.retry}><RotateCcw size={16} />Thử lại</button></div>;
-}
-
-function StatsPanel({ attempts, skill, onOpen }) {
-  const [days, setDays] = useState(0);
-  const [expanded, setExpanded] = useState(null);
-  const stats = summarize(attempts, skill, days);
-  return <section className="h-stats h-surface" style={{ '--skill': skills[skill].color }} aria-label={`Thống kê ${skills[skill].label}`}>
-    <div className="h-stats-heading">
-      <div className="h-stats-title"><SkillIcon skill={skill} /><div><h2>Tỉ lệ đúng theo dạng câu hỏi <span>· {skills[skill].label}</span></h2><p>{stats.included} lượt nộp · {stats.total} câu</p></div></div>
-      <div className="h-period" aria-label="Khoảng thống kê">{[30, 90, 0].map((value) =>
-        <button type="button" key={value} aria-pressed={days === value} className={days === value ? 'is-active' : ''} onClick={() => setDays(value)}>{value ? `${value} ngày` : 'Tất cả'}</button>
-      )}</div>
-    </div>
-    {stats.rows.length > 0 ? <div className="h-table-scroll"><table className="h-table">
-      <thead><tr><th>Dạng câu hỏi</th><th>Số câu</th><th>Đúng</th><th>Sai</th><th>Bỏ qua</th><th>Tỉ lệ đúng</th><th aria-label="Luyện tập" /></tr></thead>
-      <tbody>{stats.rows.map((row) => <Fragment key={row.type}>
-        <tr><th scope="row">{typeLabel(row.type)}</th><td>{row.total}</td><td className="h-correct">{row.correct}</td><td className="h-wrong">{row.wrong}</td><td className="h-muted">{row.skipped}</td>
-          <td className="h-accuracy">{row.total < 5 ? <em>Ít dữ liệu</em> : <div><progress value={row.correct} max={row.total} aria-label={`Tỉ lệ đúng ${typeLabel(row.type)}`} /><b>{percent(row.correct, row.total)}%</b></div>}</td>
-          <td className="h-table-actions"><Link to={`/${skill}`}>Luyện tập thêm <ArrowRight size={15} /></Link>{row.mistakes.length > 0 && <button type="button" aria-expanded={expanded === row.type} onClick={() => setExpanded(expanded === row.type ? null : row.type)}>Ôn câu sai ({row.mistakes.length}) <ChevronDown size={13} /></button>}</td>
-        </tr>
-        {expanded === row.type && <tr><td colSpan={7}><div className="h-mistakes">{row.mistakes.map(({ attempt, question }) =>
-          <button type="button" key={`${attempt.attemptId}:${question.questionId}`} onClick={() => onOpen(attempt, question.questionId)}>Câu {question.number} · {attempt.title}<ArrowRight size={14} /></button>
-        )}</div></td></tr>}
-      </Fragment>)}</tbody>
-    </table></div> : <div className="h-stats-empty"><p>{stats.missing ? 'Các lượt làm trong khoảng này chưa có đủ dữ liệu câu trả lời chi tiết.' : `Chưa có bài ${skills[skill].label} đủ dữ liệu trong khoảng này.`}</p><Link to={`/${skill}`}>Làm một bài {skills[skill].label} <ArrowRight size={16} /></Link></div>}
-    {stats.blank > 0 && <p className="h-footnote">* {stats.blank} lượt nộp để trống toàn bộ nên không tính vào bảng.</p>}
-    {stats.missing > 0 && <p className="h-footnote">* {stats.missing} lượt thiếu dữ liệu câu trả lời, chỉ hiển thị điểm tổng và không tính vào bảng.</p>}
-  </section>;
 }
 
 function AttemptCard({ attempt, showTypes, onOpen }) {
@@ -245,8 +194,6 @@ function AttemptDialog({ attempt, dark, onClose }) {
 }
 
 export default function HistoryTab({ dark }) {
-  const navigate = useNavigate();
-  const location = useLocation();
   const [params, setParams] = useSearchParams();
   const skill = Object.hasOwn(skills, params.get('skill')) ? params.get('skill') : 'all';
   const request = useHistoryRequest('');
@@ -269,22 +216,13 @@ export default function HistoryTab({ dark }) {
     });
     listRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
-  const onOpen = (attempt, questionId = null) => {
-    if (questionId && isObjective(attempt.skill)) {
-      navigate(examReviewUrl(attempt, questionId), { state: { returnTo: location.pathname + location.search } });
-      return;
-    }
-    setSelected(attempt);
-  };
   return <div className="history-page">
     <header className="h-hero"><div className="h-decoration" aria-hidden="true" /><h1>Lịch sử làm đề.</h1><p>Toàn bộ bài làm của bạn theo từng kỹ năng</p>
       <div className="h-filters" aria-label="Lọc theo kỹ năng">{[['all', { label: 'Tất cả', color: '#191c22' }], ...Object.entries(skills)].map(([key, item]) => <button type="button" key={key} style={{ '--skill': item.color }} className={skill === key ? 'is-active' : ''} aria-pressed={skill === key} onClick={() => setParams((previous) => { const next = new URLSearchParams(previous); next.delete('page'); if (key === 'all') next.delete('skill'); else next.set('skill', key); return next; })}>{key !== 'all' && <SkillIcon skill={key} />}<span>{item.label}</span>{key !== 'all' && <b>{request.loading || request.error ? '—' : attempts.filter((a) => a.skill === key).length}</b>}</button>)}</div>
-      {skill === 'all' && <p className="h-hero-hint">Chọn Reading để xem tỉ lệ đúng theo từng dạng câu hỏi.</p>}
     </header>
     {request.loading || request.error ? <div className="h-empty h-surface"><RequestStatus request={request} /></div> : <>
-      {skill === 'reading' && <StatsPanel key={skill} attempts={attempts} skill={skill} onOpen={onOpen} />}
       {filtered.length ? <>
-        <div ref={listRef} className="h-list">{visibleAttempts.map((attempt) => <AttemptCard key={`${attempt.skill}:${attempt.attemptId}`} attempt={attempt} showTypes={isObjective(skill)} onOpen={onOpen} />)}</div>
+        <div ref={listRef} className="h-list">{visibleAttempts.map((attempt) => <AttemptCard key={`${attempt.skill}:${attempt.attemptId}`} attempt={attempt} showTypes={isObjective(skill)} onOpen={setSelected} />)}</div>
         <nav className="h-pagination h-surface" aria-label="Phân trang lịch sử làm bài">
           <p role="status">{start + 1}–{Math.min(start + PAGE_SIZE, filtered.length)} / {filtered.length} lượt làm</p>
           <div className="h-page-buttons">

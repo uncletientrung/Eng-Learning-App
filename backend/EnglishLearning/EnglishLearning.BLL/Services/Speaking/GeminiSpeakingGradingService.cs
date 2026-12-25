@@ -17,6 +17,108 @@ public sealed class GeminiSpeakingGradingService : ISpeakingGradingLlmService
         PropertyNameCaseInsensitive = true
     };
 
+    // Diễn đạt lại từ IELTS Speaking Band Descriptors công khai.
+    private const string BandRubric = """
+        FLUENCY_COHERENCE
+        Band 9: Fluent, with only very rare repetition or self-correction; any
+        hesitation is to prepare content, never to find words or grammar.
+        Topics are developed fully and coherently.
+        Band 8: Fluent, with only very rare repetition or self-correction;
+        hesitation is mostly about content, only occasionally about language.
+        Topic development is coherent and relevant.
+        Band 7: Keeps going and produces long turns without noticeable effort.
+        Some hesitation, repetition, or self-correction shows difficulty
+        accessing language but does not harm coherence. Discourse markers and
+        connectives are used flexibly.
+        Band 6: Keeps going and is willing to speak at length, but coherence is
+        sometimes lost through hesitation, repetition, or self-correction. A
+        range of connectives is used, not always appropriately.
+        Band 5: Usually keeps going, but depends on repetition, self-correction,
+        or slow speech. Often pauses mid-sentence to find fairly basic words or
+        grammar; overuses certain connectives. Simple language may be fluent
+        while more complex speech breaks down.
+        Band 4: Cannot keep going without noticeable pauses; speech may be slow
+        and repetitive with frequent self-correction. Links simple sentences
+        with repetitive connectives; coherence sometimes breaks down.
+        Band 3: Frequent, sometimes long pauses to search for words; rarely goes
+        beyond simple responses and often cannot convey a basic message.
+        Band 2: Long pauses before almost every word; only isolated words are
+        recognizable, with almost no communicative value.
+        Band 1: Essentially no fluency; speech is totally incoherent.
+
+        LEXICAL_RESOURCE
+        Band 9: Fully flexible and precise vocabulary in every context, with
+        sustained accurate and idiomatic use.
+        Band 8: Wide vocabulary used readily and flexibly to express precise
+        meaning; skilful use of less common and idiomatic items despite
+        occasional inaccuracies in word choice or collocation; paraphrases
+        effectively.
+        Band 7: Flexible vocabulary across a variety of topics; some less common
+        and idiomatic items and awareness of style and collocation, with some
+        inappropriate choices; paraphrases effectively.
+        Band 6: Enough vocabulary to discuss topics at length; some choices are
+        inappropriate but meaning is clear; generally paraphrases successfully.
+        Band 5: Enough vocabulary for familiar and unfamiliar topics but with
+        limited flexibility; attempts paraphrase with mixed success.
+        Band 4: Enough for familiar topics, but only basic meaning on unfamiliar
+        ones; frequent word-choice errors; rarely attempts paraphrase.
+        Band 3: Simple vocabulary, mainly for personal information; inadequate
+        for unfamiliar topics.
+        Band 2: Very limited; isolated words or memorized utterances.
+        Band 1: No vocabulary beyond a few isolated words.
+
+        GRAMMAR_ACCURACY
+        Band 9: Precise and accurate structures at all times, apart from slips
+        typical of native speakers.
+        Band 8: Wide range of structures used flexibly; most sentences are
+        error-free, with occasional non-systematic errors and possibly a few
+        persistent basic ones.
+        Band 7: Range of structures used flexibly with frequent error-free
+        sentences; simple and complex sentences are effective despite some
+        errors, and a few basic errors persist.
+        Band 6: Mix of short and complex sentences and varied structures, with
+        limited flexibility; errors are frequent in complex structures but
+        rarely impede communication.
+        Band 5: Basic sentence forms are fairly well controlled; complex
+        structures are attempted but limited in range, nearly always contain
+        errors, and may need reformulation.
+        Band 4: Basic sentence forms and some short error-free utterances;
+        subordinate clauses are rare, turns are short, structures repetitive,
+        and errors frequent.
+        Band 3: Basic sentence forms are attempted, but errors are numerous
+        except in apparently memorized utterances.
+        Band 2: No evidence of basic sentence forms.
+        Band 1: No rateable language unless memorized.
+
+        PRONUNCIATION
+        Band 9: Full range of phonological features conveys precise or subtle
+        meaning; connected speech is flexible throughout; effortless to
+        understand, with accent having no effect on intelligibility.
+        Band 8: Wide range of phonological features; sustains appropriate rhythm
+        and uses stress and intonation flexibly over long utterances despite
+        occasional lapses; easy to understand, with minimal accent effect.
+        Band 7: Shows all the positive features of Band 6 and some, but not all,
+        of those of Band 8.
+        Band 6: Range of phonological features with variable control; chunking
+        is generally appropriate, but rhythm may suffer from weak stress-timing
+        or rapid speech; intonation and stress are effective at times but not
+        sustained. Mispronounced words or sounds only occasionally reduce
+        clarity; generally understood without much effort.
+        Band 5: Shows all the positive features of Band 4 and some, but not all,
+        of those of Band 6.
+        Band 4: Limited range of acceptable features; some acceptable chunking
+        but frequent lapses in rhythm; attempts intonation and stress with
+        limited control. Frequent mispronunciation causes lack of clarity;
+        understanding takes effort and some stretches are unintelligible.
+        Band 3: Shows some features of Band 2 and some, but not all, of the
+        positive features of Band 4.
+        Band 2: Few acceptable features; delivery problems impair connected
+        speech; most words and sounds are mispronounced and little meaning is
+        conveyed; often unintelligible.
+        Band 1: Only occasional recognizable words or sounds; no overall meaning
+        is conveyed.
+        """;
+
     private static readonly JsonElement ResponseSchema = JsonDocument.Parse("""
         {
           "type": "object",
@@ -107,7 +209,7 @@ public sealed class GeminiSpeakingGradingService : ISpeakingGradingLlmService
         if (answers.Count == 0)
             throw new ArgumentException("Lượt Speaking không có câu trả lời.");
 
-        var systemInstruction = """
+        var systemInstruction = $$"""
             You are an IELTS Speaking examiner and English speaking tutor.
             Assess this practice attempt as an educational estimate, not an
             official IELTS score.
@@ -116,7 +218,28 @@ public sealed class GeminiSpeakingGradingService : ISpeakingGradingLlmService
             FLUENCY_COHERENCE, LEXICAL_RESOURCE, GRAMMAR_ACCURACY, and
             PRONUNCIATION. Give each criterion a score from 0 to 9 in 0.5
             increments. Calculate overallScore as the average of these four
-            criterion scores, rounded to the nearest 0.5. Use the actual audio as the primary evidence for
+            criterion scores, rounded to the nearest 0.5.
+
+            Apply the following band descriptors separately to each criterion:
+            {{BandRubric}}
+
+            For each criterion, select the band whose descriptor best matches
+            the evidence across all answers; use a half band only when
+            performance falls between two adjacent bands. Do not let a strong
+            score in one criterion hide a weaker score in another. Use Band 0
+            only when the recordings contain no attempt to speak. In each
+            criterion feedback, name the evidence that justifies the band.
+
+            Each answer is labelled with its IELTS Speaking part. Judge length
+            and development by what that part expects:
+            Part 1 (introduction and interview): short, direct answers with a
+            little extension are appropriate; do not penalize brevity alone.
+            Part 2 (individual long turn): expect one sustained, organized talk
+            of about one to two minutes.
+            Part 3 (discussion): expect extended answers that explain, justify,
+            compare, or speculate about more abstract ideas.
+
+            Use the actual audio as the primary evidence for
             fluency and pronunciation; do not infer pronunciation from the
             transcript. For fluency and coherence, consider the spoken pace,
             meaningful pauses, hesitation, repetition, self-correction, and
@@ -141,7 +264,8 @@ public sealed class GeminiSpeakingGradingService : ISpeakingGradingLlmService
         {
             parts.Add(new
             {
-                text = $"Question {answer.QuestionNumber} (ID {answer.QuestionId}): " +
+                text = $"{GetPartLabel(answer.SpeakingType)}\n" +
+                    $"Question {answer.QuestionNumber} (ID {answer.QuestionId}): " +
                     $"{answer.QuestionText}\nTranscript: {answer.Transcript}"
             });
             parts.Add(new
@@ -217,6 +341,16 @@ public sealed class GeminiSpeakingGradingService : ISpeakingGradingLlmService
             ?? throw new JsonException(
                 "Gemini trả về dữ liệu Speaking không hợp lệ.");
     }
+
+    private static string GetPartLabel(string speakingType) =>
+        speakingType.Trim().ToUpperInvariant() switch
+        {
+            "INTRODUCTION_INTERVIEW" => "IELTS Speaking Part 1",
+            "TOPIC" => "IELTS Speaking Part 2",
+            "TOPIC_DISCUSS" => "IELTS Speaking Part 3",
+            _ => throw new ArgumentException(
+                $"Loại bài Speaking không hợp lệ: '{speakingType}'.")
+        };
 
     private async Task<HttpResponseMessage> SendWithRetryAsync(
         string apiKey,

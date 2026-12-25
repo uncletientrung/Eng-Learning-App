@@ -1,16 +1,19 @@
-import Toast from "../../../components/ui/Toast";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Eye, RefreshCw, Save } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   getWritingTaskType,
   writingTaskOptions,
 } from "../../../constant/writingConstant";
-import { getAdminImageSrc } from "../../../components/admin/adminUtils";
+import { fieldLabelClass, getAdminImageSrc, pageHeaderClass } from "../../../components/admin/adminUtils";
 import { createAdminWritingExercise, createAdminWritingExerciseWithImage, getAdminWritingExercise, updateAdminWritingExercise, updateAdminWritingExerciseWithImage } from "../../../services/adminApi";
 import { getTopicByModule } from "../../../services/topicAPI";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
 import AdminImageUpload from "../../../components/admin/AdminImageUpload";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import useUnsavedWarning from "../../../components/admin/useUnsavedWarning";
+import { listUrl } from "../../../components/admin/useUrlState";
 
 const emptyForm = {
   topicId: "",
@@ -23,22 +26,46 @@ const emptyForm = {
   status: "DRAFT",
 };
 
+const requiredFields = [
+  ["title", "Vui lòng nhập tiêu đề."],
+  ["topicId", "Vui lòng chọn chủ đề."],
+  ["writingType", "Vui lòng chọn Task 1 hoặc Task 2."],
+  ["questionText", "Vui lòng nhập nội dung đề bài."],
+];
+
+function Field({ name, label, required, error, className = "", children }) {
+  return (
+    <div className={`grid content-start gap-[6px] ${className}`}>
+      <label className="font-extrabold" htmlFor={`writing-${name}`}>
+        {label}{required && <span className="text-(--am-danger)" aria-hidden="true"> *</span>}
+      </label>
+      {children}
+      {error && <p className="admin-field-error" id={`writing-${name}-error`}>{error}</p>}
+    </div>
+  );
+}
+
 export default function AdminWritingExerciseFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const listPath = listUrl("/admin/writing");
   const editing = Boolean(id);
   const [form, setForm] = useState(emptyForm);
+  const [savedForm, setSavedForm] = useState(emptyForm);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [topics, setTopics] = useState([]);
   const [loading, setLoading] = useState(editing);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
-  const [previewOpen, setPreviewOpen] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
   const [previewFailed, setPreviewFailed] = useState(false);
   const imageInput = useRef(null);
+  const savedTitle = savedForm.title;
+  useUnsavedWarning(Boolean(imageFile) || Object.keys(emptyForm).some((key) => form[key] !== savedForm[key]));
 
   useEffect(() => () => {
     if (imagePreview) URL.revokeObjectURL(imagePreview);
@@ -48,7 +75,7 @@ export default function AdminWritingExerciseFormPage() {
     let active = true;
     async function load() {
       setLoading(true);
-      setError("");
+      setLoadError("");
       try {
         const [topicData, exercise] = await Promise.all([
           getTopicByModule("WRITING"),
@@ -58,7 +85,7 @@ export default function AdminWritingExerciseFormPage() {
         setTopics(Array.isArray(topicData) ? topicData : []);
         setLoaded(true);
         if (exercise) {
-          setForm({
+          const current = {
             topicId: String(exercise.topicId),
             title: exercise.title || "",
             imageUrl: exercise.imageUrl || "",
@@ -67,10 +94,12 @@ export default function AdminWritingExerciseFormPage() {
             instruction: exercise.instruction || "",
             referenceAnswer: exercise.referenceAnswer || "",
             status: exercise.status || "DRAFT",
-          });
+          };
+          setSavedForm(current);
+          setForm(current);
         }
       } catch (requestError) {
-        if (active) setError(requestError.message);
+        if (active) setLoadError(requestError.message);
       } finally {
         if (active) setLoading(false);
       }
@@ -81,13 +110,14 @@ export default function AdminWritingExerciseFormPage() {
 
   function retryLoad() {
     setLoading(true);
-    setError("");
+    setLoadError("");
     setRefreshVersion((version) => version + 1);
   }
 
   function updateField(event) {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
+    setFieldErrors((current) => ({ ...current, [name]: "" }));
   }
 
   function selectImage(event) {
@@ -105,13 +135,24 @@ export default function AdminWritingExerciseFormPage() {
     if (imageInput.current) imageInput.current.value = "";
   }
 
+  const fieldProps = (name) => ({
+    id: `writing-${name}`,
+    name,
+    value: form[name],
+    onChange: updateField,
+    "aria-invalid": fieldErrors[name] ? true : undefined,
+    "aria-describedby": fieldErrors[name] ? `writing-${name}-error` : undefined,
+  });
+
   const previewSrc = imagePreview || getAdminImageSrc(form.imageUrl);
 
   async function submit(event) {
     event.preventDefault();
     setError("");
-    if (!form.topicId || !form.writingType || !form.title.trim() || !form.questionText.trim()) {
-      setError("Vui lòng chọn chủ đề, loại bài Task 1 hoặc Task 2, tiêu đề và nội dung đề bài.");
+    const missing = requiredFields.filter(([name]) => !form[name].trim());
+    setFieldErrors(Object.fromEntries(missing));
+    if (missing.length) {
+      event.currentTarget.elements[missing[0][0]].focus();
       return;
     }
     if (form.title.trim().length > 255 || form.imageUrl.trim().length > 255) {
@@ -157,147 +198,72 @@ export default function AdminWritingExerciseFormPage() {
   }
 
   if (loading) return <div><div className="admin-list-empty admin-detail-card" role="status">Đang tải dữ liệu đề...</div></div>;
-  if (editing && error && !loaded) {
-    return (
-      <div>
-        <div className="
-          mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
-          py-[13px] text-[15px] text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
-        " role="alert"><Toast message={error} type="error" />
-          <p>Không thể tải đề Writing để chỉnh sửa. {error}</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="admin-button" onClick={retryLoad}><RefreshCw size={14} /> Thử lại</button>
-            <Link className="admin-button" to="/admin/writing">Quay lại danh sách</Link>
-          </div>
-        </div>
-      </div>
-    );
+  if (editing && loadError && !loaded) {
+    return <div><AdminErrorBox message={`Không thể tải đề Writing để chỉnh sửa. ${loadError}`} onRetry={retryLoad}>
+      <Link className="admin-button" to={listPath}>Quay lại danh sách</Link>
+    </AdminErrorBox></div>;
   }
 
   return (
     <div>
-      <div className="
-        mb-[22px] flex items-start justify-between gap-4 [&_p]:mt-[5px] [&_p]:mb-0 [&_p]:text-[15px]
-        [&_p]:text-[#6b7080] max-[760px]:mb-4 max-[760px]:items-stretch
-        max-[760px]:flex-col
-      ">
+      <AdminBreadcrumb items={[{ label: "Đề Writing", to: "/admin/writing" }, ...(editing ? [{ label: savedTitle, to: `/admin/writing/${id}` }, { label: "Chỉnh sửa" }] : [{ label: "Tạo đề" }])]} />
+      <div className={pageHeaderClass}>
         <div><AdminPageTitle title={editing ? "Chỉnh sửa đề Writing" : "Tạo đề Writing"} /></div>
-        <Link className="admin-button" to="/admin/writing"><ArrowLeft size={15} /> Danh sách đề</Link>
+        <Link className="admin-button" to={listPath}><ArrowLeft size={15} /> Danh sách đề</Link>
       </div>
-      {error && (
-        <div className="
-          mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px]
-          py-[13px] text-[15px] text-[#a63240] [&_p]:mb-2 [&_p]:mt-0
-        " role="alert"><Toast message={error} type="error" />
-          <p>{error}</p>
-          {!editing && (
-            <button type="button" className="admin-button" onClick={retryLoad}>
-              <RefreshCw size={14} /> Tải lại dữ liệu
-            </button>
-          )}
-        </div>
-      )}
-      <form className="admin-detail-card" onSubmit={submit}>
+      <AdminErrorBox message={loadError} onRetry={retryLoad} />
+      <AdminErrorBox message={error} />
+      <form className="admin-detail-card" onSubmit={submit} noValidate>
         <div className="grid grid-cols-2 gap-[14px] max-[760px]:grid-cols-1">
-          <label className="
-            grid content-start gap-[6px] text-[14px] font-extrabold text-[#1b1d22]
-            [&_select]:w-full [&_span]:text-[13px] [&_span]:font-bold
-            [&_span]:text-[#6b7080] col-span-full max-[760px]:col-auto
-          ">Tiêu đề đề bài
-            <input className="admin-field" name="title" value={form.title} onChange={updateField} maxLength={255} required />
-          </label>
-          <label className="
-            grid content-start gap-[6px] text-[14px] font-extrabold text-[#1b1d22]
-            [&_select]:w-full [&_span]:text-[13px] [&_span]:font-bold
-            [&_span]:text-[#6b7080]
-          ">Chủ đề
-            <select className="admin-field w-auto min-w-[125px]" name="topicId" value={form.topicId} onChange={updateField} required>
+          <Field name="title" label="Tiêu đề đề bài" required error={fieldErrors.title} className="col-span-full">
+            <input className="admin-field" {...fieldProps("title")} maxLength={255} required />
+          </Field>
+          <Field name="topicId" label="Chủ đề" required error={fieldErrors.topicId}>
+            <select className="admin-field" {...fieldProps("topicId")} required>
               <option value="">Chọn chủ đề Writing</option>
               {topics.map((topic) => <option value={topic.id} key={topic.id}>{topic.name}</option>)}
             </select>
-          </label>
-          <label className="
-            grid content-start gap-[6px] text-[14px] font-extrabold text-[#1b1d22]
-            [&_select]:w-full [&_span]:text-[13px] [&_span]:font-bold
-            [&_span]:text-[#6b7080]
-          ">Loại bài
-            <select className="admin-field w-auto min-w-[125px]" name="writingType" value={form.writingType} onChange={updateField}>
+          </Field>
+          <Field name="writingType" label="Loại bài" required error={fieldErrors.writingType}>
+            <select className="admin-field" {...fieldProps("writingType")} required>
               <option value="">Chọn Task 1 hoặc Task 2</option>
               {writingTaskOptions.map((type) => <option value={type.id} key={type.id}>{type.label}</option>)}
             </select>
-            <span>Chọn loại IELTS Writing để phân loại đề bài.</span>
-          </label>
-          <label className="
-            grid content-start gap-[6px] text-[14px] font-extrabold text-[#1b1d22]
-            [&_select]:w-full [&_span]:text-[13px] [&_span]:font-bold
-            [&_span]:text-[#6b7080]
-          ">Trạng thái
-            <select className="admin-field w-auto min-w-[125px]" name="status" value={form.status} onChange={updateField}>
+          </Field>
+          <Field name="status" label="Trạng thái">
+            <select className="admin-field" {...fieldProps("status")}>
               <option value="DRAFT">Bản nháp</option><option value="PUBLISHED">Công khai</option><option value="HIDDEN">Ẩn</option>
             </select>
-          </label>
-          <label className="
-            grid content-start gap-[6px] text-[14px] font-extrabold text-[#1b1d22]
-          ">Hình ảnh
+          </Field>
+          <label className={fieldLabelClass}>Hình ảnh
             <AdminImageUpload imageFile={imageFile} imageInput={imageInput} onChange={selectImage} />
           </label>
-          <label className="
-            grid content-start gap-[6px] text-[14px] font-extrabold text-[#1b1d22]
-            [&_select]:w-full [&_span]:text-[13px] [&_span]:font-bold
-            [&_span]:text-[#6b7080] col-span-full max-[760px]:col-auto
-          ">Nội dung đề bài
-            <textarea className="admin-field min-h-28 resize-y" name="questionText" value={form.questionText} onChange={updateField} required />
-          </label>
-          <label className="
-            grid content-start gap-[6px] text-[14px] font-extrabold text-[#1b1d22]
-            [&_select]:w-full [&_span]:text-[13px] [&_span]:font-bold
-            [&_span]:text-[#6b7080] col-span-full max-[760px]:col-auto
-          ">Hướng dẫn (không bắt buộc)
-            <textarea className="admin-field min-h-28 resize-y" name="instruction" value={form.instruction} onChange={updateField} />
-          </label>
-          <label className="
-            grid content-start gap-[6px] text-[14px] font-extrabold text-[#1b1d22]
-            [&_select]:w-full [&_span]:text-[13px] [&_span]:font-bold
-            [&_span]:text-[#6b7080] col-span-full max-[760px]:col-auto
-          ">Bài tham khảo (không bắt buộc)
-            <textarea className="admin-field min-h-28 resize-y" name="referenceAnswer" value={form.referenceAnswer} onChange={updateField} />
-          </label>
+          <Field name="questionText" label="Nội dung đề bài" required error={fieldErrors.questionText} className="col-span-full">
+            <textarea className="admin-field min-h-28 resize-y" {...fieldProps("questionText")} required />
+          </Field>
+          <Field name="instruction" label="Hướng dẫn (không bắt buộc)" className="col-span-full">
+            <textarea className="admin-field min-h-28 resize-y" {...fieldProps("instruction")} />
+          </Field>
+          <Field name="referenceAnswer" label="Bài tham khảo (không bắt buộc)" className="col-span-full">
+            <textarea className="admin-field min-h-28 resize-y" {...fieldProps("referenceAnswer")} />
+          </Field>
         </div>
         {previewSrc && (
-          <div className="px-[18px] pb-[18px]">
-            <span className="mb-1.5 block text-[14px] font-extrabold text-[#424b5a]">Xem trước ảnh</span>
+          <div className="mt-[14px]">
+            <span className="mb-1.5 block text-[15px] font-extrabold text-(--am-ink)">Xem trước ảnh</span>
             {previewFailed ? (
-              <p className="text-[15px] text-[#a63240]" role="alert">Không tải được ảnh xem trước.</p>
+              <p className="admin-field-error" role="alert">Không tải được ảnh xem trước.</p>
             ) : (
-              <img className="h-32 w-56 rounded-xl border border-[#e4e7ed] object-contain" src={previewSrc} alt="Xem trước ảnh đề Writing" onError={() => setPreviewFailed(true)} />
+              <img className="h-32 w-56 rounded-xl border border-(--am-line) object-contain" src={previewSrc} alt="Xem trước ảnh đề Writing" onError={() => setPreviewFailed(true)} />
             )}
             <button type="button" className="admin-button mt-2" onClick={removeImage}>Xóa ảnh</button>
           </div>
         )}
-        <div className="flex flex-wrap justify-end gap-2 px-[18px] pb-[18px]">
-          <button type="button" className="admin-button" onClick={() => setPreviewOpen(true)}><Eye size={15} /> Xem trước</button>
-          <button type="button" className="admin-button" onClick={() => navigate("/admin/writing")}>Hủy</button>
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          <Link className="admin-button" to={listPath}>Hủy</Link>
           <button type="submit" className="admin-button is-primary" disabled={saving}><Save size={15} /> {saving ? "Đang lưu..." : editing ? "Lưu thay đổi" : "Tạo đề"}</button>
         </div>
       </form>
-
-      {previewOpen && (
-        <div className="fixed inset-0 z-[60] grid place-items-center bg-[#10172580] p-[18px]" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPreviewOpen(false); }}>
-          <section className="admin-dialog max-h-[90dvh] w-full max-w-[680px] overflow-auto" role="dialog" aria-modal="true" aria-labelledby="admin-preview-title">
-            <button type="button" className="admin-button is-small float-right" onClick={() => setPreviewOpen(false)}>Đóng</button>
-            <h3 id="admin-preview-title">{form.title || "Chưa có tiêu đề"}</h3>
-            {previewSrc && !previewFailed && <img className="
-              my-[10px] block max-h-[280px] max-w-full rounded-xl border border-[#e4e7ed]
-              object-contain
-            " src={previewSrc} alt="Ảnh minh họa đề Writing" />}
-            <p className="whitespace-pre-wrap break-words text-[15px] leading-[1.75] text-[#1b1d22]">{form.questionText || "Nội dung đề bài sẽ hiển thị tại đây."}</p>
-            {form.instruction && <div className="
-              mt-[9px] text-[14px] leading-[1.6] [&_strong]:mb-0.5 [&_strong]:block
-              [&_p]:m-0 [&_p]:whitespace-pre-wrap [&_p]:text-[#6b7080]
-            "><strong>Hướng dẫn</strong><p>{form.instruction}</p></div>}
-          </section>
-        </div>
-      )}
     </div>
   );
 }

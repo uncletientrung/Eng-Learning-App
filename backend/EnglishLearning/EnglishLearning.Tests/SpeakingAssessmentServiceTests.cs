@@ -299,6 +299,27 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
             It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    // Trung bình 4 tiêu chí là 6.25, làm tròn thành 6.5 dù Gemini tính ra số khác.
+    [Theory]
+    [InlineData(6.0)]
+    [InlineData(6.25)]
+    [InlineData(0)]
+    public async Task ProcessGradingAsync_ComputesOverallScoreWhenAiMiscalculatesIt(double aiScore)
+    {
+        var result = ValidResult();
+        result.OverallScore = (decimal)aiScore;
+        _llm
+            .Setup(service => service.GradeAsync(
+                It.IsAny<IReadOnlyList<SpeakingGradingInputDto>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(result);
+
+        await _service.ProcessGradingAsync(_attempt.Id);
+
+        Assert.Equal("GRADED", _attempt.Status);
+        Assert.Equal(6.5m, _attempt.OverallScore);
+    }
+
     [Fact]
     public async Task ProcessGradingAsync_InvalidAiResultMarksAttemptFailed()
     {
@@ -372,6 +393,81 @@ public sealed class SpeakingAssessmentServiceTests : IDisposable
         _repository.Verify(repository => repository.SaveAttemptAsync(
             It.IsAny<UserSpeakingAttempt>(),
             It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    // Đề có câu 12 đã trả lời và câu 13 chưa trả lời.
+    [Theory]
+    [InlineData(10)]
+    [InlineData(300)]
+    public async Task SubmitAttemptAsync_RejectsUnansweredQuestionsWhileTimeRemains(
+        int partSeconds) =>
+        Assert.False(await TrySubmitWithUnansweredQuestion(3, partSeconds));
+
+    [Theory]
+    [InlineData(10, 10)]
+    [InlineData(295, 300)]
+    [InlineData(300, null)]
+    public async Task SubmitAttemptAsync_AllowsUnansweredQuestionsWhenPartTimeIsUp(
+        int spokenSeconds, int? partSeconds) =>
+        Assert.True(await TrySubmitWithUnansweredQuestion(spokenSeconds, partSeconds));
+
+    private async Task<bool> TrySubmitWithUnansweredQuestion(int spokenSeconds, int? partSeconds)
+    {
+        File.WriteAllBytes(
+            Path.Combine(_audioRoot, "3", "5", "12.wav"),
+            CreatePcmWav(spokenSeconds, 0.1));
+        _question.ResponseTime = partSeconds;
+        var unanswered = new SpeakingQuestion
+        {
+            Id = 13, QuestionNumber = 2, ResponseTime = partSeconds
+        };
+        _attempt.Status = "IN_PROGRESS";
+        _repository
+            .Setup(repository => repository.GetOwnedAttemptAsync(
+                3, _attempt.Id, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_attempt);
+        _repository
+            .Setup(repository => repository.GetQuestionIdsAsync(
+                _attempt.ExerciseId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([_question.Id, unanswered.Id]);
+        _repository
+            .Setup(repository => repository.GetExerciseWithQuestionsAsync(
+                _attempt.ExerciseId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SpeakingExercise
+            {
+                Id = _attempt.ExerciseId, Questions = [_question, unanswered]
+            });
+        _repository
+            .Setup(repository => repository.GetAnswersAsync(
+                _attempt.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_attempt.UserSpeakingAnswers.ToList());
+
+        try
+        {
+            await _service.SubmitAttemptAsync(3, _attempt.Id);
+        }
+        catch (ArgumentException)
+        {
+            Assert.Equal("IN_PROGRESS", _attempt.Status);
+            return false;
+        }
+
+        Assert.Equal("SUBMITTED", _attempt.Status);
+        return true;
+    }
+
+    [Fact]
+    public async Task ProcessGradingAsync_GradesAnsweredQuestionsWhenOthersWereSkipped()
+    {
+        _attempt.Exercise.Questions = [_question, new SpeakingQuestion { Id = 13, QuestionNumber = 2 }];
+
+        await _service.ProcessGradingAsync(_attempt.Id);
+
+        Assert.Equal("GRADED", _attempt.Status);
+        _llm.Verify(service => service.GradeAsync(
+            It.Is<IReadOnlyList<SpeakingGradingInputDto>>(inputs =>
+                inputs.Count == 1 && inputs[0].QuestionId == _question.Id),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

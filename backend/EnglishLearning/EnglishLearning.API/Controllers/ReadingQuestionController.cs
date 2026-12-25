@@ -41,6 +41,10 @@ public class ReadingQuestionController: ControllerBase
             {
                 return Ok(await readingQuestionService.AddAsync(exerciseId, readingQuestionDTO));
             }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
             catch (ArgumentException ex)
             {
                 return BadRequest(ex.Message);
@@ -52,7 +56,7 @@ public class ReadingQuestionController: ControllerBase
     {
         if (!await _tests.CanViewExerciseAsync(User, exerciseId)) return NotFound();
         var result = await readingQuestionService.GetByIdAsync(exerciseId, questionId);
-        return Ok(result.HideAnswersFor(User));
+        return result == null ? NotFound() : Ok(result.HideAnswersFor(User));
     }
 
     [HttpPut("{questionId:int}")]

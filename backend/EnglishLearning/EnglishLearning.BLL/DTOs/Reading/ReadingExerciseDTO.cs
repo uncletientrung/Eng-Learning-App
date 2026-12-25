@@ -1,8 +1,11 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace EnglishLearning.BLL.DTOs;
 
 public class ReadingExerciseDTO
 {
     public int Id { get; set; }
+    [Required(ErrorMessage = "Vui lòng nhập tiêu đề Passage."), StringLength(255, ErrorMessage = "Tiêu đề Passage tối đa 255 ký tự.")]
     public string title { get; set; }
     
     public int? TopicId{ get; set; }    

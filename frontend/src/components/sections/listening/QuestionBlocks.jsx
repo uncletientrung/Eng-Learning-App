@@ -1,7 +1,3 @@
-export function QuestionImage({ src }) {
-    return <img src={src} alt="Hình minh họa của câu hỏi" className="my-2 h-auto max-w-full rounded-lg border border-[#1a1a12]/20 bg-white" />;
-}
-
 export function Instruction({ children }) {
     return <p className="whitespace-pre-wrap py-1 italic text-[#1a1a12]/70">{children}</p>;
 }

@@ -1,6 +1,6 @@
  import {useState} from "react";
 import { getNumberLabel } from "../../../utils/questionNumbers.js";
-import { Instruction, QuestionImage, QuestionTable } from "./QuestionBlocks.jsx";
+import { Instruction, QuestionTable } from "./QuestionBlocks.jsx";
 import { toBlocks } from "../../../utils/questionBlocks.js";
 
 const MultipleChoiceGroup = ({
@@ -74,7 +74,7 @@ const MultipleChoiceGroup = ({
             <div className={reviewMode ? "space-y-6" : "space-y-4"}>
                 {normalizedQuestions.map((q) => {
                     const current = getAnswer(q.id);
-                    // Hướng dẫn, hình, bảng nằm phía trên; các dòng chữ còn lại là câu hỏi.
+                    // Hướng dẫn, bảng nằm phía trên; các dòng chữ còn lại là câu hỏi.
                     const blocks = toBlocks(q.text);
                     const stem = blocks.filter(block => block.type === "text").map(block => block.text).join("\n");
 
@@ -82,7 +82,6 @@ const MultipleChoiceGroup = ({
                         <div key={q.id} className="space-y-2" id={`question-${q.id}`}>
                             {blocks.map((block, i) => {
                                 if (block.type === "instruction") return <Instruction key={i}>{block.text}</Instruction>;
-                                if (block.type === "image") return <QuestionImage key={i} src={block.src} />;
                                 if (block.type === "table") return <QuestionTable key={i} rows={block.rows} />;
                                 return null;
                             })}

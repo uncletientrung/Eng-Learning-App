@@ -4,7 +4,7 @@ import useAdminTableSort from "../../../components/admin/useAdminTableSort";
 import AdminPagination from "../../../components/admin/AdminPagination";
 import AdminRowActions from "../../../components/admin/AdminRowActions";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, FilePlus2, Pencil, Plus, Save, Search, Trash2, X } from "lucide-react";
+import { ArrowUpRight, FilePlus2, Pencil, Plus, Save, Search, Trash2 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import {
   deleteListeningTest,
@@ -13,9 +13,15 @@ import {
   updateListeningTest,
 } from "../../../services/listeningAdminApi.js";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle";
+import ListeningBreadcrumb from "./ListeningBreadcrumb.jsx";
 import { getListeningState, rememberTest, rememberTests } from "./listeningStore.js";
 import { countTestQuestions } from "./listeningQuestionCount.js";
 import {uploadTestImage} from "../../../services/testImageUpload.js";
+import useUrlState from "../../../components/admin/useUrlState";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import AdminModal from "../../../components/admin/AdminModal";
+import AdminConfirmDialog from "../../../components/admin/AdminConfirmDialog";
+import { fieldLabelClass } from "../../../components/admin/adminUtils";
 
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
 const LEVELS = ["EASY", "MEDIUM", "HARD"];
@@ -26,12 +32,12 @@ export default function AdminListeningExercisePage() {
   const [loading, setLoading] = useState(() => !getListeningState().complete);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice ?? "");
-  const [search, setSearch] = useState("");
-  const [levelFilter, setLevelFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [search, setSearch] = useUrlState("search", "");
+  const [levelFilter, setLevelFilter] = useUrlState("level", "");
+  const [statusFilter, setStatusFilter] = useUrlState("status", "");
   const [busyId, setBusyId] = useState(null);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useUrlState("page", 1);
+  const [pageSize, setPageSize] = useUrlState("pageSize", 10);
   const sorting = useAdminTableSort(() => { setPage(1); });
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [imageFile, setImageFile] = useState(null);
@@ -76,6 +82,12 @@ export default function AdminListeningExercisePage() {
 
     return () => controller.abort();
   }, [refreshVersion]);
+
+  const reload = () => {
+    setLoading(true);
+    setError("");
+    setRefreshVersion((version) => version + 1);
+  };
 
   const filtered = useMemo(() => {
     return tests.filter((test) => {
@@ -124,6 +136,26 @@ export default function AdminListeningExercisePage() {
     setNotice("");
   };
 
+  const handleEditImageChange = (event) => {
+    const file = event.target.files?.[0];
+    setImageFile(null);
+    setPreviewUrl("");
+    setEditError("");
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setEditError("Chỉ hỗ trợ ảnh JPG, PNG và WEBP.");
+      event.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setEditError("Hình ảnh không được vượt quá 5MB.");
+      event.target.value = "";
+      return;
+    }
+    setImageFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
+  };
+
   const saveEdit = async (event) => {
     event.preventDefault();
     if (!editingTest || saving) return;
@@ -151,7 +183,6 @@ export default function AdminListeningExercisePage() {
         level: editForm.level,
         image_url: imageUrl
       };
-      console.log(payload);
       await updateListeningTest(editingTest.id, payload);
 
       setTests((prev) => prev.map((test) =>
@@ -159,13 +190,11 @@ export default function AdminListeningExercisePage() {
               ? { ...test, ...payload, image_url: imageUrl }
               : test
       ));
-      setNotice(`Đã cập nhật Listening Test #${editingTest.id} thành công.`);
+      setNotice(`Đã cập nhật đề Listening #${editingTest.id} thành công.`);
       closeEdit();
-      setLoading(true);
-      setError("");
       setRefreshVersion((v) => v + 1);
     } catch (err) {
-      setEditError(err.message || "Không thể cập nhật Listening Test.");
+      setEditError(err.message || "Không thể cập nhật đề Listening.");
     } finally {
       setSaving(false);
     }
@@ -205,14 +234,12 @@ export default function AdminListeningExercisePage() {
     try {
       await deleteListeningTest(id);
       setTests((prev) => prev.filter((test) => String(test.id) !== String(id)));
-      setNotice(`Đã xóa Listening Test #${id} thành công.`);
+      setNotice(`Đã xóa đề Listening #${id} thành công.`);
       setDeletingTest(null);
-      setLoading(true);
-      setError("");
       setRefreshVersion((v) => v + 1);
     } catch (err) {
       setDeleteError(
-          err.message || "Không thể xóa Listening Test. Kiểm tra ràng buộc dữ liệu trên backend."
+          err.message || "Không thể xóa đề Listening. Kiểm tra ràng buộc dữ liệu trên backend."
       );
     } finally {
       setDeleting(false);
@@ -221,6 +248,7 @@ export default function AdminListeningExercisePage() {
 
   return (
       <div>
+        <ListeningBreadcrumb />
         <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
           <div>
             <AdminPageTitle title="Quản lý đề Listening" />
@@ -234,11 +262,7 @@ export default function AdminListeningExercisePage() {
         </div>
 
         <Toast message={notice} onClose={() => setNotice("")} />
-        {error && (
-            <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[15px] text-red-700"><Toast message={error} type="error" />
-              {error}
-            </div>
-        )}
+        <AdminErrorBox message={error} onRetry={reload} />
 
         <div className="admin-list-filters">
           <label>
@@ -247,6 +271,7 @@ export default function AdminListeningExercisePage() {
                 value={search}
                 onChange={(event) => { setSearch(event.target.value); setPage(1); }}
                 placeholder="Tìm kiếm tên đề Listening..."
+                aria-label="Tìm kiếm đề Listening"
             />
           </label>
           <select
@@ -279,8 +304,8 @@ export default function AdminListeningExercisePage() {
           </select>
         </div>
 
-        <section className="admin-list-table-wrap">
-          {loading ? (
+        {(loading || !error || tests.length > 0) && <section className="admin-list-table-wrap">
+          {loading && !tests.length ? (
               <div role="status" className="admin-list-empty">
                 Đang tải đề Listening...
               </div>
@@ -379,37 +404,17 @@ export default function AdminListeningExercisePage() {
               </div>
           )}
           <AdminPagination page={currentPage} pageSize={pageSize} totalCount={filtered.length} disabled={loading} onChange={(nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize); }} />
-        </section>
+        </section>}
 
-        {/* Modal sửa Listening Test */}
         {editingTest && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-              <div
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby="edit-listening-test-title"
-                  className="admin-dialog w-full max-w-lg"
-              >
-                <div className="mb-5 flex items-center justify-between gap-3">
-                  <div>
-                    <h2 id="edit-listening-test-title" className="text-base font-black text-[#1b1d22]">
-                      Sửa Listening Test #{editingTest.id}
-                    </h2>
-                    <p className="mt-1 text-[15px] text-[#6b7080]">Cập nhật tên đề và độ khó.</p>
-                  </div>
-                  <button
-                      type="button"
-                      aria-label="Đóng"
-                      disabled={saving}
-                      onClick={closeEdit}
-                      className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-
-                <form onSubmit={saveEdit}>
-                  <label className="mb-4 block text-[15px] font-bold text-[#1b1d22]">
+            <AdminModal
+                title={`Sửa đề Listening #${editingTest.id}`}
+                busy={saving}
+                dirty={Boolean(imageFile) || editForm.title !== (editingTest.title ?? "") || editForm.level !== (editingTest.level ?? "")}
+                onClose={closeEdit}
+            >
+                <form className="grid gap-4" onSubmit={saveEdit}>
+                  <label className={fieldLabelClass}>
                     Tiêu đề *
                     <input
                         required
@@ -417,16 +422,17 @@ export default function AdminListeningExercisePage() {
                         value={editForm.title}
                         disabled={saving}
                         onChange={(event) => setEditForm((prev) => ({ ...prev, title: event.target.value }))}
-                        className="admin-field mt-2"
+                        className="admin-field"
                     />
                   </label>
-                  <label className="mb-5 block text-[15px] font-bold text-[#1b1d22]">
+                  <label className={fieldLabelClass}>
                     Độ khó *
                     <select
+                        required
                         value={editForm.level}
                         disabled={saving}
                         onChange={(event) => setEditForm((prev) => ({ ...prev, level: event.target.value }))}
-                        className="admin-field mt-2"
+                        className="admin-field"
                     >
                       <option value="">Chọn độ khó</option>
                       {editForm.level && !LEVELS.includes(editForm.level) && (
@@ -436,61 +442,31 @@ export default function AdminListeningExercisePage() {
                           <option key={level} value={level}>{level}</option>
                       ))}
                     </select>
-                    <div className="mb-5">
-                      <label className="mb-2 block text-[14px] font-extrabold text-[#1b1d22]">
-                        Hình ảnh đề thi
-                      </label>
-
-                      {/* Preview */}
-                      <div className="mb-3 flex h-[125px] w-full items-center justify-center overflow-hidden rounded-xl border border-[#e4e7ed] bg-[#f1f3f7]">
-                        {previewUrl || editForm.image_url ? (
-                            <img
-                                src={previewUrl || editForm.image_url}
-                                alt="Hình ảnh đề thi"
-                                className="h-full w-full object-contain"
-                            />
-                        ) : (
-                            <span className="text-[15px] text-slate-400">
-                Chưa có hình ảnh
-            </span>
-                        )}
-                      </div>
-
-                      <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          disabled={saving}
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-
-                            if (!file) return;
-
-                            if (file.size > 5 * 1024 * 1024) {
-                              setEditError("Hình ảnh không được vượt quá 5MB");
-                              e.target.value = "";
-                              return;
-                            }
-
-                            setImageFile(file);
-                            setPreviewUrl(URL.createObjectURL(file));
-                            setEditError("");
-                          }}
-                          className="w-full rounded-xl border border-[#e4e7ed] p-3 text-[15px] file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-bold file:text-[#355fc8] cursor-pointer"
-                      />
-
-                      <p className="mt-2 text-[14px] text-[#6b7080]">
-                        Hỗ trợ JPG, PNG, WEBP. Tối đa 5MB.
-                        Không chọn ảnh mới sẽ giữ nguyên ảnh cũ.
-                      </p>
-                    </div>
                   </label>
-
-
-                  {editError && (
-                      <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-[15px] text-red-600"><Toast message={editError} type="error" />
-                        {editError}
-                      </p>
-                  )}
+                  <div>
+                    <label htmlFor="edit-listening-test-image" className="mb-1.5 block font-extrabold">Hình ảnh đề thi</label>
+                    <div className="mb-3 flex items-center justify-center rounded-xl border border-(--am-line) bg-(--am-subtle) p-3">
+                      {previewUrl || editForm.image_url ? (
+                          <img
+                              src={previewUrl || editForm.image_url}
+                              alt="Hình ảnh đề Listening"
+                              className="h-[160px] max-w-full rounded-lg object-contain"
+                          />
+                      ) : (
+                          <span className="flex h-[100px] items-center text-[15px] text-(--am-muted)">Chưa có hình ảnh</span>
+                      )}
+                    </div>
+                    <input
+                        id="edit-listening-test-image"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={saving}
+                        onChange={handleEditImageChange}
+                        className="admin-file"
+                    />
+                    <p className="mt-2 text-[14px] text-(--am-muted)">JPG, PNG hoặc WEBP, tối đa 5 MB. Không chọn ảnh mới thì giữ ảnh hiện tại.</p>
+                  </div>
+                  <AdminErrorBox message={editError} />
                   <div className="flex justify-end gap-2">
                     <button
                         type="button"
@@ -502,60 +478,26 @@ export default function AdminListeningExercisePage() {
                     </button>
                     <button
                         type="submit"
-                        disabled={saving || !editForm.title.trim() || !editForm.level}
+                        disabled={saving}
                         className="admin-button is-primary"
                     >
                       <Save size={15} /> {saving ? "Đang lưu..." : "Lưu thay đổi"}
                     </button>
                   </div>
                 </form>
-              </div>
-            </div>
+            </AdminModal>
         )}
 
-        {/* Modal xác nhận xóa */}
         {deletingTest && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-              <div
-                  role="alertdialog"
-                  aria-modal="true"
-                  aria-labelledby="delete-listening-test-title"
-                  className="admin-dialog w-full max-w-md"
-              >
-                <h2 id="delete-listening-test-title" className="text-base font-black text-[#1b1d22]">
-                  Xóa Listening Test?
-                </h2>
-                <p className="mt-3 text-[15px] leading-6 text-slate-600">
-                  Bạn có chắc muốn xóa <strong>{deletingTest.title}</strong> (#{deletingTest.id})?
-                </p>
-                <p className="mt-2 rounded-lg bg-amber-50 p-3 text-[15px] leading-5 text-amber-800">
-                  Đề cùng {deletingTest.listeningExercises?.length ?? 0} Part bên trong sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.
-                </p>
-                {deleteError && (
-                    <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-[15px] text-red-600"><Toast message={deleteError} type="error" />
-                      {deleteError}
-                    </p>
-                )}
-                <div className="mt-6 flex justify-end gap-2">
-                  <button
-                      type="button"
-                      disabled={deleting}
-                      onClick={() => setDeletingTest(null)}
-                      className="admin-button"
-                  >
-                    Hủy
-                  </button>
-                  <button
-                      type="button"
-                      disabled={deleting}
-                      onClick={confirmDelete}
-                      className="admin-button is-delete"
-                  >
-                    <Trash2 size={15} /> {deleting ? "Đang xóa..." : "Xác nhận xóa"}
-                  </button>
-                </div>
-              </div>
-            </div>
+            <AdminConfirmDialog
+                title="Xóa đề Listening?"
+                message={<>Bạn có chắc muốn xóa <strong>{deletingTest.title}</strong> (#{deletingTest.id})?</>}
+                note={`Đề cùng ${deletingTest.listeningExercises?.length ?? 0} Part bên trong sẽ không còn hiển thị với quản trị viên và học viên. Bài nộp cũ vẫn được giữ lại.`}
+                pending={deleting}
+                error={deleteError}
+                onCancel={() => setDeletingTest(null)}
+                onConfirm={confirmDelete}
+            />
         )}
       </div>
   );

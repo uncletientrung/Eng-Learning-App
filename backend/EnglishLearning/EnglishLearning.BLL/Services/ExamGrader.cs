@@ -58,6 +58,33 @@ public static class ExamGrader
             $"Mỗi đề có tối đa {limit} câu. Các câu khác trong đề đã chiếm {count.Others} câu, câu này tính là {questions} câu.");
     }
 
+    /// <summary>
+    /// Số câu phải từ 1 đến 40 và không trùng câu khác trong đề. <paramref name="numbers"/> là số câu đang có
+    /// theo id câu hỏi. Câu cũ giữ nguyên số thì vẫn sửa được nội dung.
+    /// </summary>
+    public static void EnsureQuestionNumber(IReadOnlyDictionary<int, byte> numbers, int questionId, byte number)
+    {
+        if (numbers.TryGetValue(questionId, out var current) && current == number) return;
+        if (number is < 1 or > IeltsBand.FullTestQuestions)
+            throw new ArgumentException($"Số câu phải từ 1 đến {IeltsBand.FullTestQuestions}.");
+        if (numbers.Any(other => other.Key != questionId && other.Value == number))
+            throw new ArgumentException($"Đề này đã có câu {number}. Hãy chọn số câu khác.");
+    }
+
+    public static void EnsureBlankAnswers(IEnumerable<string?>? answers)
+    {
+        if (answers == null || !answers.Any() || answers.Any(string.IsNullOrWhiteSpace))
+            throw new ArgumentException("Vui lòng nhập đáp án đúng cho ô trống.");
+    }
+
+    public static void EnsureOptions(IEnumerable<(string? Text, bool IsCorrect)>? options)
+    {
+        if (options == null || !options.Any() || options.Any(o => string.IsNullOrWhiteSpace(o.Text)))
+            throw new ArgumentException("Vui lòng nhập nội dung cho tất cả lựa chọn.");
+        if (!options.Any(o => o.IsCorrect))
+            throw new ArgumentException("Vui lòng chọn ít nhất một đáp án đúng.");
+    }
+
     private static QuestionScore Grade(
         List<(string Key, string Text, bool IsCorrect)> options, List<string> blanks, string? userAnswer, bool keyFirst)
     {

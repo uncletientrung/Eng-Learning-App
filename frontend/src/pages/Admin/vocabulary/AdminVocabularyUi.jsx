@@ -18,16 +18,14 @@ export function VocabularyPageHeader({ title, children }) {
 }
 
 // Đầu trang con (chi tiết, thêm, sửa), cùng bố cục với Writing.
-export function VocabularySubHeader({ title, note, children }) {
+export function VocabularySubHeader({ title, children }) {
   return <div className="mb-[22px] flex items-start justify-between gap-4 max-[760px]:mb-4 max-[760px]:flex-col max-[760px]:items-stretch">
-    <div className="min-w-0"><AdminPageTitle title={title} />{note && <p>{note}</p>}</div>
+    <div className="min-w-0"><AdminPageTitle title={title} /></div>
     <div className="flex shrink-0 flex-wrap gap-2">{children}</div>
   </div>;
 }
 
-export function VocabularyErrorBox({ message }) {
-  return message ? <div role="alert" className="mb-[13px] rounded-xl border border-[#f1c1c5] bg-[#fff4f5] px-[15px] py-[13px] text-[15px] text-[#a63240]"><Toast message={message} type="error" />{message}</div> : null;
-}
+export { default as VocabularyErrorBox } from "../../../components/admin/AdminErrorBox";
 
 // Thẻ tóm tắt một bộ từ hoặc chủ đề: ảnh, mô tả và trạng thái trên cùng một hàng.
 export function VocabularyOverview({ item, label, disabled, onToggleStatus }) {

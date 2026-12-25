@@ -9,10 +9,11 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { getCurrentUser, logout } from "../../services/authApi";
 import AdminConfirmProvider from "./AdminConfirmProvider";
 import AdminSidebar from "./AdminSidebar";
+import { rememberSearch } from "./useUrlState";
 import "./AdminLayout.css";
 import "./AdminManagement.css";
 
-const examModules = { writing: "Writing", speaking: "Speaking", reading: "Reading", listening: "Listening" };
+const examModules = { writing: "Writing", speaking: "Speaking", reading: "Reading", listening: "Listening", translation: "Translation" };
 
 function AdminExamNav({ pathname }) {
   const module = pathname.split("/")[2];
@@ -49,7 +50,11 @@ function loadPreferences() {
 function currentTitle(pathname) {
   if (pathname.startsWith("/admin/grammar/lessons/new")) return "Thêm bài học Grammar";
   if (pathname.startsWith("/admin/grammar/lessons/")) return "Chỉnh sửa bài học Grammar";
-  if (pathname.startsWith("/admin/grammar")) return "Quản lý Grammar";
+  if (pathname.startsWith("/admin/grammar")) {
+    if (pathname.endsWith("/create")) return "Thêm danh mục Grammar";
+    if (pathname.endsWith("/edit")) return "Chỉnh sửa danh mục Grammar";
+    return pathname === "/admin/grammar" ? "Quản lý Grammar" : "Chi tiết Grammar";
+  }
   if (pathname.startsWith("/admin/users")) {
     if (pathname.endsWith("/create")) return "Thêm người dùng";
     if (pathname.endsWith("/edit")) return "Chỉnh sửa người dùng";
@@ -59,7 +64,13 @@ function currentTitle(pathname) {
   if (pathname.startsWith("/admin/payments")) return "Quản lý đơn hàng";
   if (pathname.startsWith("/admin/packages")) return "Quản lý gói học";
   if (pathname.startsWith("/admin/statistics")) return "Thống kê";
-  if (pathname.startsWith("/admin/translation")) return "Quản lý Translation";
+  if (pathname.startsWith("/admin/translation")) {
+    if (pathname.startsWith("/admin/translation/submissions")) return "Bài nộp Translation";
+    const noun = pathname.includes("/exercises/") ? "bài dịch" : "nhóm bài dịch";
+    if (pathname.endsWith("/create")) return `Thêm ${noun}`;
+    if (pathname.endsWith("/edit")) return `Chỉnh sửa ${noun}`;
+    return pathname === "/admin/translation" ? "Quản lý Translation" : `Chi tiết ${noun}`;
+  }
   if (pathname.startsWith("/admin/idioms")) {
     if (/^\/admin\/idioms\/\d+\/idioms\//.test(pathname)) return pathname.endsWith("/edit") ? "Chỉnh sửa thành ngữ" : "Thêm thành ngữ";
     if (pathname.endsWith("/create")) return "Thêm chủ đề thành ngữ";
@@ -97,7 +108,7 @@ function currentTitle(pathname) {
   if (pathname.includes("/writing/edit/")) return "Chỉnh sửa đề Writing";
   if (pathname.match(/\/admin\/writing\/\d+/)) return "Chi tiết đề Writing";
   if (pathname.startsWith("/admin/writing")) return "Quản lý Writing";
-  return "Dashboard";
+  return /^\/admin\/?$/.test(pathname) ? "Dashboard" : "Không tìm thấy trang";
 }
 
 export default function AdminLayout() {
@@ -107,6 +118,7 @@ export default function AdminLayout() {
   const { dark, sidebarExpanded } = preferences;
   const location = useLocation();
   const navigate = useNavigate();
+  useEffect(() => { rememberSearch(location.pathname, location.search); }, [location.pathname, location.search]);
   const user = getCurrentUser();
   const title = currentTitle(location.pathname);
   const initials = (user?.name || "A").trim().charAt(0).toUpperCase();
@@ -163,7 +175,7 @@ export default function AdminLayout() {
         <header className="admin-header relative z-10 flex min-h-[76px] items-center justify-between gap-[18px] border-b border-[#e4e7ed] bg-white px-[30px] py-3 max-[768px]:min-h-[68px] max-[768px]:justify-start max-[768px]:gap-2.5 max-[768px]:px-[14px] max-[768px]:py-2.5">
           <button
             type="button"
-            className="hidden size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#f1f3f7] text-[#1b1d22] max-[768px]:inline-flex"
+            className="hidden size-11 shrink-0 items-center justify-center rounded-[10px] bg-[#f1f3f7] text-[#1b1d22] max-[768px]:inline-flex"
             aria-label="Mở menu"
             aria-controls="admin-sidebar"
             aria-expanded={mobileOpen}
@@ -178,17 +190,18 @@ export default function AdminLayout() {
             <button
               type="button"
               className="inline-flex items-center gap-[9px] rounded-xl bg-transparent p-1 text-inherit hover:bg-[#f1f3f7]"
+              aria-label={`Tài khoản ${user?.name || "Quản trị viên"}`}
               aria-expanded={accountOpen}
               onClick={() => setAccountOpen((value) => !value)}
             >
               <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#e7edff] text-sm font-black text-[#355fc8]">{initials}</span>
-              <span className="grid text-left [&_strong]:max-w-40 [&_strong]:overflow-hidden [&_strong]:text-ellipsis [&_strong]:whitespace-nowrap [&_strong]:text-xs [&_small]:text-xs [&_small]:text-[#6b7080] max-[768px]:hidden">
+              <span className="grid text-left [&_strong]:max-w-40 [&_strong]:overflow-hidden [&_strong]:text-ellipsis [&_strong]:whitespace-nowrap [&_strong]:text-xs [&_small]:text-xs [&_small]:text-(--am-header-muted) max-[768px]:hidden">
                 <strong>{user?.name || "Quản trị viên"}</strong>
                 <small>Admin</small>
               </span>
             </button>
             {accountOpen && (
-              <div className="absolute right-0 top-[calc(100%+9px)] z-30 w-[220px] rounded-[13px] border border-[#e4e7ed] bg-white p-2 shadow-[0_12px_30px_#1720331a] [&_p]:my-1 [&_p]:mx-1.5 [&_p]:overflow-hidden [&_p]:text-ellipsis [&_p]:text-[11px] [&_p]:text-[#6b7080] [&_button]:flex [&_button]:w-full [&_button]:items-center [&_button]:gap-2 [&_button]:rounded-[9px] [&_button]:px-[7px] [&_button]:py-[9px] [&_button]:text-left [&_button]:text-xs [&_button]:font-extrabold [&_button]:text-[#d94355] [&_button]:hover:bg-[#f1f3f7]">
+              <div className="absolute right-0 top-[calc(100%+9px)] z-30 w-[220px] rounded-[13px] border border-[#e4e7ed] bg-white p-2 shadow-[0_12px_30px_#1720331a] [&_p]:my-1 [&_p]:mx-1.5 [&_p]:overflow-hidden [&_p]:text-ellipsis [&_p]:text-[13px] [&_p]:text-(--am-header-muted) [&_button]:flex [&_button]:w-full [&_button]:items-center [&_button]:gap-2 [&_button]:rounded-[9px] [&_button]:px-[7px] [&_button]:py-[9px] [&_button]:text-left [&_button]:text-[14px] [&_button]:font-extrabold [&_button]:text-(--am-header-danger) [&_button]:hover:bg-[#f1f3f7]">
                 <p>{user?.email || ""}</p>
                 <button type="button" onClick={signOut}>
                   <LogOut size={16} /> Đăng xuất
@@ -201,7 +214,7 @@ export default function AdminLayout() {
           <div className="admin-management">
             <AdminExamNav pathname={location.pathname} />
             <AdminConfirmProvider>
-              <Suspense fallback={<div className="grid min-h-[50vh] place-items-center text-sm font-bold text-[#737987]" role="status">Đang mở bài học…</div>}>
+              <Suspense fallback={<div className="grid min-h-[50vh] place-items-center text-sm font-bold text-[#737987]" role="status">Đang mở trang…</div>}>
                 <Outlet />
               </Suspense>
             </AdminConfirmProvider>

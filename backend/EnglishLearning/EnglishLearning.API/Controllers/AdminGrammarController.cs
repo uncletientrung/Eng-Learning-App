@@ -94,6 +94,15 @@ public sealed class AdminGrammarController(AppDbContext db) : ControllerBase
         if (request.DisplayOrder < 0) return BadRequest(new { message = "Thứ tự hiển thị không được âm." });
         var item = await db.GrammarCategories.FindAsync([id], ct);
         if (item is null) return NotFound();
+        // Bật/tắt hiển thị ở danh sách không gửi tên: giữ nguyên tên và mô tả cũ.
+        if (request.Name is not null)
+        {
+            var name = request.Name.Trim();
+            if (name.Length == 0 || name.Length > 255)
+                return BadRequest(new { message = "Tên nhóm/chủ đề là bắt buộc và tối đa 255 ký tự." });
+            item.Name = name;
+            item.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+        }
 
         if (request.DisplayOrder != item.DisplayOrder)
         {
@@ -122,7 +131,8 @@ public sealed class AdminGrammarController(AppDbContext db) : ControllerBase
     {
         var item = await db.GrammarSections.FindAsync([id], ct);
         if (item is null) return NotFound();
-        if (string.IsNullOrWhiteSpace(request.Title)) return BadRequest(new { message = "Tên bài học không được để trống." });
+        if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Trim().Length > 255)
+            return BadRequest(new { message = "Tên bài học là bắt buộc và tối đa 255 ký tự." });
         if (request.DisplayOrder < 0) return BadRequest(new { message = "Thứ tự hiển thị không được âm." });
         if (request.DisplayOrder != item.DisplayOrder)
         {
@@ -208,7 +218,7 @@ public sealed class AdminGrammarController(AppDbContext db) : ControllerBase
     }
 
     public sealed record CategoryCreate(int? ParentId, string Name, string? Description, int DisplayOrder, bool IsActive);
-    public sealed record CategoryUpdate(int DisplayOrder, bool IsActive);
+    public sealed record CategoryUpdate(int DisplayOrder, bool IsActive, string? Name = null, string? Description = null);
     public sealed record LessonCreate(int CategoryId, string Title, string? Content, int DisplayOrder, bool IsActive);
     public sealed record LessonUpdate(string Title, string? Content, int DisplayOrder, bool IsActive);
 }

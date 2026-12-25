@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router-dom";
 import { deleteAdminVocabularySet, getAdminVocabularySets, updateAdminVocabularySetStatus } from "../../../services/adminApi";
 import { useAdminVocabularyData, useAdminVocabularyQuery } from "./useAdminVocabulary";
 import { VocabularyDeleteDialog, VocabularyEmpty, VocabularyLoadState, VocabularyNotice, VocabularyPageHeader, VocabularyPagination, VocabularySearch, VocabularySortHeader, VocabularyStatusFilter, VocabularyVisibilityButton } from "./AdminVocabularyUi";
+import AdminBreadcrumb from "../../../components/admin/AdminBreadcrumb";
 
 export default function AdminVocabularySetsPage() {
   const { page, pageSize, search, isActive, sortBy, sortDirection, sort, update } = useAdminVocabularyQuery();
@@ -35,6 +36,7 @@ export default function AdminVocabularySetsPage() {
     reload();
   };
   return <section className="av-page">
+    <AdminBreadcrumb items={[{ label: "Bộ từ vựng" }]} />
     <VocabularyPageHeader title="Quản lý Vocabulary" >
       <Link className="av-button av-primary" to="/admin/vocabulary/create" state={{ listUrl }}><Plus size={17} />Thêm bộ từ</Link>
     </VocabularyPageHeader>

@@ -9,6 +9,7 @@ public static class PremiumAccessPolicies
 {
     public const string Speaking = "PremiumSpeaking";
     public const string Writing = "PremiumWriting";
+    public const string Translation = "PremiumTranslation";
     public const string Reading = "PremiumReadingListening";
     public const string Listening = "PremiumListening";
 }

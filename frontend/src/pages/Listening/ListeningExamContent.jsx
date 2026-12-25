@@ -2,7 +2,7 @@ import Toast from "../../components/ui/Toast";
 import {useLocation, useNavigate, useSearchParams} from "react-router-dom";
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import MultipleChoiceGroup from "../../components/sections/listening/MultipleChoiceGroup.jsx";
-import NoteCompletionPart4 from "../../components/sections/listening/NoteCompletionPart4.jsx";
+import NoteCompletion from "../../components/sections/listening/NoteCompletion.jsx";
 import ListeningNotesPanel from "../../components/sections/listening/ListeningNotesPanel.jsx";
 import AudioPlayer from "../../components/sections/listening/AudioPlayer.jsx";
 import ExamAudioPlayer from "../../components/sections/listening/ExamAudioPlayer.jsx";
@@ -397,9 +397,8 @@ const ListeningExamContent = ({ListeningTest, part, userId, attemptMode, firstPa
         const common = {heading, questions, answers, onChange: handleAnswerChange, fontSize, reviewMode, reviewData,};
         switch (type) {
             case "Note-Completion":
-            case "Note-Completion-Part-4":
                 return (
-                    <NoteCompletionPart4
+                    <NoteCompletion
                         questions={questions}
                         answers={answers}
                         onChange={handleAnswerChange}

@@ -1,5 +1,3 @@
-import Toast from "../../../components/ui/Toast";
-
 import { useEffect, useState } from "react";
 import { ArrowLeft, Save } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -7,6 +5,10 @@ import { createReadingTest } from "../../../services/readingAdminApi";
 import ReadingBreadcrumb from "./ReadingBreadcrumb.jsx";
 import AdminPageTitle from "../../../components/admin/AdminPageTitle.jsx";
 import { uploadTestImage } from "../../../services/testImageUpload.js";
+import { useUnsavedForm } from "../../../components/admin/useUnsavedWarning";
+import { listUrl } from "../../../components/admin/useUrlState";
+import AdminErrorBox from "../../../components/admin/AdminErrorBox";
+import { pageHeaderClass } from "../../../components/admin/adminUtils";
 export default function AdminReadingTestFormPage() {
   const navigate = useNavigate();
 
@@ -14,23 +16,16 @@ export default function AdminReadingTestFormPage() {
   const [level, setLevel] = useState("");
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState("");
+  const markDirty = useUnsavedForm();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!imageFile) {
-      setPreviewUrl("");
-      return;
-    }
-
-    const url = URL.createObjectURL(imageFile);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [imageFile]);
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
     setImageFile(null);
+    setPreviewUrl("");
     setError("");
 
     if (!file) return;
@@ -48,12 +43,17 @@ export default function AdminReadingTestFormPage() {
     }
 
     setImageFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!title.trim() || !level || saving) return;
+    if (saving) return;
+    if (!title.trim() || !level) {
+      setError("Vui lòng nhập tiêu đề và chọn độ khó.");
+      return;
+    }
 
     setSaving(true);
     setError("");
@@ -81,7 +81,7 @@ export default function AdminReadingTestFormPage() {
       navigate(`/admin/reading/${createdTest.id}`, {
         replace: true,
         state: {
-          notice: "Đã tạo Reading Test. Hãy thêm Passage cho đề.",
+          notice: "Đã tạo đề Reading. Hãy thêm Passage cho đề.",
         },
       });
     } catch (err) {
@@ -96,13 +96,13 @@ export default function AdminReadingTestFormPage() {
 
         {/* HEADER */}
         <ReadingBreadcrumb current="Tạo đề" />
-        <div className="mb-5.5 flex flex-wrap items-start justify-between gap-4">
+        <div className={pageHeaderClass}>
           <div>
             <AdminPageTitle title="Tạo đề Reading" />
           </div>
 
           <Link
-              to="/admin/reading"
+              to={listUrl("/admin/reading")}
               className="admin-button"
           >
             <ArrowLeft size={16} />
@@ -111,7 +111,7 @@ export default function AdminReadingTestFormPage() {
         </div>
 
         {/* FORM */}
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} onInput={markDirty}>
           <div className="admin-detail-card">
 
             {/* TÊN ĐỀ */}
@@ -121,7 +121,7 @@ export default function AdminReadingTestFormPage() {
                   className="mb-2 block text-[14px] font-extrabold text-[#1b1d22]"
               >
                 Tiêu đề
-                <span className="ml-1 text-red-500">*</span>
+                <span className="ml-1 text-(--am-danger)">*</span>
               </label>
 
               <input
@@ -141,7 +141,7 @@ export default function AdminReadingTestFormPage() {
                     className="mb-2 block text-[14px] font-extrabold text-[#1b1d22]"
                 >
                   Độ khó
-                  <span className="ml-1 text-red-500">*</span>
+                  <span className="ml-1 text-(--am-danger)">*</span>
                 </label>
 
                 <select
@@ -188,7 +188,7 @@ export default function AdminReadingTestFormPage() {
                   accept="image/jpeg,image/png,image/webp"
                   disabled={saving}
                   onChange={handleImageChange}
-                  className="w-full cursor-pointer rounded-xl border border-[#e4e7ed] p-3 text-[15px] file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-[15px] file:font-bold file:text-blue-600 disabled:opacity-50"
+                  className="admin-file"
               />
 
               <p className="mt-2 text-[14px] text-[#6b7080]">
@@ -197,14 +197,12 @@ export default function AdminReadingTestFormPage() {
             </div>
 
             {/* ERROR */}
-            {error && (
-                <Toast message={error} type="error" onClose={() => setError("")} />
-            )}
+            <AdminErrorBox message={error} />
 
             {/* ACTION BUTTONS */}
             <div className="flex flex-wrap justify-end gap-3 border-t border-[#e4e7ed] pt-5">
               <Link
-                  to="/admin/reading"
+                  to={listUrl("/admin/reading")}
                   className="admin-button"
               >
                 Hủy
@@ -212,7 +210,7 @@ export default function AdminReadingTestFormPage() {
 
               <button
                   type="submit"
-                  disabled={saving || !title.trim() || !level}
+                  disabled={saving}
                   className="admin-button is-primary"
               >
                 <Save size={15} />

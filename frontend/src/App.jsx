@@ -46,17 +46,25 @@ import AdminListeningSubmissionDetailPage from "./pages/admin/listening/AdminLis
 import ForgotPasswordPage from "./pages/Login/ForgotPasswordPage.jsx";
 import ResetPasswordPage from "./pages/Login/ResetPasswordPage.jsx";
 import AdminLoginPage from "./pages/Login/AdminLoginPage.jsx";
+import NotFoundPage from "./pages/NotFoundPage.jsx";
 
 const VocabularyDashboard = lazy(() => import('./pages/Vocabulary/VocabularyDashboard'))
 const ProfilePage = lazy(() => import('./pages/Profile/ProfilePage'))
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout"))
 const AdminDashboardPage = lazy(() => import("./pages/admin/AdminDashboardPage"))
+const AdminNotFoundPage = lazy(() => import("./pages/admin/AdminNotFoundPage"))
 const AdminWritingExercisesPage = lazy(() => import("./pages/admin/writing/AdminWritingExercisesPage"))
 const AdminWritingExerciseFormPage = lazy(() => import("./pages/admin/writing/AdminWritingExerciseFormPage"))
 const AdminWritingExerciseDetailPage = lazy(() => import("./pages/admin/writing/AdminWritingExerciseDetailPage"))
 const AdminWritingSubmissionsPage = lazy(() => import("./pages/admin/writing/AdminWritingSubmissionsPage.jsx"))
 const AdminWritingSubmissionDetailPage = lazy(() => import("./pages/admin/writing/AdminWritingSubmissionDetailPage"))
-const AdminTranslationPage = lazy(() => import("./pages/admin/translation/AdminTranslationPage"))
+const AdminTranslationGroupsPage = lazy(() => import("./pages/admin/translation/AdminTranslationGroupsPage"))
+const AdminTranslationGroupFormPage = lazy(() => import("./pages/admin/translation/AdminTranslationGroupFormPage"))
+const AdminTranslationGroupDetailPage = lazy(() => import("./pages/admin/translation/AdminTranslationGroupDetailPage"))
+const AdminTranslationExerciseFormPage = lazy(() => import("./pages/admin/translation/AdminTranslationExerciseFormPage"))
+const AdminTranslationExerciseDetailPage = lazy(() => import("./pages/admin/translation/AdminTranslationExerciseDetailPage"))
+const AdminTranslationSubmissionsPage = lazy(() => import("./pages/admin/translation/AdminTranslationSubmissionsPage"))
+const AdminTranslationSubmissionDetailPage = lazy(() => import("./pages/admin/translation/AdminTranslationSubmissionDetailPage"))
 const AdminSpeakingExercisesPage = lazy(() => import("./pages/admin/speaking/AdminSpeakingExercisesPage"))
 const AdminSpeakingExerciseFormPage = lazy(() => import("./pages/admin/speaking/AdminSpeakingExerciseFormPage"))
 const AdminSpeakingExerciseDetailPage = lazy(() => import("./pages/admin/speaking/AdminSpeakingExerciseDetailPage"))
@@ -82,6 +90,8 @@ const AdminTopicFormPage = lazy(() => import("./pages/admin/topics/AdminTopicFor
 const AdminTopicDetailPage = lazy(() => import("./pages/admin/topics/AdminTopicDetailPage"))
 const AdminReadingPage = lazy(() => import("./pages/admin/reading/AdminReadingExercisePage"))
 const AdminGrammarPage = lazy(() => import("./pages/admin/grammar/AdminGrammarPage"))
+const AdminGrammarCategoryPage = lazy(() => import("./pages/admin/grammar/AdminGrammarCategoryPage"))
+const AdminGrammarCategoryFormPage = lazy(() => import("./pages/admin/grammar/AdminGrammarCategoryFormPage"))
 const AdminGrammarLessonPage = lazy(() => import("./pages/admin/grammar/AdminGrammarLessonPage"))
 const AdminReadingTestFormPage = lazy(() => import("./pages/admin/reading/AdminReadingTestFormPage"));
 const AdminReadingTestDetailPage = lazy(() => import("./pages/admin/reading/AdminReadingTestDetailPage"));
@@ -127,7 +137,15 @@ function App() {
             <Route path="writing/submissions" element={<AdminWritingSubmissionsPage />} />
             <Route path="writing/submissions/:id" element={<AdminWritingSubmissionDetailPage />} />
             <Route path="writing/:id" element={<AdminWritingExerciseDetailPage />} />
-            <Route path="translation" element={<AdminTranslationPage />} />
+            <Route path="translation" element={<AdminTranslationGroupsPage />} />
+            <Route path="translation/create" element={<AdminTranslationGroupFormPage />} />
+            <Route path="translation/submissions" element={<AdminTranslationSubmissionsPage />} />
+            <Route path="translation/submissions/:id" element={<AdminTranslationSubmissionDetailPage />} />
+            <Route path="translation/:groupId" element={<AdminTranslationGroupDetailPage />} />
+            <Route path="translation/:groupId/edit" element={<AdminTranslationGroupFormPage />} />
+            <Route path="translation/:groupId/exercises/create" element={<AdminTranslationExerciseFormPage />} />
+            <Route path="translation/:groupId/exercises/:exerciseId" element={<AdminTranslationExerciseDetailPage />} />
+            <Route path="translation/:groupId/exercises/:exerciseId/edit" element={<AdminTranslationExerciseFormPage />} />
             <Route path="speaking" element={<AdminSpeakingExercisesPage />} />
             <Route path="speaking/create" element={<AdminSpeakingExerciseFormPage />} />
             <Route path="speaking/edit/:id" element={<AdminSpeakingExerciseFormPage />} />
@@ -161,6 +179,9 @@ function App() {
             <Route path="reading/submissions" element={<AdminReadingSubmissionsPage/>}/>
             <Route path="reading/submissions/:id" element={<AdminReadingSubmissionDetailPage/>}/>
             <Route path="grammar" element={<AdminGrammarPage />} />
+            <Route path="grammar/create" element={<AdminGrammarCategoryFormPage />} />
+            <Route path="grammar/:categoryId" element={<AdminGrammarCategoryPage />} />
+            <Route path="grammar/:categoryId/edit" element={<AdminGrammarCategoryFormPage />} />
             <Route path="grammar/lessons/new" element={<AdminGrammarLessonPage />} />
             <Route path="grammar/lessons/:id" element={<AdminGrammarLessonPage />} />
             <Route path="reading/:testId" element={<AdminReadingTestDetailPage />} />
@@ -180,6 +201,7 @@ function App() {
             <Route path="listening/:testId/exercises/:exerciseId" element={<AdminListeningExerciseDetailPage/>}/>
             <Route path="listening/:testId/exercises/:exerciseId/questions/create" element={<AdminListeningQuestionFormPage/>}/>
             <Route path="listening/:testId/exercises/:exerciseId/questions/:questionId/edit" element={<AdminListeningQuestionEditPage/>}/>
+            <Route path="*" element={<AdminNotFoundPage />} />
           </Route>
         </Route>
       </Route>
@@ -222,7 +244,7 @@ function App() {
       </Route>
 
       <Route path="/grammar/theory" element={<Theory />} />
-
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
 }
