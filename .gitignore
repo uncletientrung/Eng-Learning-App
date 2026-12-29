@@ -29,6 +29,7 @@ frontend/public/assets/speaking/
 
 .vs/
 .vscode/
+guide/
 
 *.user
 *.suo
