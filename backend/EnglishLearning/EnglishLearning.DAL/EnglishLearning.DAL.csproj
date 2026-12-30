@@ -24,8 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Data\Seeders\TranslationExerciseContentSeed.json" />
-    <EmbeddedResource Include="Data\Seeders\WritingTaskSeed.json" />
-    <EmbeddedResource Include="Data\Seeders\ReadingTaskSeed.json" />
+    <!-- LogicalName giữ tên resource không đổi khi file JSON nằm trong thư mục kỹ năng. -->
+    <EmbeddedResource Include="Data\Seeders\**\*.json" LogicalName="EnglishLearning.DAL.Data.Seeders.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
